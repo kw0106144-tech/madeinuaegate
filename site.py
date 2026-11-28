@@ -33,6 +33,7 @@ exec(open(B + 'company.part.py', encoding='utf-8').read())
 exec(open(B + 'sellers.part.py', encoding='utf-8').read())
 exec(open(B + 'assistants.part.py', encoding='utf-8').read())  # sheikha.html, sultan.html: the assistants' public information pages
 exec(open(B + 'seo.part.py', encoding='utf-8').read())
+exec(open(B + 'profiles.part.py', encoding='utf-8').read())  # company-<slug>.html: one static page per directory company (build_profiles below)
 
 prof = open(B + 'factory-profile.html').read()
 BASE_CSS = re.search(r'<style>(.*?)</style>', prof, re.S).group(1)
@@ -287,7 +288,7 @@ EARLY_JS = ('<script>window.MIGTODAY=function(){return new Date(Date.now()+144e5
             'window.MIGOPPID=function(i){var R=window.REAL&&REAL.tenders||[];if(!MIGOPPID.m||MIGOPPID.n!==R.length){var seen={};MIGOPPID.n=R.length;MIGOPPID.m=R.map(function(t,k){var b=t.ref?MIGOPPKEY("et"+t.ref):"";if(!b||b==="et")b="md"+(k+1);var id=b,n=2;while(seen[id])id=b+"-"+n++;seen[id]=1;return id})}return MIGOPPID.m[i]||"md"+(i+1)};</script>')
 def page(title, active, css, body, js, main=False, key=''):
     head = '<title>%s</title>\n%s%s\n<style>%s%s%s</style>\n' % (title, seo_head(key, title) if main else '', FONTS, BASE_CSS, SHARED_CSS, css)
-    html = I18N_TAG + EARLY_JS + head + '<script src="data/plan.js"></script><script src="data/guard.js" defer></script><script src="data/mig-api.js"></script><script src="data/opps.js"></script><script src="data/mig-inquiry.js"></script><script src="data/regions.js"></script><script src="data/real.js"></script><script src="data/factories.js"></script>' + '<div dir="rtl" lang="ar">' + header(active) + body.replace('<!--STRAT-->', STRAT).replace('<!--PARTNER-->', PARTNER) + FOOTER + '</div>' + SHARED_JS + SBN_JS + js + SHEIKHA_JS + '<script src="data/seo.js"></script>'
+    html = I18N_TAG + EARLY_JS + head + '<script src="data/plan.js"></script><script src="data/guard.js" defer></script><script src="data/mig-api.js"></script><script src="data/opps.js"></script><script src="data/mig-inquiry.js"></script><script src="data/regions.js"></script><script src="data/real.js"></script><script src="data/factories.js"></script><script src="fac-paths.js"></script>' + '<div dir="rtl" lang="ar">' + header(active) + body.replace('<!--STRAT-->', STRAT).replace('<!--PARTNER-->', PARTNER) + FOOTER + '</div>' + SHARED_JS + SBN_JS + js + SHEIKHA_JS + '<script src="data/seo.js"></script>'
     html = html.replace('{{LOGO_OGC}}', FAC_ICON)
     html = html.replace('@media (prefers-color-scheme: dark)', '@media not all').replace('matchMedia("(prefers-color-scheme: dark)").matches', '(document.documentElement.getAttribute("data-theme") === "dark")')
     if main:
@@ -478,6 +479,7 @@ _404 = ('<main class="wrap" id="top" style="padding:56px 16px 72px;min-height:52
         '<a class="btn btn-green" href="home.html">🏠 الصفحة الرئيسية</a><a class="btn btn-line" href="factories.html">🏭 دليل المصانع</a><a class="btn btn-line" href="market.html">🛒 المنتجات</a><a class="btn btn-line" href="contact.html">✉ اتصل بنا</a></div></main>')
 _html = page('الصفحة غير موجودة – صنع في الإمارات', '', '', _404, '', main=False, key='404')
 open(OUT + '404.html', 'w').write(_html.replace('<head>', '<head><base href="/">', 1))
+build_profiles(OUT)
 seo_files(OUT, [k for k in pages.keys() if k != 'factory'])
 _json.dump(dict(COUNTS, today=_td), open(OUT + '_counts.json', 'w'))  # read by deploy/check.py, never uploaded (deploy/build.sh)
 print(sorted(os.listdir(OUT)))

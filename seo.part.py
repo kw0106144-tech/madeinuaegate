@@ -103,7 +103,8 @@ def _abs(u):
 NOINDEX = ('admin', 'dashboard', 'advisor', 'pay', 'pay-admin', '404', 'factory')
 TEMPLATES = ('project', 'lead', 'entity', 'offer', 'event', 'company')
 def _hidden(key):
-    return key in NOINDEX or key in TEMPLATES or key in (globals().get('PAGE_GATES') or {})
+    ov = (globals().get('PAGE_SEO') or {}).get(key)
+    return key in NOINDEX or key in TEMPLATES or key in (globals().get('PAGE_GATES') or {}) or bool(ov and ov.get('noindex'))
 def _crumbs(title, key, parents):
     items = [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": SITE}]
     for i, (n, u) in enumerate(parents):
@@ -117,21 +118,27 @@ def _ld(o):
 def seo_head(key, title):
     d = SEO.get(key) or (title, '', 'WebPage', [], 'weekly', '0.5')
     desc, kw, typ, parents = d[0], d[1], d[2], d[3]
+    ov = (globals().get('PAGE_SEO') or {}).get(key)  # a page with its own texts and JSON-LD (profiles.part.py: one page per company)
+    if ov: desc, kw, typ, parents = ov['desc'], ov['kw'], 'WebPage', ov['parents']
     if key in NOINDEX[:6]:  # advisor: Sultan, the partner members' advisor (signed-in members only)
         return '<meta name="robots" content="noindex, nofollow">\n'
     url = PURL(key)
     page_obj = {"@type": typ, "@id": url + "#page", "url": url, "name": title, "description": desc, "inLanguage": "ar-AE", "isPartOf": {"@id": SITE + "#web"}, "publisher": {"@id": SITE + "#org"}}
     if key in ('about', 'contact', 'home'):
         page_obj["about"] = {"@id": SITE + "#org"}
+    if ov and ov.get('main'):
+        page_obj["mainEntity"] = {"@id": ov['main']}
     graph = [ORG, WEBSITE, page_obj, _crumbs(title, key, parents)]
     if key in ('home', 'about', 'contact'):
         graph.insert(1, OFFICE)
+    for x in (ov or {}).get('ld', []):
+        graph.append(x)
     for x in (globals().get('PAGE_LD') or {}).get(key, []):  # extra nodes of a page (assistants.part.py: the assistant + its FAQPage)
         graph.append(x)
     t = title.replace('"', '&quot;'); dd = desc.replace('"', '&quot;')
     robots = 'noindex, follow' if _hidden(key) else 'index, follow, max-image-preview:large'
     return ('<meta name="description" content="%s">\n<meta name="keywords" content="%s">\n<meta name="robots" content="%s">\n'
-            '<link rel="canonical" href="%s">\n<link rel="alternate" hreflang="ar-AE" href="%s">\n<link rel="alternate" hreflang="en" href="%s?lang=en">\n<link rel="alternate" hreflang="x-default" href="%s">\n'
+            '<link rel="canonical" href="%s">\n<link rel="alternate" hreflang="ar-AE" href="%s">\n' + ('<link rel="alternate" hreflang="en" href="%s?lang=en">\n' if not ov or ov.get('en') else '<!-- %s: no English pair -->\n') + '<link rel="alternate" hreflang="x-default" href="%s">\n'
             '<meta name="theme-color" content="#005A2B">\n<link rel="icon" href="img/logo-site.png">\n<link rel="apple-touch-icon" href="img/logo-site.png">\n<link rel="manifest" href="manifest.webmanifest">\n'
             '<meta property="og:type" content="%s">\n<meta property="og:site_name" content="منصة صنع في الإمارات">\n<meta property="og:locale" content="ar_AE">\n<meta property="og:locale:alternate" content="en_US">\n<meta property="og:title" content="%s">\n<meta property="og:description" content="%s">\n<meta property="og:url" content="%s">\n<meta property="og:image" content="%s">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
             '<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="%s">\n<meta name="twitter:description" content="%s">\n<meta name="twitter:image" content="%s">\n'
@@ -161,6 +168,10 @@ def _git_date(files):
     except Exception:
         return ''
 def _lastmod(OUT, key):
+    ov = (globals().get('PAGE_SEO') or {}).get(key)
+    if ov and ov.get('src'):
+        d = _git_date([f for f in ov['src'] if os.path.exists(B + f)])
+        return d if re.match(r'^\d{4}-\d{2}-\d{2}$', d) else ''
     fs = list(_part_of(key))
     try:
         h = open(OUT + key + '.html', encoding='utf-8').read()
@@ -177,13 +188,13 @@ ROBOTS_PRIVATE = ['/dashboard', '/advisor', '/pay', '/api/']
 # search engines and the AI search / answer engines that send visitors to the platform (functions/_middleware.js COPIER never matches them)
 ROBOTS_WELCOME = ['Googlebot', 'Bingbot', 'Google-Extended', 'OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'PerplexityBot', 'Perplexity-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'Applebot', 'DuckDuckBot']
 def seo_files(OUT, keys):
-    keys = [k for k in keys if not _hidden(k)]
+    keys = [k for k in keys if not _hidden(k)] + [k for k in (globals().get('PROFILE_KEYS') or []) if not _hidden(k)]
     seen, urls = set(), ''
     for k in keys:
         u = PURL(k)
         if u in seen: continue
         seen.add(u)
-        d = SEO.get(k, ('', '', '', [], 'weekly', '0.5'))
+        d = SEO.get(k, ('', '', '', [], 'monthly', '0.6'))
         lm = _lastmod(OUT, k)
         urls += '<url><loc>%s</loc>%s<changefreq>%s</changefreq><priority>%s</priority></url>\n' % (u, '<lastmod>%s</lastmod>' % lm if lm else '', d[4], d[5])
     open(OUT + 'sitemap.xml', 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
@@ -267,6 +278,10 @@ def seo_en(OUT, keys):
     P = globals().get('pages') or {}
     m = {}
     for k in keys:
+        ov = (globals().get('PAGE_SEO') or {}).get(k)
+        if ov:
+            if ov.get('en'): m['/' + k] = {"t": ov['t_en'], "d": ov['d_en']}
+            continue
         if k not in P: continue
         t = _en(P[k][0]); d = _en((SEO.get(k) or ('',))[0] or '')
         if t or d:

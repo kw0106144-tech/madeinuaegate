@@ -324,7 +324,7 @@
     return '<svg class="svgph" viewBox="0 0 24 24" fill="' + c + '22" stroke="' + c + '" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (ICON[p.c] || ICON.other) + '"/></svg>';
   }
   function KIND(k) { return k === "factory" ? T("مصنع", "Factory") : k === "supplier" ? T("شركة / مورد", "Company / supplier") : T("عضو في المنصة", "Platform member"); }
-  function SELLER(p) { return p.fi != null ? "company.html#" + p.fi : ""; }
+  function SELLER(p) { return p.fi != null ? (window.MIGPROF ? MIGPROF("m", p.fi) : "company.html#" + p.fi) : ""; }
   function regName(c) { return c && window.MIGREG ? MIGREG.name(c) : ""; }
 
   /* ---------- Departments + search ---------- */
@@ -410,7 +410,7 @@
   (function () {
     var cnt = {}; P.forEach(function (p) { if (p.fi != null) cnt[p.fi] = (cnt[p.fi] || 0) + 1; });
     var L = FAC.map(function (o, i) { return [o, i]; }).filter(function (a) { return a[0][5] >= 0 && a[0][3] === "مصنع"; }).sort(function (a, b) { return (cnt[b[1]] || 0) - (cnt[a[1]] || 0); }).slice(0, 12);
-    $("#sellers").innerHTML = L.map(function (a) { var o = a[0], c = o[6]; return '<a class="sl" href="company.html#' + a[1] + '"><span class="lg"><i class="sllg" style="background-image:url(img/old/lg' + o[5] + '.jpg);background-position:' + (c % 10) * 100 / 9 + '% ' + Math.floor(c / 10) * 100 / 9 + '%"></i></span><span><b>' + esc(o[0]) + '</b><small>' + esc(o[1]) + (cnt[a[1]] ? ' · ' + nf.format(cnt[a[1]]) + ' ' + T("منتج", "products") : '') + '</small></span></a>'; }).join("");
+    $("#sellers").innerHTML = L.map(function (a) { var o = a[0], c = o[6]; return '<a class="sl" href="' + (window.MIGPROF ? MIGPROF("m", a[1]) : "company.html#" + a[1]) + '"><span class="lg"><i class="sllg" style="background-image:url(img/old/lg' + o[5] + '.jpg);background-position:' + (c % 10) * 100 / 9 + '% ' + Math.floor(c / 10) * 100 / 9 + '%"></i></span><span><b>' + esc(o[0]) + '</b><small>' + esc(o[1]) + (cnt[a[1]] ? ' · ' + nf.format(cnt[a[1]]) + ' ' + T("منتج", "products") : '') + '</small></span></a>'; }).join("");
   })();
 
   /* ---------- Recently viewed + the quote-request list (this viewer's browser only) ---------- */
