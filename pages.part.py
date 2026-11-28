@@ -65,7 +65,7 @@ var RO_ = realOpps(false), RI_ = realIntl(false); OPPS = (RO_ || []).concat(RI_ 
 '''
 
 # ---------------- OPPORTUNITY DETAIL ----------------
-PAGES['opportunity'] = ('تفاصيل الفرصة – صنع في الإمارات', 'rfq', COMMON_CSS + '''
+PAGES['opportunity'] = ('كل الفرص المفتوحة – صنع في الإمارات', 'rfq', COMMON_CSS + '''
 .odet { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
 .side2 { display: flex; flex-direction: column; gap: 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 84px); }
 .cdown { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
@@ -308,6 +308,7 @@ PAGES['media-center'] = ('المركز الإعلامي – صنع في الإم
 .vc h3 { font-size: .98rem; font-weight: 800; line-height: 1.5; }
 .vc small { color: var(--muted); font-size: .8rem; }
 .ngrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.nrel { display: flex; flex-wrap: wrap; gap: 6px; } .nrel a { font-size: .76rem; font-weight: 700; background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 3px 10px; }
 .nw2 { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 0 16px; display: flex; flex-direction: column; gap: 8px; color: var(--fg); overflow: hidden; transition: transform .2s ease, box-shadow .2s ease; }
 .nw2:hover { transform: translateY(-3px); box-shadow: 0 16px 28px -22px rgba(11,77,43,.55); }
 .nw2 > :not(.nim) { margin-inline: 16px; }
@@ -345,7 +346,37 @@ if (window.REAL && REAL.events.length) EV = REAL.events.map(function (e) { var s
 var NK = [["أسمنت", "m3"], ["بناء", "m3"], ["عقار", "m3"], ["إسكان", "m3"], ["حديد", "m4"], ["صلب", "m4"], ["تعدين", "m4"], ["معادن", "m4"], ["بتروك", "m1"], ["كيماو", "m1"], ["بوليمر", "m1"], ["بروبيلين", "m1"], ["نفط", "m1"], ["طاقة", "e3"], ["كهرب", "e2"], ["هيدروجين", "e3"], ["أغذية", "m2"], ["غذائ", "m2"], ["زراع", "m2"], ["تمور", "m2"], ["ميناء", "hero"], ["موانئ", "hero"], ["صادرات", "hero"], ["تصدير", "hero"], ["لوجست", "hero"], ["شحن", "hero"], ["أدوية", "e1"], ["دواء", "e1"], ["صح", "e1"], ["معرض", "e2"], ["منتدى", "e0"], ["مؤتمر", "e0"], ["مصنع", "e0"], ["صناع", "m0"], ["تراخيص", "p2"], ["استثمار", "p2"], ["أسعار", "p5"], ["مؤشر", "p5"]];
 var NPOOL = ["m0", "e0", "m4", "p2", "m1", "e2", "m3", "hero"];
 function NIMG(n, i) { var t = n[2] + " " + n[3]; for (var k = 0; k < NK.length; k++) if (t.indexOf(NK[k][0]) > -1) return NK[k][1]; return NPOOL[i % NPOOL.length]; }
-$("#ngrid").innerHTML = NEWS.map(function (n, i) { return '<article class="nw2 cin" style="animation-delay:' + i * 60 + 'ms"><span class="nim" style="background-image:url(img/' + NIMG(n, i) + '.jpg)"><span class="chip chip-green">' + n[0] + '</span></span><h3>' + n[2] + '</h3>' + (n[6] ? '<a class="mig-lk" href="' + MIGOPP.href("procurement") + '" style="align-self:flex-start">🔒 خبر المشتريات للأعضاء — سجّل الآن</a>' : '<p class="muted" style="font-size:.86rem">' + n[3] + '</p>') + '<small class="muted">📅 ' + n[1] + '</small>' + (n[5] && !(window.MIGOWN && MIGOWN(n[5])) ? '<a class="nsrc" href="' + n[5] + '" target="_blank" rel="noopener">المصدر: ' + n[4] + ' ↗</a>' : '') + '</article>'; }).join("");
+/* NREL: news text → links to the factory profiles and the market departments it names (ES5) */
+var NREL = (function () {
+  function N(t) { return String(t || "").replace(/[ً-ْـ]/g, "").replace(/[ةه]/g, "ه").replace(/[ىي]/g, "ي").replace(/[أإآ]/g, "ا").replace(/[«»"'()\\[\\]،,.:؛!؟?\\-–—\\/]/g, " ").replace(/\\s+/g, " ").trim().toLowerCase(); }
+  var AL = /[ء-يa-z0-9]/, F = [], seen = {};
+  /* names too generic to be a company on their own */
+  var STOP = { "الامارات": 1, "دبي": 1, "ابوظبي": 1, "الشارقه": 1, "الخليج": 1, "الوطنيه": 1, "الصناعات": 1, "الدوليه": 1, "العالميه": 1 };
+  function add(name, href, cls) {
+    var k = N(name).replace(/^(مصنع|شركه|الشركه|مؤسسه)\\s+/, "").replace(/\\s+(ذ م م|ش م ع|ش ذ م م|llc|l l c|fze|fzco|fzc|ltd)$/, "").trim();
+    if (k.length < 4 || seen[k] || STOP[k] || !/[ء-ي]/.test(k)) return; seen[k] = 1; F.push([" " + k + " ", name, href, cls]);
+  }
+  (window.MIGOLDFAC || []).forEach(function (o, oi) { if (o && o[0] && (o[2] === "دولة الإمارات العربية المتحدة" || o[2] === "الإمارات العربية المتحدة" || (window.MIGREG && MIGREG.of(o[2])))) add(o[0], "company.html#" + oi, "f"); });
+  (window.MIGFAC || []).forEach(function (f) { if (f && f.name_ar) add(f.name_ar, "factories.html#q=" + encodeURIComponent(f.name_ar), "f"); });
+  var SEC = [["food", "الصناعات الغذائية", /(اغذيه|غذائي|المشروبات|الالبان|التمور)/], ["build", "مواد البناء", /(مواد البناء|الاسمنت|اسمنت|السيراميك|الخرسانه)/], ["plastic", "البلاستيك والتغليف", /(بلاستيك|التغليف)/],
+             ["elec", "الكهرباء والتكييف", /(الكابلات|التكييف|المعدات الكهربائيه)/], ["glass", "الزجاج", /(الزجاج)/], ["metal", "المعادن والألمنيوم", /(الالمنيوم|الحديد|الصلب|المعادن)/],
+             ["petro", "البتروكيماويات", /(البتروكيماويات|الكيماويات)/], ["med", "الطبي والأدوية", /(الادويه|الدوائيه|الاجهزه الطبيه|المستلزمات الطبيه)/], ["furn", "الأثاث", /(الاثاث)/]];
+  return function (txt) {
+    var t = " " + N(txt) + " ", out = [], got = {};
+    for (var i = 0; i < F.length && out.length < 3; i++) {
+      var f = F[i], j = t.indexOf(f[0]);
+      if (j < 0) { /* the name with one attached prefix letter (و / ب / ل / ك / ف) */ var m = t.match(new RegExp(" [وبلكف]" + f[0].slice(1).replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&"))); if (!m) continue; }
+      var at = j >= 0 ? j : t.indexOf(m[0]), rest = t.slice(at + (j >= 0 ? f[0].length : m[0].length));
+      if (f[0].split(" ").length <= 4 && /^ال/.test(rest)) continue;
+      if (got[f[2]]) continue; got[f[2]] = 1; out.push([f[1], f[2], f[3]]);
+    }
+    for (var s = 0; s < SEC.length; s++) if (SEC[s][2].test(t)) { out.push([SEC[s][1], "market.html#cat-" + SEC[s][0], "s"]); break; }
+    return out;
+  };
+})();
+/* the factory profiles and market departments a news item names (NREL): public text only (a members-only item: its title) */
+function NRELH(n) { var r = NREL(n[2] + " " + (n[6] ? "" : n[3] || "")); return r.length ? '<span class="nrel">' + r.map(function (x) { return '<a href="' + x[1] + '">' + (x[2] === "f" ? "🏭 " : "🗂️ ") + x[0] + '</a>'; }).join("") + '</span>' : ""; }
+$("#ngrid").innerHTML = NEWS.map(function (n, i) { return '<article class="nw2 cin" style="animation-delay:' + i * 60 + 'ms"><span class="nim" style="background-image:url(img/' + NIMG(n, i) + '.jpg)"><span class="chip chip-green">' + n[0] + '</span></span><h3>' + n[2] + '</h3>' + (n[6] ? '<a class="mig-lk" href="' + MIGOPP.href("procurement") + '" style="align-self:flex-start">🔒 خبر المشتريات للأعضاء — سجّل الآن</a>' : '<p class="muted" style="font-size:.86rem">' + n[3] + '</p>') + '<small class="muted">📅 ' + n[1] + '</small>' + NRELH(n) + (n[5] && !(window.MIGOWN && MIGOWN(n[5])) ? '<a class="nsrc" href="' + n[5] + '" target="_blank" rel="noopener">المصدر: ' + n[4] + ' ↗</a>' : '') + '</article>'; }).join("");
 if (window.MIGVIDS && MIGVIDS.length) VID = MIGVIDS.map(function (v) { return ["yt/" + v.id, v.category_ar, v.duration || "", (v.date && v.date.length >= 10) ? dA(v.date.slice(0, 10)) : (v.date ? v.date.slice(0, 4) : "يوتيوب"), v.title_ar, v.channel, v.url]; });
 var cats = ["الكل"]; VID.forEach(function (v) { if (cats.indexOf(v[1]) < 0) cats.push(v[1]); });
 $("#vcat").innerHTML = cats.map(function (c, i) { return '<button' + (i ? "" : ' class="on"') + '>' + c + (i ? "" : " (" + VID.length + ")") + '</button>'; }).join("");
@@ -381,11 +412,12 @@ PAGES['contact'] = ('اتصل بنا – صنع في الإمارات', 'contact
 <main class="wrap pbody2" id="top">
   <div class="cgrid">
     <div class="cinfo">
+      <button class="it" type="button" data-copy="+97143984283"><span class="ic">☎️</span><span><small>الهاتف الرسمي</small><b dir="ltr">04 398 4283</b><small dir="ltr" style="text-align:right">+971 4 398 4283</small></span></button>
+      <div class="it"><span class="ic">🕗</span><span><small>مواعيد العمل</small><b>من الاثنين إلى الجمعة، من 8 صباحاً حتى 4 عصراً</b><small>السبت والأحد إجازة</small></span></div>
+      <a class="it" href="https://www.google.com/maps/search/?api=1&amp;query=%D8%A7%D9%84%D8%B7%D8%A7%D8%A8%D9%82%20%D8%A7%D9%84%D8%A3%D9%88%D9%84%D8%8C%20%D9%85%D9%83%D8%AA%D8%A8%20103-09%D8%8C%20%D9%85%D8%A8%D9%86%D9%89%20%D8%A7%D9%84%D9%85%D8%AE%D8%A7%D9%88%D9%8A%D8%8C%20%D8%B7%D8%B1%D9%8A%D9%82%20%D8%A3%D9%85%20%D9%87%D8%B1%D9%8A%D8%B1%D8%8C%20%D8%B9%D9%88%D8%AF%20%D9%85%D9%8A%D8%AB%D8%A7%D8%A1%D8%8C%20%D8%AF%D8%A8%D9%8A%D8%8C%20%D8%A7%D9%84%D8%A5%D9%85%D8%A7%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%AA%D8%AD%D8%AF%D8%A9" target="_blank" rel="noopener"><span class="ic">📍</span><span><small>المقر الرئيسي (دبي) · افتح على الخريطة</small><b>الطابق الأول، مكتب 103-09، مبنى المخاوي، طريق أم هرير، عود ميثاء، دبي</b><small>الإمارات العربية المتحدة</small></span></a>
       <button class="it" type="button" data-copy="00971569855558"><span class="ic">📞</span><span><small>رقم الهاتف / الواتساب (الخط الموحد)</small><b dir="ltr">00971569855558</b></span></button>
       <a class="it" href="https://wa.me/971569855558"><span class="ic">💬</span><span><small>محادثة واتساب</small><b>تواصل مباشرة مع فريق المنصة</b></span></a>
       <button class="it" type="button" data-copy="info@madeinuaegate.ae"><span class="ic">✉️</span><span><small>البريد الإلكتروني الرسمي</small><b>info@madeinuaegate.ae</b></span></button>
-      <button class="it" type="button" data-copy="+97143984283"><span class="ic">☎️</span><span><small>الهاتف الأرضي</small><b dir="ltr">+971 4 398 4283</b></span></button>
-      <a class="it" href="https://www.google.com/maps/search/?api=1&query=Al+Makhawi+Building,+Oud+Metha,+Dubai"><span class="ic">📍</span><span><small>المقر الرئيسي (دبي)</small><b>الطابق الأول، مكتب رقم 103-09، مبنى المخاوي، طريق أم هرير، عود ميثاء، دبي، الإمارات العربية المتحدة</b></span></a>
       <div class="it"><span class="ic">🏢</span><span><small>الجهة المشغّلة للمنصة</small><b>مجمع للتعامل الإلكتروني ايتندر جيت شركة الشخص الواحد ذ.م.م</b><small dir="ltr" style="text-align:right">ETENDER GATE PORTAL CO. L.L.C</small><small>رخصة تجارية رقم 1145196 (دائرة الاقتصاد والسياحة بدبي) · الرقم الضريبي TRN 104120863600003</small></span></div>
       <div class="card2 faq"><h2>أسئلة شائعة</h2>
         <details open><summary>كيف أسجّل مصنعي؟</summary><p>اختر الباقة المناسبة لحجم مصنعك، واملأ استمارة التسجيل بالرخصة التجارية / الصناعية وشهادة التسجيل الضريبي (TRN)، وحوّل رسوم الباقة إلى حساب المنصة البنكي وارفع إيصال التحويل. بعد التحقق تحصل على شارة "موثّق" وملف رقمي كامل.</p><a class="fgo" href="register.html#plans">📝 ابدأ التسجيل الآن ←</a></details>
