@@ -108,7 +108,7 @@ def build_profiles(OUT):
             own = [(i, p) for i, p in own if isinstance(p[3], int) and p[3] >= 0]
             if own: prods = [(p[0], _ptr(p[0]), (p[3], p[4]), 'market.html#p%d' % (1000 + i)) for i, p in own]
             else: prods = [(p, _ptr(p), None, None) for p in (o[9] or [])]
-            city_ar = o[2] or ''; city_en = _ptr(city_ar) or ''
+            city_ar = o[2] if code else 'الإمارات (الإمارة غير محددة)'; city_en = (_ptr(city_ar) or '') if code else 'UAE (emirate not stated)'
             sec_ar = o[1] or ''; sec_en = _ptr(sec_ar) or ''
             logo = ('<i role="img" aria-label="%s" style="background-image:url(img/old/lg%d.jpg);background-position:%s"></i>' % (_pe(name_ar), o[5], _ppos(o[6]))) if isinstance(o[5], int) and o[5] >= 0 else ''
             label_ar, label_en = '✓ عضو مسجّل في منصة صنع في الإمارات', '✓ Registered member of Made in UAE Gate'

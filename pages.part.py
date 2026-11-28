@@ -143,31 +143,16 @@ show(); window.addEventListener("hashchange", show);
 # members imported from the old site (data/oldfac.js MIGOLDFAC) that are in the UAE, without repeats. site.py runs this same code
 # (node) to print the directory count on the home and about pages, so every count of the directory is the same number.
 FAC_DIR_JS = '''
-var FAC = [
- ["الإمارات للزجاج المسطح", "الزجاج", "مدينة أبوظبي الصناعية (آيكاد)", "مصنع", "تصنيع الزجاج المسطح الطافي لقطاعي المباني والسيارات.", 0, "", "m0", "https://www.tradearabia.com/news/IND_159872.html", ""],
- ["الإمارات العالمية للألمنيوم", "الألمنيوم والمعادن", "الطويلة، أبوظبي", "شركة", "إنتاج الألمنيوم الأولي في الطويلة بأبوظبي، ولها مصهر آخر في جبل علي بدبي.", 0, "", "m4", "https://www.ega.ae/en", "ega.ae"],
- ["إمستيل (حديد الإمارات أركان سابقاً)", "الحديد والصلب والأسمنت", "مصفح، أبوظبي", "شركة", "منتجات الحديد والصلب للبناء، مع مصنع أسمنت تابع في العين.", 0, "", "m4", "https://www.emsteel.com/", "emsteel.com"],
- ["بروج", "البتروكيماويات", "الرويس، منطقة الظفرة", "مصنع", "إنتاج البولي أوليفينات (البولي إيثيلين والبولي بروبيلين) في الرويس.", 0, "", "m1", "https://www.borouge.com/en/Pages/home.aspx", "borouge.com"],
- ["مجموعة أغذية", "الأغذية والمشروبات", "أبوظبي", "شركة", "الدقيق والأعلاف ومياه الشرب المعبأة والتمور والأغذية المصنعة.", 0, "", "m2", "https://www.agthia.com/en", "agthia.com"],
- ["دوكاب", "الكابلات والمعدات الكهربائية", "جبل علي، دبي", "مصنع", "كابلات الجهد المنخفض والمتوسط والعالي وقضبان النحاس.", 0, "", "e2", "https://gulfindustryonline.com/Article/7245/Ducab,_supplier_to_major_projects", "ducab.com"],
- ["الخليج للبثق", "الألمنيوم", "دبي", "مصنع", "مقاطع ألمنيوم مبثوقة ومؤكسدة ومطلية بالبودرة.", 0, "", "m4", "https://gulfex.com/", "gulfex.com"],
- ["ريم للتصنيع - الشرق الأوسط وأفريقيا", "التكييف والتبريد", "مجمع دبي للاستثمار", "مصنع", "وحدات تكييف مجمعة على الأسطح ومكيفات منفصلة ذات قنوات.", 0, "", "e2", "https://zawya.com/en/press-release/companies-news/rheem-strengthens-regional-presence-with-success-of-dubai-manufacturing-facility-arpadckd", ""],
- ["الخليج للحقن", "الأدوية والمستلزمات الطبية", "جافزا، جبل علي، دبي", "مصنع", "محاليل وريدية ومستحضرات دوائية قابلة للحقن.", 0, "", "e1", "https://www.zawya.com/en/press-release/yas-holding-completes-acquisition-of-gulf-inject-llc-qzvkzair", ""],
- ["كوزموبلاست", "البلاستيك", "الشارقة", "مصنع", "أنابيب PVC وHDPE وPPR وPEX ومنتجات منزلية بلاستيكية.", 0, "", "m3", "https://gulfindustryonline.com/Article/2044/Cosmoplast_set_to_make_greater_impact_abroad", ""],
- ["الدهانات الوطنية", "الدهانات والكيماويات", "المنطقة الصناعية 13، الشارقة", "مصنع", "دهانات ديكورية وصناعية وراتنجات.", 0, "", "m1", "https://www.coatingsworld.com/contents/view_online-exclusives/2015-10-14/company-profile-national-paints", "national-paints.com"],
- ["إس كيه إم للتكييف", "التكييف والتبريد", "الشارقة", "مصنع", "وحدات مناولة الهواء والمبردات والوحدات المجمعة.", 0, "", "e2", "https://www.skmaircon.com/", "skmaircon.com"],
- ["بوليفاب للصناعات البلاستيكية", "البلاستيك", "المنطقة الصناعية الجديدة، عجمان", "مصنع", "أنابيب PVC وHDPE والتجهيزات المصنعة.", 0, "", "m3", "https://www.zawya.com/company/5050916347/polyfab-plastic", "polyfabonline.com"],
- ["جلف كرافت", "بناء اليخوت والقوارب", "أم القيوين", "مصنع", "بناء اليخوت الفاخرة والقوارب الرياضية في أم القيوين.", 0, "", "e3", "https://yachtstyle.co/gulf-craft-opens-ajman-service-centre", "gulfcraftgroup.com"],
- ["سيراميك رأس الخيمة", "مواد البناء (السيراميك)", "رأس الخيمة", "شركة", "بلاط السيراميك والبورسلين والأدوات الصحية.", 0, "", "m3", "https://en.wikipedia.org/wiki/RAK_Ceramics", "rakceramics.com"],
- ["جلفار (الخليج للصناعات الدوائية)", "الأدوية", "رأس الخيمة", "مصنع", "أدوية جنيسة وأنسولين ومستحضرات معقمة قابلة للحقن.", 0, "", "e1", "https://www.julphar.net/", "julphar.net"],
- ["مسافي", "الأغذية والمشروبات", "مسافي، الفجيرة", "مصنع", "مياه الشرب المعبأة والعصائر.", 0, "", "m2", "https://www.masafi.com/", "masafi.com"],
- ["صناعات أسمنت الفجيرة", "مواد البناء (الأسمنت)", "دبا الفجيرة", "مصنع", "إنتاج الأسمنت والكلنكر في دبا الفجيرة.", 0, "", "m3", "https://fujairahcement.com/", "fujairahcement.com"]
-];
+/* the directory: the public-source companies of data/factories.js (each with its own page) and the members of data/oldfac.js.
+   (The 18 hand-typed rows that were here were the same companies as MIGFAC rows: dropped 2026-11-28, their MIGFAC rows show instead.) */
+var FAC = [];
 var PROFILE = "الإمارات للزجاج المسطح";
 var COVER = { "مواد البناء": "m3", "الأسمنت": "m3", "السيراميك": "m3", "الحديد": "m4", "الألمنيوم": "m4", "الأغذية": "m2", "الدهانات": "m1", "التكييف": "e2", "الكابلات": "e2", "الدفاعية": "e0", "الطيران": "e0", "اليخوت": "e3", "الصناعات الغذائية": "m2", "البتروكيماويات": "m1", "الكيماويات": "m1", "المعادن": "m4", "الأدوية": "e1", "الكهرباء": "e2", "الورق": "m3", "السيارات وقطع الغيار": "e0", "البلاستيك والتغليف": "m3", "الزجاج": "m0", "الأنابيب": "m4", "المعادن المشكلة": "m4", "الكهربائية": "e2", "التبريد": "e2", "الألبان": "m2", "التمور": "m2", "المنظفات": "m1", "الأسمدة": "m1", "معالجة المياه": "m1", "الطباعة": "m3", "الأثاث": "m3" };
 if (window.MIGFAC) MIGFAC.forEach(function (f) { if (FAC.some(function (x) { return x[0] === f.name_ar; })) return; var cv = "e3"; Object.keys(COVER).forEach(function (k) { if ((f.sector_ar || "").indexOf(k) > -1) cv = COVER[k]; }); FAC.push([f.name_ar, f.sector_ar, f.city, "مصنع", f.description_ar || (f.main_products_ar || []).join("، "), 0, "", cv, f.source_url, f.website, "", "", f.name_en || "", f.slug || ""]); });
 function NN(t) { return String(t).replace(/[ةه]/g, "ه").replace(/[ىي]/g, "ي").replace(/[أإآ]/g, "ا").replace(/\\s+/g, " ").replace(/^(مصنع|شركة|الشركة)\\s+/, "").trim().toLowerCase(); }
-if (window.MIGOLDFAC) MIGOLDFAC.forEach(function (o, oi) { if (FAC.some(function (x) { return NN(x[0]) === NN(o[0]); }) || /obeikan|العبيكان/i.test(o[0]) || (o[2] !== "دولة الإمارات العربية المتحدة" && !MIGREG.of(o[2]))) return; var cv = "e3"; Object.keys(COVER).forEach(function (k) { if (o[1].indexOf(k) > -1) cv = COVER[k]; }); FAC.push([o[0], o[1], o[2], o[3], "عضو مسجّل في منصة صنع في الإمارات.", o[4], o[5] >= 0 ? "SP:" + o[5] + ":" + o[6] : "", cv, o[7], "", "old", oi]); });
+/* a member listed only as «الإمارات العربية المتحدة»: in the UAE, its emirate not stated (never guessed) */
+var NOEM = "الإمارات (الإمارة غير محددة)";
+if (window.MIGOLDFAC) MIGOLDFAC.forEach(function (o, oi) { if (FAC.some(function (x) { return NN(x[0]) === NN(o[0]); }) || /obeikan|العبيكان/i.test(o[0]) || (o[2] !== "دولة الإمارات العربية المتحدة" && o[2] !== "الإمارات العربية المتحدة" && !MIGREG.of(o[2]))) return; var cv = "e3"; Object.keys(COVER).forEach(function (k) { if (o[1].indexOf(k) > -1) cv = COVER[k]; }); FAC.push([o[0], o[1], MIGREG.of(o[2]) ? o[2] : NOEM, o[3], "عضو مسجّل في منصة صنع في الإمارات.", o[4], o[5] >= 0 ? "SP:" + o[5] + ":" + o[6] : "", cv, o[7], "", "old", oi]); });
 '''
 PAGES['factories'] = ('دليل المصانع – صنع في الإمارات', 'factories', COMMON_CSS + '''
 .fstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -204,7 +189,7 @@ if (window.MIGFAC) MIGFAC.forEach(function (f) { if (!FP[f.name_ar]) FP[f.name_a
 var allP = []; FAC.forEach(function (f) { (FP[f[0]] || []).forEach(function (x) { if (allP.indexOf(x) < 0) allP.push(x); }); });
 $("#pp").innerHTML += allP.map(function (x) { return "<option>" + x + "</option>"; }).join("");
 function uniq(i) { var u = []; FAC.forEach(function (f) { if (u.indexOf(f[i]) < 0) u.push(f[i]); }); return u; }
-$("#c").innerHTML = MIGREG.opts(MIGREG.take());
+$("#c").innerHTML = MIGREG.opts(MIGREG.take()) + '<option value="-">' + NOEM + '</option>';
 function FR(f) { return MIGREG.of(f[2]) || (f[10] === "old" ? "" : MIGREG.seller(f[0])); }
 var SHOW = 24;
 (function () { var n = $("#fsN"); if (n) n.textContent = FAC.length.toLocaleString("en-US"); })();  /* the same count as the home and about pages (site.py N_DIR) */
@@ -216,7 +201,7 @@ if (location.hash === "#verified") $("#v").checked = true;
 if (/^#q=/.test(location.hash)) $("#q").value = decodeURIComponent(location.hash.slice(3));
 function render() {
   var q = $("#q").value.trim(), c = $("#c").value, s = $("#s").value, k = $("#k").value, v = $("#v").checked, pp = $("#pp").value, ql = q.toLowerCase();
-  var l = FAC.filter(function (f) { var pr = (FP[f[0]] || []).join(" "); return (!c || FR(f) === c) && (!s || f[1] === s) && (!k || f[3] === k) && (!v || f[5]) && (!pp || pr.indexOf(pp) > -1) && (!q || (f[0] + f[1] + f[4] + " " + pr).toLowerCase().indexOf(ql) > -1); });
+  var l = FAC.filter(function (f) { var pr = (FP[f[0]] || []).join(" "); return (!c || FR(f) === c || (c === "-" && !FR(f))) && (!s || f[1] === s) && (!k || f[3] === k) && (!v || f[5]) && (!pp || pr.indexOf(pp) > -1) && (!q || (f[0] + f[1] + f[4] + " " + pr).toLowerCase().indexOf(ql) > -1); });
   $("#cnt").textContent = l.length + " منشأة مطابقة";
   var total = l.length; l = l.slice(0, SHOW); var mb = $("#fMore"); if (mb) { mb.hidden = total <= SHOW; mb.textContent = "عرض المزيد (" + (total - SHOW) + " منشأة أخرى)"; }
   $("#grid").innerHTML = l.length ? l.map(function (f, i) { return '<a class="fc cin" style="animation-delay:' + Math.min(i, 12) * 50 + 'ms" href="' + (f[10] === "old" ? (window.MIGPROF ? MIGPROF("m", f[11]) : "company.html#" + f[11]) : FURL(f)) + '"' + (FEXT(f) ? ' target="_blank" rel="noopener"' : "") + "" + '><div class="cv" style="background-image:url(img/' + f[7] + '.jpg)"><span class="lg">' + (f[6] && f[6].indexOf("SP:") === 0 ? spr(f[6]) : f[6] ? '<img src="' + f[6] + '" alt="">' : (window.MIGLANG === "en" && f[12] ? f[12] : f[0].replace(/^(مصنع|شركة|الشركة|مورد)\\s+/, "")).charAt(0)) + '</span></div><div class="b"><h3>' + f[0] + '</h3><small>🏷️ ' + f[1] + ' · ' + f[3] + '</small><small>📍 ' + f[2] + (MIGREG.of(f[2]) || !FR(f) ? '' : ' · ' + MIGREG.name(FR(f))) + '</small><p class="muted" style="font-size:.84rem">' + f[4] + '</p><div style="display:flex;flex-wrap:wrap;gap:5px">' + (FP[f[0]] || []).map(function (x) { var hit = (pp && x === pp) || (ql && x.toLowerCase().indexOf(ql) > -1); return '<span style="font-size:.74rem;border-radius:6px;padding:1px 8px;font-weight:700;' + (hit ? 'background:var(--green);color:#fff' : 'background:var(--gold-soft);color:var(--gold-deep)') + '">📦 ' + x + '</span>'; }).join("") + '</div><div class="ft">' + (f[5] ? '<span class="chip chip-green">✓ موثّق</span>' : f[10] === "old" ? '<span class="chip chip-gray">مسجّل</span>' : '<span class="chip chip-gray">من مصادر عامة</span>') + '<span class="more" style="font-size:.84rem;color:var(--green);font-weight:700">' + (FEXT(f) ? "الموقع الرسمي ↗" : "ملف المصنع ←") + '</span></div></div></a>'; }).join("") : '<div class="card2" style="grid-column:1/-1;text-align:center">لا توجد نتائج بهذه الفلاتر.</div>';
