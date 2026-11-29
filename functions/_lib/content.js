@@ -114,7 +114,7 @@ export function checkKey(coll, key, op) {
     : coll === "company" ? /^(x:[A-Za-z0-9-]{1,120}|m:https?:\/\/\S{1,300})$/.test(k)
     : coll === "product" ? /^https?:\/\/\S{1,300}$/.test(k)
     : coll === "news" ? /^https:\/\/\S{1,400}$/.test(k)
-    : /^[A-Za-z0-9:._-]{1,60}$/.test(k);
+    : /^[A-Za-z0-9:._\/-]{1,80}$/.test(k);   // a tender / RFQ reference (official references hold slashes)
   if (!ok) throw err(400, "invalid_key", "العنصر غير صحيح / invalid item", { field: "key" });
   return k;
 }
