@@ -1,7 +1,7 @@
 # «التحديث اليومي» — the daily content update of madeinuaegate.ae
 
 Every day a scheduled Claude session adds the NEW real items of the last days to the site, then pushes to `main`
-(`deploy-site` publishes it). Seven kinds of content (procurement every day for the local, Gulf and international markets: section «Procurement»), plus the daily market closes (section «Market prices» below):
+(`deploy-site` publishes it). Eight kinds of content (procurement every day for the local, Gulf and international markets: section «Procurement»; retail offers every day: section «العروض / Offers»), plus the daily market closes (section «Market prices» below):
 
 | Kind | File the merge script writes | Shown on |
 |---|---|---|
@@ -12,6 +12,7 @@ Every day a scheduled Claude session adds the NEW real items of the last days to
 | Videos | `data/videos.js` → `MIGVIDS` (+ `img/yt/<id>.jpg`) | `/videos/` |
 | Tenders & RFQs open now (this country) | `data/real.js` → `REAL.tenders` | `/tenders/`, `/rfqs/`, home «المرصد الصناعي» (tenders by region, open opportunities by sector), Fatima / Faisal search |
 | International tenders (GCC, Arab, Africa, Asia, Europe) | `data/real.js` → `REAL.tenders_intl` | `/tenders/` (markets), home counters |
+| Retail offers of the stores («العروض») | `data/offers.js` → `MIGOFFERS` (+ `MIGOUTLETS`, `img/offers/<id>.jpg`) | `/offers.html`, `/offer.html#id`, `/outlets.html`, home «آخر العروض» |
 
 ## The rules (owner's decisions — never break them)
 1. **Only real, verified items.** Open every article / page yourself (curl or WebFetch) and take the date and every number from
@@ -39,6 +40,8 @@ Every day a scheduled Claude session adds the NEW real items of the last days to
      health, education, hospitality), last 7 days, each with one news line.
    - **events** (up to 5): UAE industrial exhibitions / conferences whose next edition's dates are now published on the official
      site or venue calendar (dwtc.com, adnec.ae, expo-centre.ae). Start date after today.
+   - **offers, every day** (retail offers of the stores, owner decision 2026-11-29): section «العروض / Offers» below — re-check every
+     offer the data still holds and add the stores' new offers; the script removes the ended ones by date.
    - **videos** (up to 8): YouTube videos from official / reputable channels about UAE industry, last 14 days. Verify each with
      `curl -s "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=<ID>&format=json"` (must be 200), title and
      channel from oEmbed, upload date from the watch page.
@@ -54,14 +57,16 @@ Every day a scheduled Claude session adds the NEW real items of the last days to
      update_ar, update_en, source_url`
    - `new-events.json`: `id (kebab-slug-year), name_ar, name_en, start_date, end_date, city, city_en, region_code, venue, venue_en,
      organizer, sector_ar, sector_en, url, about_ar, about_en, agenda_ar[], agenda_en[], source_url, image_source_url`
+   - `new-offers.json`: section «العروض / Offers» below.
    - `new-videos.json`: `id, title_original, title_ar, title_en, channel, date, duration (MM:SS), category_ar (تقارير اقتصادية|مؤتمرات
      وفعاليات|مصانع وجولات|تقنية وصناعة متقدمة|استثمار وتصدير|لقاءات صناعية), emirate`
 5. `python3 -I tools/daily_media/merge.py . <scratch dir>` — it prints what it added and what it dropped (and why).
-6. Checks (all must pass): `node --check data/real.js data/projects.js data/videos.js data/i18n-en.js`;
+6. Checks (all must pass): `node --check data/real.js data/projects.js data/videos.js data/offers.js data/i18n-en.js`;
    `node --test functions/_tests/*.test.mjs`; `bash deploy/build.sh <new empty dir>` ends with `check: OK`.
-7. Nothing added → stop, commit nothing. Otherwise `git add data img/yt && git commit` with a message like
-   «Daily update: N news, N awards, N projects, N events, N videos, N tenders, N RFQs» (section «Procurement») and
-   `git push origin main`.
+7. Nothing added, re-checked or removed → stop, commit nothing. Otherwise `git add -A data img/yt img/offers && git commit` with a message
+   like «Daily update: N news, N awards, N projects, N events, N videos, N tenders, N RFQs, N offers (N re-checked, N ended)» (sections
+   «Procurement» and «العروض / Offers») and `git push origin main`. A day with no new item still commits when the script removed ended
+   offers (`offers_pruned` in its summary line).
 8. Wait for the `deploy-site` run of that commit to succeed (`gh api "repos/kw0106144-tech/madeinuaegate/actions/runs?head_sha=<sha>"`).
    Then open https://madeinuaegate.ae/news/ and the same with `?lang=en` (Playwright): the newest item is there and the English
    page shows no Arabic line except the «العربية» button. If an English line shows Arabic, add its pair to `data/i18n-en.js`
@@ -144,6 +149,72 @@ Gulf / intl), N market closes»; the merge script prints these counts (`tenders`
 RFQs, awards, projects, news) is computed from the data at build time (`site.py` `COUNTS` → `{{N_…}}`; `deploy/check.py` «counts»); the build refuses a number in front of one of those
 words that is not computed (or an approved figure on the check's allow-list: the owner's «12 ألف») and the same words with two different numbers
 on two pages.
+
+## العروض / Offers (every day — owner decision 2026-11-29)
+The retail offers of the stores (`data/offers.js` → `/offers.html`, `/offer.html#id`, `/outlets.html`, home «آخر العروض») go stale within
+days: a leaflet runs one or two weeks, and an online price changes without notice. Every daily update therefore (1) re-checks every
+offer the data still holds, (2) adds the stores' new offers, and (3) lets the script remove what has ended. **Never invent or
+estimate a price, a «was» price, a discount or a date; never keep an offer you could not open today.**
+
+**Sources — the retailers' OWN pages only.** A leaflet aggregator, a deals site, a marketplace or social media may lead you to an
+offer, but the price, the dates and `source_url` come from the retailer's own page, opened today. The stores the data cites (each is
+an entry of `OFFER_STORES` in `merge.py`, with its own domain):
+
+| Store (`store_en`) | The retailer's own site | Where its offers are |
+|---|---|---|
+| Sharjah Co-operative Society (جمعية الشارقة التعاونية) | `sharjahcoop.ae` | the offer / product pages of its online store (`/en/<product>/p/<code>`): the live price and the «was» price; usually no end date |
+| Carrefour UAE (Hypermarket) (كارفور) | `carrefouruae.com` | its promotions / leaflet pages and the product pages of its online store |
+| LuLu Hypermarket (لولو هايبرماركت) | `luluhypermarket.com` | its «Offers» / leaflet pages for the UAE and the product pages of its online store |
+| Almaya Supermarkets (أسواق المايا) | `almaya.ae` | its offers / leaflet pages |
+| West Zone Supermarket (ويست زون سوبرماركت) | `westzone.com` | its offers / leaflet pages |
+
+Until 2026-11-16 the Carrefour, LuLu, Al Maya and West Zone offers were read from the leaflets republished on `d4donline.com`; that is
+no longer accepted as a source (`merge.py` refuses a `source_url` that is not on the retailer's own domain). A retailer whose own site
+does not show the offer today has no offer today. Another retailer (a co-operative society, a hypermarket chain) is added by adding
+its entry to `OFFER_STORES` — `store_en: (store_ar, (its own domain,), its site)` — after opening its official site, in the same commit.
+
+**What to collect** — offers on FOOD AND CONSUMER PRODUCTS, the UAE-made ones first (the pages put `made_in_uae` first), up to 15 new
+offers a day over all stores; fewer is fine, **zero is fine**. For each offer, read on the page itself:
+- the product as the store names it (`product_en`), its faithful Arabic name (`product_ar`), the brand, the size / pack (`size_unit`);
+- the price now (`price_aed`) and, only when the page shows it, the price before (`old_price_aed`); the script computes the discount;
+- **the validity dates**: `valid_from` and `valid_to` exactly as the leaflet / page publishes them (YYYY-MM-DD). `valid_to` is `null`
+  ONLY when the page publishes no end date (an online store's standing price) — such an offer stays on the site only while it is
+  re-checked: the pages hide it, and the script removes it, when its `source_checked` is more than 7 days old;
+- where it is valid: `cities_ar` (+ `cities_en`), `region_codes` (AUH DXB SHJ AJM UAQ RAK FUJ), a branch as an example (`branch_example`);
+- `made_in_uae`: `true` only when the page, the leaflet or the product's label states the UAE origin; otherwise `false`;
+- `source_url` (https, the retailer's own page of THIS offer or of the leaflet that shows it) and `source_checked` (today);
+- the product's picture, saved by you as `img/offers/<id>.jpg` (from the retailer's own page; the script links it when the file is there).
+
+**Re-check (every day, before adding)**: list the offers of `data/offers.js` (`id`, `store_en`, `source_url`, `valid_to`,
+`source_checked`). Open each `source_url`. Still offered at the same or a new price → put it in `new-offers.json` again with today's
+`source_checked` (same `id`): the script updates the row instead of adding one. Page gone, product not on offer any more, or the page
+does not open → leave it out of `new-offers.json`: it ends by its `valid_to`, or 7 days after its last check when it has no end date.
+When the store's page shows that the offer is OVER before its date (the product is back at its normal price, the leaflet was
+withdrawn), end it at once: write its `id` in `ended-offers.json` (a JSON array of ids) and the script removes it in this run.
+
+**`new-offers.json`** — one object per offer:
+`id` (lower-case slug `store-product-size`, e.g. `shjcoop-al-ain-water-12x330ml`; the same id as the data for a re-check), `product_ar`,
+`product_en`, `brand`, `made_in_uae` (true|false), `category_ar` + `category_en` (use the categories of the data: «ألبان وأجبان», «عصائر»,
+«مياه ومشروبات», «دواجن مجمدة», «مخبوزات», «منظفات» …), `size_unit` (+ `size_unit_en`), `price_aed` (number), `old_price_aed` (number or
+null), `store_en` (exactly as in `OFFER_STORES`; the script writes `store_ar`), `cities_ar` (+ `cities_en`), `region_codes`,
+`branch_example` (+ `branch_example_en`), `lat` / `lon` (optional, the branch's approximate position), `valid_from` (or null), `valid_to`
+(or null), `source_url`, `source_checked`, `note` (what the page says: the leaflet's name and dates, «origin not stated» …).
+
+**What the script does** (`python3 -I tools/daily_media/merge.py . <scratch dir>`, with or without `new-offers.json`):
+- refuses, with its reason: a missing field; a store that is not in `OFFER_STORES`; a `source_url` that is not https or not on that
+  retailer's own domain; a price that is not a positive number; a «was» price not above the price; a typed `discount_pct` that is not
+  the computed one; a `valid_to` before today, a `valid_from` after today or after `valid_to`; a `source_checked` that is not today
+  (yesterday is accepted) or in the future; an e-mail, a phone number or a person's name in a text; the same offer twice in the input;
+- **dedup**: the same `id`, or the same store + product + size, is a re-check of the row the data has (counted `offers_refreshed`);
+- **expiry pruning, on every run**: removes every offer whose `valid_to` is before today, every offer without an end date whose
+  `source_checked` is more than 7 days old (`OFFER_FRESH_DAYS`), and the ids of `ended-offers.json` (an id the data does not have is
+  printed and ignored), each with its picture — printed as `DROP offer-ended <id> <why>`;
+- keeps the stores in `MIGOUTLETS` (the outlets page lists a store whose offers have all ended as «لا توجد عروض سارية مرصودة حالياً»);
+- prints the counts in its summary line: `offers` (new), `offers_refreshed`, `offers_pruned`.
+The pages never show an ended offer even when a day is missed: `MIGOFFOK` (site.py) applies the same two date rules in the browser.
+
+After the deploy: open `/offers.html` and `/outlets.html` (and `?lang=en`): the new offers are there, each with its dates and
+«تم التحقق <today>», and no ended offer is listed.
 
 ## Market prices (every day): `REAL.market` → home ticker and `/bourse/`
 Owner decision 2026-11-28: the prices on the site are REAL closes, refreshed every day; the browser never moves a price and never

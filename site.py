@@ -275,17 +275,27 @@ SHEIKHA_JS = ('<script>window.MIGVER_CH="?v=%s";</script>' % _CH_V if _CH_V else
 # Shared helpers every page script may use (ES5):
 #  MIGTODAY()  = today's date in the UAE (Asia/Dubai = UTC+4 all year, no daylight saving) as YYYY-MM-DD: deadlines and offer
 #                validity are compared with the UAE date, never with the visitor's own time zone;
+#  MIGOPEN(d)  = THE rule for «open» (owner 2026-11-29; the server's twin is functions/_lib/open.js, and functions/_tests/open.test.mjs
+#                holds the two together): a tender / RFQ is open only while its closing date d (YYYY-MM-DD) is STRICTLY AFTER today's
+#                UAE date — a notice that closes today is CLOSED on every page, in the dashboard and in the admin panel;
+#  MIGLEFT(d)  = whole days from today's UAE date to d (0 = it closes today = closed, negative = past; null without a date);
 #  MIGOPPID(i) = the URL-safe, unique id of the local tender REAL.tenders[i] for opportunity.html#<id> (lower case; letters, digits,
 #                "_" and "-"; a repeated reference gets "-2", "-3" …); MIGOPPKEY(s) turns any hash (old "#ETabc/12", percent-encoded)
 #                into the same form, so old links keep working;
-#  MIGOFFOK(o) = a retail offer (data/offers.js) is still valid today: no end date (the store's standing online price) or valid_to
-#                not before today's UAE date. Ended offers are never listed as current.
+#  MIGOFFOK(o) = a retail offer (data/offers.js) is current today, by today's UAE date and nothing else: it has started (valid_from, when
+#                given, is not after today) and either its end date valid_to is today or later (an offer is valid through its last
+#                day), or — when the store publishes no end date (its standing online price) — its price was re-checked at the store
+#                in the last MIGOFFDAYS days (source_checked). An ended offer, or a price nobody re-checked, is never listed as
+#                current, even when a day's update is missed (owner 2026-11-29); tools/daily_media/merge.py removes them from the data
+#                by the same rule (OFFER_FRESH_DAYS = MIGOFFDAYS: functions/_tests/offers.test.mjs).
 #  MIGOWN(u)   = true for a link to the OLD site's pages on this domain (madeinuaegate.ae/factories/…, /products/…, /tenders/…, old
 #                news posts): those pages do not exist here (deploy/old_urls.py sends them on with a 301), so pages never show them
 #                as a source or as «the page on the platform's site».
 EARLY_JS = ('<script>window.MIGTODAY=function(){return new Date(Date.now()+144e5).toISOString().slice(0,10)};'
+            'window.MIGOPEN=function(d){d=String(d==null?"":d).slice(0,10);return /^\\d{4}-\\d\\d-\\d\\d$/.test(d)&&d>MIGTODAY()};'
+            'window.MIGLEFT=function(d){d=String(d==null?"":d).slice(0,10);if(!/^\\d{4}-\\d\\d-\\d\\d$/.test(d))return null;return Math.round((Date.parse(d+"T00:00:00Z")-Date.parse(MIGTODAY()+"T00:00:00Z"))/864e5)};'
             'window.MIGOWN=function(u){return /^https?:\\/\\/(www\\.)?madeinuaegate\\.ae\\//i.test(String(u||""))};'
-            'window.MIGOFFOK=function(o){return !!o&&(!o.valid_to||String(o.valid_to)>=MIGTODAY())};'
+            'window.MIGOFFDAYS=7;window.MIGOFFOK=function(o){if(!o)return false;var t=MIGTODAY(),D=/^\\d{4}-\\d\\d-\\d\\d$/,f=String(o.valid_from||""),e=String(o.valid_to||""),c=String(o.source_checked||"");if(D.test(f)&&f>t)return false;if(e)return D.test(e)&&e>=t;return D.test(c)&&(Date.parse(t+"T00:00:00Z")-Date.parse(c+"T00:00:00Z"))/864e5<=MIGOFFDAYS};'
             'window.MIGOPPKEY=function(s){s=String(s==null?"":s);try{s=decodeURIComponent(s)}catch(e){}return s.toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-+|-+$/g,"")};'
             'window.MIGOPPID=function(i){var R=window.REAL&&REAL.tenders||[];if(!MIGOPPID.m||MIGOPPID.n!==R.length){var seen={};MIGOPPID.n=R.length;MIGOPPID.m=R.map(function(t,k){var b=t.ref?MIGOPPKEY("et"+t.ref):"";if(!b||b==="et")b="md"+(k+1);var id=b,n=2;while(seen[id])id=b+"-"+n++;seen[id]=1;return id})}return MIGOPPID.m[i]||"md"+(i+1)};</script>')
 def page(title, active, css, body, js, main=False, key=''):

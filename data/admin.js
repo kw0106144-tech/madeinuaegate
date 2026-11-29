@@ -414,14 +414,20 @@
   function dirNumbers(host) {
     need(["data/oldfac.js", "data/oldprod.js", "data/oldtend.js", "data/oldrfq.js"], function () {
       var today = new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10), dn = dirCount(), x = dn.x, m = dn.m;
-      var open = arr(W.MIGTEND).filter(function (r) { return r && (r[9] ? r[9] >= today : r[2] === "سارية"); }).length;
+      /* open = the closing date is after today's UAE date — a tender that closes today is closed (the one rule of the pages: site.py
+         MIGOPEN, functions/_lib/open.js); a row without a date is not counted as open */
+      var isOpen = function (d) { return W.MIGOPEN ? W.MIGOPEN(d) : /^\d{4}-\d\d-\d\d/.test(String(d || "")) && String(d).slice(0, 10) > today; };
+      var open = arr(W.MIGTEND).filter(function (r) { return r && isOpen(r[9]); }).length;
+      /* the open opportunities NOW, counted as the home page counts them (the real tenders inside the country and abroad) */
+      var RT = arr(W.REAL && W.REAL.tenders), RI = arr(W.REAL && W.REAL.tenders_intl), inC = function (c) { return !c || !W.MIGREG || !W.MIGREG.by || !!W.MIGREG.by[c]; };
+      var openNow = RT.length || RI.length ? RT.filter(function (t) { return t && inC(t.region_code) && isOpen(t.closing_date); }).length + RI.filter(function (t) { return t && isOpen(t.closing_date); }).length : null;
       var el = D.getElementById(host); if (!el) return;
       /* the tenders / RFQ / open numbers are the site's own (site.py COUNTS, written on <main data-n-…> at the last build), so the panel
          says what the home, tenders and RFQ pages say; without them (an older page) the old-platform rows are counted as before */
       var mainEl = D.getElementById("top"), nb = function (k) { var v = mainEl && mainEl.getAttribute("data-n-" + k); return v && /^[0-9]+$/.test(v) ? +v : null; };
       var nT = nb("tend"), nR = nb("rfq"), nO = nb("open");
       el.innerHTML = tile(x + m, "شركات الدليل", "Directory companies") + tile(m, "أعضاء (من الموقع القديم)", "Members (old site)") + tile(x, "من مصادر عامة", "From public sources") + tile(arr(W.MIGOLDP).filter(Boolean).length, "المنتجات", "Products")
-        + (nT != null ? tile(nT, "مناقصات منشورة", "Published tenders") : "") + (nO != null ? tile(nO, "فرص مفتوحة (آخر نشر للموقع)", "Open opportunities (last site build)") : tile(open, "مناقصات مفتوحة", "Open tenders"))
+        + (nT != null ? tile(nT, "مناقصات منشورة", "Published tenders") : "") + (openNow != null ? tile(openNow, "فرص مفتوحة الآن", "Open opportunities now") : nO != null ? tile(nO, "فرص مفتوحة (آخر نشر للموقع)", "Open opportunities (last site build)") : tile(open, "مناقصات مفتوحة", "Open tenders"))
         + tile(nR != null ? nR : arr(W.MIGRFQ).filter(Boolean).length, "طلبات عروض الأسعار المنشورة", "Published RFQs") + tile(arr(W.REAL && W.REAL.news).filter(Boolean).length, "الأخبار", "News");
     });
   }

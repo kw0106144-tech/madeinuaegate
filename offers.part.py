@@ -45,7 +45,7 @@ $("#ocat").innerHTML += uniq(function (o) { return o.category_ar; }).map(functio
 try { var c0 = sessionStorage.getItem("mig-ocity"); if (c0) { $("#ocity").value = c0; sessionStorage.removeItem("mig-ocity"); } } catch (e) {}
 function render() { var q = $("#oq").value.trim(), c = $("#ocity").value, s = $("#ostore").value, k = $("#ocat").value, sa = $("#osa").checked;
   var l = O.filter(function (o) { return (!q || (o.product_ar + o.brand + (o.product_en || "")).indexOf(q) > -1) && (!c || o.cities_ar.indexOf(c) > -1 || (o.cities_ar.indexOf("جميع الفروع") > -1 && o.cities_ar.length === 1)) && (!s || o.store_ar === s) && (!k || o.category_ar === k) && (!sa || o.made_in_uae); }).sort(function (a, b) { return (b.made_in_uae === true) - (a.made_in_uae === true) || (b.discount_pct || 0) - (a.discount_pct || 0); });
-  $("#ocnt").textContent = l.length + " عرض"; $("#ogrid").innerHTML = l.map(offCard).join("") || '<div class="card2" style="grid-column:1/-1">لا توجد عروض بهذا البحث.</div>'; }
+  $("#ocnt").textContent = l.length + " عرض"; $("#ogrid").innerHTML = l.map(offCard).join("") || '<div class="card2" style="grid-column:1/-1">' + (O.length ? "لا توجد عروض بهذا البحث." : "لا توجد عروض سارية مرصودة حالياً") + '</div>'; }
 ["#oq"].forEach(function (i) { $(i).addEventListener("input", render); }); ["#ocity", "#ostore", "#ocat", "#osa"].forEach(function (i) { $(i).addEventListener("change", render); });
 var chk = O.map(function (o) { return o.source_checked || ""; }).sort().pop() || "";
 $("#onote").textContent = "العروض من نشرات ومواقع المتاجر الرسمية" + (chk ? "، تحقّقنا منها لدى المتاجر في " + chk : "") + ". تظهر هنا العروض السارية فقط، والأسعار والتواريخ كما نشرها المتجر، وقد تختلف بين الفروع.";
@@ -60,8 +60,9 @@ PAGES['offer'] = ('تفاصيل العرض – صنع في الإمارات', 'm
 var O = (window.MIGOFFERS || []).map(function (o) { if (window.MIGLANG === "en" && o.product_en && !o._en) { o._en = 1; o.product_ar = o.product_en; } return o; }), id = decodeURIComponent((location.hash || "").slice(1)), o = O.filter(function (x) { return x.id === id; })[0];
 if (!o) $("#od").innerHTML = '<div class="card2">لم يُعثر على العرض. <a href="offers.html">كل العروض ←</a></div>';
 else if (window.MIGOFFOK && !MIGOFFOK(o)) { /* an ended offer is not shown as current */
-  $("#oT").textContent = "انتهى هذا العرض"; $("#oS").textContent = o.store_ar + " · " + o.valid_to;
-  $("#od").innerHTML = '<div class="card2"><b>⏹ انتهت صلاحية هذا العرض في ' + o.valid_to + '.</b><span class="muted">العروض تتغيّر لدى المتاجر باستمرار؛ تصفّح العروض السارية الآن.</span><a class="btn btn-green" style="align-self:flex-start" href="offers.html">العروض السارية ←</a></div>';
+  /* ended by its date, or (no end date) a price not re-checked at the store in the last MIGOFFDAYS days: never shown as current */
+  $("#oT").textContent = "انتهى هذا العرض"; $("#oS").textContent = o.store_ar + " · " + (o.valid_to || o.source_checked || "");
+  $("#od").innerHTML = '<div class="card2"><b>' + (o.valid_to ? '⏹ انتهت صلاحية هذا العرض في ' + o.valid_to + '.' : '⏹ آخر تحقق من هذا السعر لدى المتجر كان في ' + (o.source_checked || "") + '، ولم يعد ضمن العروض السارية.') + '</b><span class="muted">العروض تتغيّر لدى المتاجر باستمرار؛ تصفّح العروض السارية الآن.</span><a class="btn btn-green" style="align-self:flex-start" href="offers.html">العروض السارية ←</a></div>';
   $("#omore").innerHTML = O.filter(function (x) { return x.store_ar === o.store_ar && x.id !== o.id && MIGOFFOK(x); }).slice(0, 5).map(offCard).join("");
   document.title = "انتهى العرض – " + o.store_ar;
 }

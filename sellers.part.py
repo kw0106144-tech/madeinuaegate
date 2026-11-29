@@ -54,8 +54,11 @@ PAGES['outlets'] = ('منافذ البيع – صنع في الإمارات', 'm
   <div class="ostore" id="ost"></div>
 </main>
 ''', r'''
-var O = window.MIGOFFERS || [], G = {};
-O.forEach(function (o) { var k = o.store_ar || o.store_en; if (!G[k]) G[k] = { n: k, en: o.store_en, c: [], items: [], site: "" }; var g = G[k]; if (!window.MIGOFFOK || MIGOFFOK(o)) g.items.push(o);  /* only the offers still valid */ (o.cities_ar || []).forEach(function (c) { if (g.c.indexOf(c) < 0) g.c.push(c); }); if (!g.site && o.source_url) { try { g.site = new URL(o.source_url).origin; } catch (x) {} } });
+var O = window.MIGOFFERS || [], G = {}, OUT = window.MIGOUTLETS || null;
+/* the stores (data/offers.js MIGOUTLETS, kept by tools/daily_media/merge.py): a store stays listed when its offers have all ended and
+   been removed from the data; its link is the retailer's OWN site, never the page an offer was read on */
+(OUT || []).forEach(function (s) { var k = s.store_ar || s.store_en; if (k && !G[k]) G[k] = { n: k, en: s.store_en, c: (s.cities_ar || []).slice(), items: [], site: s.site || "" }; });
+O.forEach(function (o) { var k = o.store_ar || o.store_en; if (!G[k]) G[k] = { n: k, en: o.store_en, c: [], items: [], site: "" }; var g = G[k]; if (!window.MIGOFFOK || MIGOFFOK(o)) g.items.push(o);  /* only the offers still valid */ (o.cities_ar || []).forEach(function (c) { if (g.c.indexOf(c) < 0) g.c.push(c); }); if (!OUT && !g.site && o.source_url) { try { g.site = new URL(o.source_url).origin; } catch (x) {} } });
 function esc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 var S = Object.keys(G).map(function (k) { return G[k]; }).sort(function (a, b) { return b.items.length - a.items.length; });
 $("#ost").innerHTML = S.map(function (g) { var made = g.items.filter(function (o) { return o.made_in_uae; }).length, best = Math.max.apply(null, g.items.map(function (o) { return o.discount_pct || 0; }));
