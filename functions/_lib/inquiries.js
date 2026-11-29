@@ -5,6 +5,7 @@
 // accepted here; the sender's network is rate-limited by a keyed hash (no raw IP is stored). A repeated send with the same client
 // key (`idem`, a random value the page makes once per form) returns the first answer instead of a second request.
 import { ApiError, needDb, line, lines, rid, token32, ipHash, keyHash, rateOk, nextSeq, pad6, uaeYear, noTable } from "./db.js";
+import { cleanItems, qtyText } from "./rfq-items.js";
 
 /* owner decision (final): yearly prices in AED, VAT 5 % on top (register.part.py PLANS / PROFILE_ONLY show the same numbers) */
 export const PLANS = Object.freeze({
@@ -69,7 +70,7 @@ const RULES = {
     ["officer_name", 1, 120, "text"], ["officer_mobile", 1, 24, "phone"], ["officer_email", 1, 254, "email"],
   ],
   rfq: [["name", 1, 120, "text"], ["email", 1, 254, "email"], ["phone", 0, 24, "phone"], ["company", 0, 160, "text"], ["product", 1, 200, "text"],
-    ["quantity", 0, 100, "text"], ["city", 0, 100, "text"], ["sector", 0, 100, "text"], ["deadline", 0, 60, "text"], ["message", 0, 5000, "multi"]],
+    ["quantity", 0, 100, "text"], ["city", 0, 100, "text"], ["sector", 0, 100, "text"], ["deadline", 0, 60, "text"], ["message", 0, 5000, "multi"], ["emirate", 0, 3, "emirate"]],
   contact: [["name", 1, 120, "text"], ["email", 1, 254, "email"], ["phone", 0, 24, "phone"], ["company", 0, 160, "text"], ["subject", 0, 200, "text"], ["message", 1, 5000, "multi"]],
 };
 const LABEL = {
@@ -97,9 +98,12 @@ export function validate(body) {
   if (!KINDS.includes(kind)) throw new ApiError(400, "bad_kind", "نوع الطلب غير صحيح. / Unknown request kind.");
   if (hasCardFields(body)) throw new ApiError(400, "card_data", "لا ترسل بيانات البطاقة هنا؛ الدفع بالتحويل البنكي فقط. / Do not send card details here; payment is by bank transfer only.");
   const src = body.fields && typeof body.fields === "object" && !Array.isArray(body.fields) ? body.fields : body;
+  /* the RFQ form's line items (owner 2026-11-29, functions/_lib/rfq-items.js): the first item is also the request's product / quantity */
+  const items = kind === "rfq" ? cleanItems(src.items) : [];
+  const from = items.length ? { ...src, product: line(src.product, 300) || items[0].name, quantity: line(src.quantity, 200) || qtyText(items[0]) } : src;
   const f = {};
   for (const [name, req, max, k] of RULES[kind]) {
-    let v = clean(k, src[name]);
+    let v = clean(k, from[name]);
     if (v === null) throw bad(name, "invalid");
     if (k === "email") v = v.toLowerCase();
     if (k === "trn" || k === "digits") v = v.replace(/[\s-]/g, "");
@@ -130,7 +134,8 @@ export function validate(body) {
     f.docs = Array.isArray(src.docs) ? [...new Set(src.docs.map(String).filter(d => DOCS.includes(d)))] : [];
     out.plan = plan;
   }
-  if (hasCardNumber(FREE_TEXT.map(k => f[k] || ""))) throw new ApiError(400, "card_data", "يبدو أن أحد الحقول يحتوي رقم بطاقة؛ لا ترسل بيانات البطاقة هنا. / A field looks like a card number; do not send card details here.");
+  if (items.length) f.items = items;
+  if (hasCardNumber(FREE_TEXT.map(k => f[k] || "").concat(items.map(it => [it.name, it.qty, it.unit, it.specs, it.delivery].join(" "))))) throw new ApiError(400, "card_data", "يبدو أن أحد الحقول يحتوي رقم بطاقة؛ لا ترسل بيانات البطاقة هنا. / A field looks like a card number; do not send card details here.");
   out.lang = body.lang === "en" ? "en" : "ar";
   out.source = body.source === "sheikha" ? "sheikha" : "form";
   out.page = line(body.page, 200).replace(/[^\w\-./#?=&%]/g, "");

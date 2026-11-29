@@ -5,6 +5,7 @@
 // sent (mail.js answers mail_off). Only what the request already holds is used: never card data, never other members' data.
 import { sendMail, bilingual, mailOn } from "./mail.js";
 import { validate, fromMinor, PLANS } from "./inquiries.js";
+import { itemsBlock } from "./rfq-items.js";
 import { bankLines } from "./bank.js";
 const pname = (inv, l) => (PLANS[inv.plan] || {})[l] || "";
 
@@ -21,10 +22,11 @@ export function messagesFor(origin, v, answer) {
       const en = `Hello ${v.name || ""},\n\nWe received the registration request of ${v.company || "your company"} on Made in UAE Gate (reference ${ref}).\n\nInvoice ${inv.no} — ${pname(inv, "en")}\nFee: ${money(inv.net * 100)}\nVAT 5%: ${money(inv.vat * 100)}\nTotal: ${money(inv.total * 100)}\n\nPayment is by bank transfer only. Transfer the full total in UAE dirhams to this account:\n${bankLines("en")}\n\nWrite the invoice number ${inv.no} as the transfer reference, then upload a photo or PDF of the transfer receipt on the invoice page:\n${link}\n\nYour account is activated once the platform team confirms the money has arrived; you receive an activation e-mail and sign in with a code sent to this e-mail.`;
       out.push({ to: v.email, id: "inq-" + ref + "-payer", subject: lang === "en" ? `Your invoice ${inv.no} — Made in UAE Gate` : `فاتورتكم ${inv.no} — منصة صنع في الإمارات`, ...bilingual({ lang, ar, en, footAr: FOOT_AR, footEn: FOOT_EN, button: { url: link, ar: "رفع إيصال التحويل", en: "Upload the transfer receipt" } }) });
     } else if (v.kind !== "signup") {
+      const mine = l => { const b = itemsBlock(v.fields && v.fields.items, l); return b ? "\n\n" + b : ""; };
       const k = KIND[v.kind] || KIND.contact;
       const ar = `مرحباً ${v.name || ""}،\n\nوصلنا ${k[0]} منكم، ورقمه ${ref}. فريق المنصة يتابعه ويرد عليكم على هذا البريد.`;
       const en = `Hello ${v.name || ""},\n\nWe received your ${k[1].toLowerCase()}, reference ${ref}. The platform's team follows it up and replies to this e-mail.`;
-      out.push({ to: v.email, id: "inq-" + ref + "-sender", subject: lang === "en" ? `${k[1]} ${ref} received — Made in UAE Gate` : `وصلنا ${k[0]} ${ref} — منصة صنع في الإمارات`, ...bilingual({ lang, ar, en, footAr: FOOT_AR, footEn: FOOT_EN }) });
+      out.push({ to: v.email, id: "inq-" + ref + "-sender", subject: lang === "en" ? `${k[1]} ${ref} received — Made in UAE Gate` : `وصلنا ${k[0]} ${ref} — منصة صنع في الإمارات`, ...bilingual({ lang, ar: ar + mine("ar"), en: en + mine("en"), footAr: FOOT_AR, footEn: FOOT_EN }) });
     }
   }
   return out;
@@ -36,6 +38,7 @@ export function teamMessage(env, v, answer) {
   const lines = [`${k[0]} / ${k[1]}: ${answer.ref}`, `الاسم / Name: ${v.name || "-"}`, `الشركة / Company: ${v.company || "-"}`, `البريد / E-mail: ${v.email || "-"}`, `الهاتف / Phone: ${v.phone || "-"}`, `الإمارة / Emirate: ${v.emirate || "-"}`];
   if (inv) lines.push(`الباقة / Plan: ${pname(inv, "ar")} / ${pname(inv, "en")}`, `الفاتورة / Invoice: ${inv.no} — ${money(inv.total * 100)}`);
   if (v.subject) lines.push(`الموضوع / Subject: ${v.subject}`);
+  const items = itemsBlock(v.fields && v.fields.items, "ar"); if (items) lines.push("", items);
   if (v.message) lines.push("", v.message);
   const text = lines.join("\n");
   return { to, id: "inq-" + answer.ref + "-team", replyTo: v.email || undefined, subject: `[${answer.ref}] ${k[0]} / ${k[1]}${v.company ? " — " + v.company : ""}`, text, html: `<pre style="font-family:Arial,Tahoma,sans-serif;white-space:pre-wrap">${text.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</pre>` };
