@@ -9,7 +9,7 @@ name: rfq-followup
 # a few requests a call and answers more:true while some are waiting, so this job calls it until done. No secret is needed here.
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "23 * * * *"
   workflow_dispatch: {}
 
 permissions:
