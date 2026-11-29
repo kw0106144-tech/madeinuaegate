@@ -359,6 +359,27 @@ COUNTS = {'N_DIR': int(N_DIR), 'N_SEC': int(N_SEC), 'N_FAC': len([x for x in _da
           'N_AWARDS': len(_R.get('awards', [])), 'N_NEWS': len(_R.get('news', [])), 'N_EVENTS': len(_R.get('events', [])),
           'N_PROJ': len(_json.loads(_pj[0][len('MIG.PROJECTS_REAL = '):].strip().rstrip(';'))) if _pj else 0,
           'N_ZONES': len(_data('zones.js', 'window.MIGZONES')), 'N_VIDEOS': len(_data('videos.js', 'window.MIGVIDS'))}
+# «مناقصة منشورة» / «طلب عرض سعر منشور» are what the tenders and RFQ pages list: the old platform's rows AND the official-source notices of
+# data/real.js of that kind, without the repeats (oldlists.part.py OL_JS). The pages' own merge is run on the data files, as _dir_counts
+# does for the directory, so the home and factories pages print the number the list page prints (2026-11-29: they said 226, the list 318).
+def _list_counts():
+    import subprocess
+    cut = OL_JS.find('function stOf(')
+    mk = re.search(r'window\.MIGOPPKEY=function\(s\)\{.*?\};', EARLY_JS)
+    if cut < 0 or not mk:
+        raise SystemExit('list counts: the merge code of oldlists.part.py / MIGOPPKEY of site.py was not found')
+    js = ("var vm=require('vm'),fs=require('fs'),out=[];"
+          "['t','r'].forEach(function(K){var c={};c.window=c;c.MIG={};vm.createContext(c);"
+          "['regions','real','oldtend','oldrfq'].forEach(function(f){vm.runInContext(fs.readFileSync(process.argv[1]+'data/'+f+'.js','utf8'),c)});"
+          "vm.runInContext(process.argv[3],c);"
+          "vm.runInContext(process.argv[2].split('%KIND%').join(K)+';var __OUT=D.length;',c);out.push(c.__OUT)});"
+          "console.log(out.join(' '))")
+    out = subprocess.run(['node', '-e', js, B, OL_JS[:cut], mk.group(0)], capture_output=True, text=True, check=True).stdout.split()
+    if len(out) != 2 or not all(x.isdigit() for x in out):
+        raise SystemExit('list counts failed: %r' % out)
+    return int(out[0]), int(out[1])
+COUNTS['N_TEND'], COUNTS['N_RFQ'] = _list_counts()
+print('lists: %d tenders, %d RFQs (the tenders and RFQ pages)' % (COUNTS['N_TEND'], COUNTS['N_RFQ']))
 for _k in ('N_DIR', 'N_PROD', 'N_TEND', 'N_RFQ'):
     COUNTS[_k + '_FLOOR'] = _floor(COUNTS[_k])
 def _fmt(n):
@@ -385,7 +406,7 @@ def _count(fn, var):
         return '0'
     except Exception:
         return '0'
-body = body.replace('{{N_PROD}}', _count('oldprod.js', 'window.MIGOLDP')).replace('{{N_RFQ}}', _count('oldrfq.js', 'window.MIGRFQ')).replace('{{N_DIR}}', N_DIR).replace('{{N_FAC}}', _count('factories.js', 'window.MIGFAC'))
+body = body.replace('{{N_PROD}}', _count('oldprod.js', 'window.MIGOLDP')).replace('{{N_RFQ}}', str(COUNTS['N_RFQ'])).replace('{{N_DIR}}', N_DIR).replace('{{N_FAC}}', _count('factories.js', 'window.MIGFAC'))
 pages['home'] = ('منصة صنع في الإمارات', 'home', css, fix(body), js.replace('{{DASH}}', 'dashboard.html').replace('{{PROFILE}}', 'factories.html'))
 # market
 css, body, js = split_part(B + 'market.part.html')
@@ -436,7 +457,7 @@ for key, (title, active, css2, body2, js2) in PAGES.items():
     js_full = ('<script>(function(){"use strict";var $=function(s){return document.querySelector(s)};var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};'
                'var HERO=function(img,crumb,t,p,a){return \'<section class="phero"><span class="bg" style="background-image:url(img/\'+img+\')"></span><div class="wrap"><nav class="crumb"><a href="home.html">الرئيسية</a> › \'+crumb+\'</nav><h1>\'+t+\'</h1><p>\'+p+\'</p>\'+(a?\'<div class="acts">\'+a+\'</div>\':"")+\'</div></section>\'};'
                + js2 + '})();</script>') if js2 else ''
-    _n = lambda x: x.replace('{{N_DIR}}', N_DIR).replace('{{N_SEC}}', N_SEC).replace('{{N_PROD}}', _count('oldprod.js', 'window.MIGOLDP')).replace('{{N_RFQ}}', _count('oldrfq.js', 'window.MIGRFQ'))
+    _n = lambda x: x.replace('{{N_DIR}}', N_DIR).replace('{{N_SEC}}', N_SEC).replace('{{N_PROD}}', _count('oldprod.js', 'window.MIGOLDP')).replace('{{N_RFQ}}', str(COUNTS['N_RFQ']))
     pages[key] = (title, active, css2, _n(fix(body2)), _n(js_full))
 
 DATA = '<script src="data/projects.js"></script>'

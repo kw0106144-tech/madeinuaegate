@@ -32,6 +32,6 @@ PAGES['admin'] = ('لوحة الإدارة – صنع في الإمارات', ''
 .ad-qa { display: flex; flex-wrap: wrap; gap: 8px; } .ad-qa .btn { flex: 1 1 150px; justify-content: center; font-weight: 800; }
 @media (max-width: 720px) { .ad-pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ad-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 ''', '''
-<main class="wrap adm" id="top" translate="no"><div id="admBox" aria-live="polite"><p class="ad-m">…</p></div></main>
+<main class="wrap adm" id="top" translate="no" data-n-tend="{{N_TEND}}" data-n-rfq="{{N_RFQ}}" data-n-open="{{N_OPEN}}"><div id="admBox" aria-live="polite"><p class="ad-m">…</p></div></main>
 <script src="data/admin.js" defer></script>
 ''', '')

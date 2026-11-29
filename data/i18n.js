@@ -24,7 +24,11 @@
     }
     if (v == null && /، /.test(t)) { /* Arabic comma-separated lists */ var li = t.split("، "), okl = true, outl = li.map(function (x) { var r = tr(x); if (r == null && AR.test(x.replace(/[\u060C\u061B\u061F]/g, ""))) okl = false; return r == null ? x : r.trim(); }); if (okl) return s.match(/^\s*/)[0] + outl.join(", ") + s.match(/\s*$/)[0]; }
     if (v == null && t.indexOf(": ") > 0) { /* "label: value" — translate the value as a whole first */ var ci = t.indexOf(": "), L1 = t.slice(0, ci), R1 = t.slice(ci + 2), a1 = AR.test(L1) ? tr(L1) : L1, b1 = AR.test(R1) ? tr(R1) : R1; if (a1 != null && b1 != null) return s.match(/^\s*/)[0] + a1.trim() + ": " + b1.trim() + s.match(/\s*$/)[0]; }
-    if (v == null) { /* try parts split by common separators */ var parts = t.split(/( · | – | — | \| |: )/); if (parts.length > 1) { var ok = false, out = parts.map(function (p) { var r = /^( · | – | — | \| |: )$/.test(p) ? p : tr(p); if (r != null && r !== p) ok = true; return r == null ? p : r; }).join(""); return ok ? out : null; } return null; }
+    if (v == null) { /* parts split by the common separators, the widest first: «الجهة – الدولة · المدينة · السوق» is split at " · " and each part is
+         translated whole (an entity's name may itself hold " – ") before its own " – " / ": " parts are tried */
+      var SEP = [" · ", " | ", " – ", " — ", ": "], si = 0; while (si < SEP.length && t.indexOf(SEP[si]) < 0) si++;
+      if (si < SEP.length) { var ok = false, out = t.split(SEP[si]).map(function (p) { var r = tr(p); if (r != null && r !== p) ok = true; return r == null ? p : r; }).join(SEP[si]); return ok ? out : null; }
+      return null; }
     var i = 0; v = v.replace(/\{n\}/g, function () { return nums[i++] || ""; });
     var lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0]; return lead + v + tail;
   }

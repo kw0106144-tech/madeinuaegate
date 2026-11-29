@@ -200,6 +200,11 @@ async function putAdminRow(env, id, f, addedBy) {
   const keys = ["sector", "region", "products", "profile_url", "note"].filter(k => k in f);
   if (keys.length) await env.DB.prepare(`UPDATE member_admin SET ${keys.map(k => k + " = ?").join(", ")}, updated_at = ? WHERE member_id = ?`).bind(...keys.map(k => f[k]), now(), id).run();
 }
+
+/* The directory as the site counts it (site.py N_DIR, profiles.part.py _pnn): one company = one directory page. A member row of the old
+   site that is the same company as a public-source row (the same name) has that row's page, so the index's rows are counted by name. */
+const dirName = t => String(t || "").replace(/[ةه]/g, "ه").replace(/[ىي]/g, "ي").replace(/[أإآ]/g, "ا").replace(/\s+/g, " ").replace(/^(مصنع|شركة|الشركة)\s+/, "").trim().toLowerCase();
+export const dirCompanies = rows => new Set((rows || []).filter(f => f && f.name).map(f => dirName(f.name))).size;
 async function manualPlan(env, actor, m, plan, until, ih) {
   if (!PLANS.includes(plan)) throw err(400, "invalid_plan", "الباقة غير صحيحة / invalid plan", { field: "plan" });
   const r = await activatePlan(env, m.email, plan, plan === "visitor" ? "" : until);
@@ -265,7 +270,7 @@ export async function directory(env, nowMs = Date.now()) {
   });
   const missing = new Map();
   for (const r of reqs) for (const c of r.companies) if (!c.has_address) { const k = c.name; if (!missing.has(k)) missing.set(k, { name: c.name, en: c.en, url: c.url, requests: 0 }); missing.get(k).requests++; }
-  return { ok: true, official_addresses: DIRECTORY_CONTACTS.length, directory_companies: idx && idx.factories ? idx.factories.length : 0, requests: reqs,
+  return { ok: true, official_addresses: DIRECTORY_CONTACTS.length, directory_companies: idx && idx.factories ? dirCompanies(idx.factories) : 0, requests: reqs,
     missing: [...missing.values()].sort((a, b) => b.requests - a.requests).slice(0, 100) };
 }
 

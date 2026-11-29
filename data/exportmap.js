@@ -1,5 +1,6 @@
 /* Shared export map renderer (Natural Earth outlines from data/world.js). Usage: MIGMap.start(canvas, marketIndex) */
 (function () {
+  function CT(s) { var D = window.I18N_EN; return window.MIGLANG === "en" && D && D[s] ? D[s] : s; }  /* a canvas label in the page's language: the translation engine (data/i18n.js) reads the DOM, never a canvas */
   var HUB = { dubai: [55.30, 25.25, "دبي"], abudhabi: [54.37, 24.47, "أبوظبي"], jebelali: [55.03, 25.01, "جبل علي"], khalifa: [54.65, 24.81, "ميناء خليفة"], fujairah: [56.36, 25.12, "الفجيرة"] };
   var DEST = [
     { o: ["dubai"], d: [[54.37, 24.47, "أبوظبي"], [55.39, 25.36, "الشارقة"], [55.95, 25.79, "رأس الخيمة"], [56.33, 25.13, "الفجيرة"], [55.76, 24.21, "العين"]], box: [51.4, 22.4, 57.0, 26.4], hl: ["784"] },
@@ -29,7 +30,7 @@
         b.fillStyle = sa ? "#00843D" : on ? "rgba(210,23,42,.55)" : GCC[c.id] ? "#1E5A3A" : "#16362A"; b.fill("evenodd");
         b.strokeStyle = sa ? "#E2BE72" : "rgba(255,255,255,.22)"; b.lineWidth = sa ? 1.6 : .6; b.stroke();
       });
-      var lf = Math.max(12, Math.min(20, W / 40)), hb = HUB[DEST[sel].o[0]], sl = proj(sel ? hb[0] : 54.1, sel ? hb[1] : 23.3); if (sel) sl[1] += 20 + lf + 8; b.font = "800 " + lf + "px Cairo, sans-serif"; b.textAlign = "center"; b.fillStyle = "rgba(255,255,255,.9)"; b.fillText(sel ? "الإمارات" : "دولة الإمارات العربية المتحدة", sl[0], sl[1]);
+      var lf = Math.max(12, Math.min(20, W / 40)), hb = HUB[DEST[sel].o[0]], sl = proj(sel ? hb[0] : 54.1, sel ? hb[1] : 23.3); if (sel) sl[1] += 20 + lf + 8; b.font = "800 " + lf + "px Cairo, sans-serif"; b.textAlign = "center"; b.fillStyle = "rgba(255,255,255,.9)"; b.fillText(CT(sel ? "الإمارات" : "دولة الإمارات العربية المتحدة"), sl[0], sl[1]);
     }
     function frame() {
       t += .006; drawBase(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(base, 0, 0);
@@ -42,10 +43,10 @@
         for (var k = 0; k < 2; k++) { var u = (t * .9 + k / 2 + i * .13) % 1, px = (1 - u) * (1 - u) * a[0] + 2 * (1 - u) * u * m[0] + u * u * c[0], py = (1 - u) * (1 - u) * a[1] + 2 * (1 - u) * u * m[1] + u * u * c[1]; x.fillStyle = k ? "#3DDC84" : "#E2BE72"; x.fillRect(px - 5, py - 3.5, 10, 7); }
         var pr = (t * 1.8 + i * .2) % 1; x.strokeStyle = "rgba(226,190,114," + (1 - pr) + ")"; x.lineWidth = 2; x.beginPath(); x.arc(c[0], c[1], 5 + pr * 14, 0, 7); x.stroke();
         x.fillStyle = "#E2BE72"; x.beginPath(); x.arc(c[0], c[1], 5, 0, 7); x.fill();
-        x.font = "700 " + fs + "px Cairo, sans-serif"; x.textAlign = "center"; x.lineWidth = 3; x.strokeStyle = "rgba(4,24,42,.9)"; x.strokeText(dst[2], c[0], c[1] - 10); x.fillStyle = "#fff"; x.fillText(dst[2], c[0], c[1] - 10);
+        x.font = "700 " + fs + "px Cairo, sans-serif"; x.textAlign = "center"; x.lineWidth = 3; x.strokeStyle = "rgba(4,24,42,.9)"; x.strokeText(CT(dst[2]), c[0], c[1] - 10); x.fillStyle = "#fff"; x.fillText(CT(dst[2]), c[0], c[1] - 10);
       });
-      D.o.forEach(function (h) { var q = proj(HUB[h][0], HUB[h][1]); x.fillStyle = "rgba(61,220,132,.3)"; x.beginPath(); x.arc(q[0], q[1], 10 + (Math.sin(t * 8) + 1) * 3, 0, 7); x.fill(); x.fillStyle = "#3DDC84"; x.beginPath(); x.arc(q[0], q[1], 6, 0, 7); x.fill(); x.font = "800 " + fs + "px Cairo, sans-serif"; x.lineWidth = 3; x.strokeStyle = "rgba(4,24,42,.9)"; x.strokeText(HUB[h][2], q[0], q[1] + 20); x.fillStyle = "#3DDC84"; x.fillText(HUB[h][2], q[0], q[1] + 20); });
-      x.font = "600 11px Cairo, sans-serif"; x.textAlign = "start"; x.fillStyle = "rgba(255,255,255,.55)"; x.fillText("المسارات تقريبية · حدود الدول: Natural Earth", 10, H - 10);
+      D.o.forEach(function (h) { var q = proj(HUB[h][0], HUB[h][1]); x.fillStyle = "rgba(61,220,132,.3)"; x.beginPath(); x.arc(q[0], q[1], 10 + (Math.sin(t * 8) + 1) * 3, 0, 7); x.fill(); x.fillStyle = "#3DDC84"; x.beginPath(); x.arc(q[0], q[1], 6, 0, 7); x.fill(); x.font = "800 " + fs + "px Cairo, sans-serif"; x.lineWidth = 3; x.strokeStyle = "rgba(4,24,42,.9)"; x.strokeText(CT(HUB[h][2]), q[0], q[1] + 20); x.fillStyle = "#3DDC84"; x.fillText(CT(HUB[h][2]), q[0], q[1] + 20); });
+      x.font = "600 11px Cairo, sans-serif"; x.textAlign = "start"; x.fillStyle = "rgba(255,255,255,.55)"; x.fillText(CT("المسارات تقريبية · حدود الدول: Natural Earth"), 10, H - 10);
     }
     init(); frame();
     if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { run = e[0].isIntersecting; }).observe(cv);

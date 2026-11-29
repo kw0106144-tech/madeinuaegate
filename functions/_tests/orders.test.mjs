@@ -9,7 +9,7 @@ import { handleAuth, activatePlan } from "../_lib/auth.js";
 import { onRequest as inquiries } from "../api/inquiries/[[path]].js";
 import { handleMail, handleMeRequests } from "../_lib/mail-api.js";
 import { handleMeOrders, ordersRemind, ordersDayBlock, trackSig, _resetOrdersOn } from "../_lib/orders.js";
-import { handleAdmin } from "../_lib/admin.js";
+import { handleAdmin, dirCompanies } from "../_lib/admin.js";
 import { ownerReport, setOwnerIndex } from "../_lib/owner-report.js";
 import { setIndex } from "../_lib/lookup.js";
 
@@ -199,4 +199,11 @@ test("/admin: refused without a session and for a non-admin; the owner adds, edi
     assert.equal((await J(await handleAdmin(rq("/api/me/admin/invoices", { token: ti }), env))).j.ok, true);
     assert.equal((await J(await handleAdmin(rq("/api/me/admin/directory", { token: ti }), env))).j.ok, true);
   } finally { n.restore(); }
+});
+
+test("/admin: the directory is counted as the site counts it — a member row that is the same company as a public-source row is one company", () => {
+  const rows = [{ id: "x0", name: "الإمارات العالمية للألمنيوم", kind: "public_source" }, { id: "x1", name: "شركة الاتحاد للأسمنت", kind: "public_source" },
+    { id: "150", name: "الإمارات العالمية للألمنيوم", kind: "member" }, { id: "126", name: "شركة الإتحاد  للأسمنت", kind: "member" }, { id: "7", name: "مصنع الخليج للزجاج", kind: "member" }, { id: "8", name: "", kind: "member" }];
+  assert.equal(dirCompanies(rows), 3);
+  assert.equal(dirCompanies([]), 0); assert.equal(dirCompanies(null), 0);
 });

@@ -80,14 +80,17 @@
   try { var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st); } catch (e) {}
   /* the member's copy: fetched when there is none, or after a deploy (MIGOPP.V, set by the build below this code). The first copy
      reloads the page once so it shows the details; a newer copy is used from the next page on. */
+  var busy = false;
   function fetchFull() {
-    var t = tok(); if (!t || !can("tenders") || !W.XMLHttpRequest) return;
+    var t = tok(); if (busy || !t || !can("tenders") || !W.XMLHttpRequest) return;
     if (cache && cache.v === W.MIGOPP.V && cache.plan === planKey()) return;
     var x = new XMLHttpRequest(), first = !cache;
+    busy = true; x.onerror = x.ontimeout = x.onabort = function () { busy = false; };
     x.open("GET", "/api/opps?v=" + encodeURIComponent(W.MIGOPP.V || "0"), true);
     x.setRequestHeader("Authorization", "Bearer " + t);
     x.timeout = 20000;
     x.onload = function () {
+      busy = false;
       var j = null; try { j = JSON.parse(x.responseText); } catch (e) {}
       if (x.status === 200 && j && j.d) {
         var c = { v: j.v, plan: planKey(), at: new Date().getTime(), d: j.d };
@@ -99,6 +102,12 @@
     x.send();
   }
   setTimeout(fetchFull, 0);
-  /* a plan the server changed (data/mig-api.js → MIGPLAN.update): data/plan.js reloads the page; the copy follows the new plan */
-  try { W.addEventListener("mig:plan", function () { try { localStorage.removeItem(KEY); } catch (e) {} }); } catch (e) {}
+  /* a plan the server changed (data/mig-api.js → MIGPLAN.update): the copy follows the new plan. data/plan.js reloads the page only
+     when the page had already asked about the plan; a member who signs in ON a page that had not (the dashboard's own sign-in card,
+     the link of his e-mails) would keep the «🔒 للأعضاء» teasers until his next page, so his copy is fetched here as well (the first
+     copy reloads the page once, as at page load). */
+  try { W.addEventListener("mig:plan", function () { try { localStorage.removeItem(KEY); } catch (e) {} cache = null; setTimeout(fetchFull, 0); }); } catch (e) {}
+  try { W.addEventListener("mig:login", function () { setTimeout(fetchFull, 0); }); } catch (e) {}
+  /* signed out: a later sign-in in this tab is a first copy again (its one reload is allowed) */
+  try { W.addEventListener("mig:logout", function () { cache = null; try { localStorage.removeItem(KEY); sessionStorage.removeItem("mig-opps-rl"); } catch (e) {} }); } catch (e) {}
 })();

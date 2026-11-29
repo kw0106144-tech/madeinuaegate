@@ -182,3 +182,36 @@ test("/api/opps?k=web: a member's plan gets the link, the issuing site and the s
     assert.equal(j.d.web.wken, undefined, "Africa is not in the Basic plan");
   } finally { n.restore(); }
 });
+
+test("data/opps.js: a member who signs in ON the page (the dashboard's own sign-in card) gets his details at once: one GET /api/opps, his copy stored, the page reloaded once", () => {
+  const store = {}, sess = {}, ev = {}, xhrs = [], timers = [];
+  let reloads = 0, plan = "visitor";
+  class XHR { constructor() { this.h = {}; xhrs.push(this); } open(m, u) { this.m = m; this.u = u; } setRequestHeader(k, v) { this.h[k] = v; } send() { this.sent = true; } }
+  const mem = () => ({ getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } });
+  const box = { MIG: {}, MIGTEND: [["OFF:1", "مناقصة", "سارية", "توريد كابلات نحاسية", "", "دبي", "الكابلات", "", "", "2026-12-20", "DXB", ""]],
+    MIGPLAN: { get key() { return plan; }, can: () => plan !== "visitor" }, setTimeout: f => { timers.push(f); }, XMLHttpRequest: XHR,
+    document: { createElement: () => ({}), head: { appendChild() {} } }, localStorage: mem(),
+    sessionStorage: { getItem: k => (k in sess ? sess[k] : null), setItem: (k, v) => { sess[k] = String(v); } },
+    addEventListener: (n, f) => { (ev[n] = ev[n] || []).push(f); }, location: { reload() { reloads++; } } };
+  box.window = box;
+  vm.createContext(box); vm.runInContext(fs.readFileSync(new URL("../../data/opps.js", import.meta.url), "utf8"), box);
+  const tick = () => { while (timers.length) timers.shift()(); };
+  box.MIGOPP.merge("tend"); tick();
+  assert.equal(xhrs.length, 0, "a visitor asks for nothing");
+  /* data/mig-api.js session(): the token, MIGPLAN.update (→ mig:plan), then mig:login */
+  store["mig-tok"] = "v2.member"; plan = "basic";
+  for (const n of ["mig:plan", "mig:login"]) for (const f of ev[n] || []) f({ detail: {} });
+  tick();
+  assert.equal(xhrs.length, 1, "one request, not one per event");
+  assert.equal(xhrs[0].m, "GET"); assert.match(xhrs[0].u, /^\/api\/opps\?v=/); assert.equal(xhrs[0].h.Authorization, "Bearer v2.member");
+  xhrs[0].status = 200; xhrs[0].responseText = JSON.stringify({ v: "9", d: { tend: { "OFF:1": { 4: "ديوا", _t: "توريد كابلات نحاسية" } } } }); xhrs[0].onload();
+  assert.equal(JSON.parse(store["mig-opps"]).plan, "basic"); assert.equal(reloads, 1);
+  /* the reload guard: the same copy never reloads the page twice */
+  for (const f of ev["mig:login"] || []) f({ detail: {} }); tick();
+  if (xhrs[1]) { xhrs[1].status = 200; xhrs[1].responseText = xhrs[0].responseText; xhrs[1].onload(); }
+  assert.equal(reloads, 1);
+  /* signed out / no plan: nothing is asked */
+  delete store["mig-tok"]; plan = "visitor"; const n = xhrs.length;
+  for (const f of ev["mig:plan"] || []) f({ detail: {} }); tick();
+  assert.equal(xhrs.length, n);
+});

@@ -347,10 +347,11 @@
       return !nq || normN(c.name + " " + c.en + " " + c.sector + " " + regN(c.region) + " " + c.products).indexOf(nq) > -1;
     });
     var per = 50, pages = Math.max(1, Math.ceil(hit.length / per)); if (CO.page >= pages) CO.page = pages - 1;
-    var nx = L.filter(function (c) { return c.src === "x"; }).length, nm = L.length - nx;
+    var dn = dirCount(), nx = dn.x, nm = dn.m;
     var sel = function (k, opts) { return '<select data-cof="' + k + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(CO[k]) === String(o[0]) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
-    var h = '<div class="ad-g">' + tile(L.length, "كل شركات الدليل", "All directory companies") + tile(nm, "أعضاء المنصة (من الموقع القديم)", "Platform members (old site)") + tile(nx, "شركات من مصادر عامة", "Companies from public sources")
+    var h = '<div class="ad-g">' + tile(nx + nm, "كل شركات الدليل", "All directory companies") + tile(nm, "أعضاء المنصة (من الموقع القديم)", "Platform members (old site)") + tile(nx, "شركات من مصادر عامة", "Companies from public sources")
       + tile(L.filter(function (c) { return c.email; }).length, "لها بريد رسمي", "With an official e-mail") + tile(L.filter(function (c) { return c.account; }).length, "لها حساب على المنصة الجديدة", "With an account on the new platform") + "</div>";
+    if (dn.same) h += '<p class="ad-m">' + esc(T("في القائمة " + L.length + " صفاً: " + dn.same + " من صفوف الموقع القديم هي الشركات نفسها الموجودة ضمن المصادر العامة (صفحة واحدة لكل شركة في الدليل)، فلا تُحسب مرتين.", "The list has " + L.length + " rows: " + dn.same + " old-site rows are the same companies as public-source rows (one directory page per company), so they are not counted twice.")) + "</p>";
     h += '<div class="ad-bar"><button class="btn btn-green btn-sm" data-qa="addco">➕ ' + T("إضافة شركة جديدة", "Add a new company") + '</button></div>';
     h += '<div class="ad-bar"><input data-coq placeholder="' + esc(T("ابحث: الاسم بالعربي أو الإنجليزي، القطاع، المنطقة، المنتج", "Search: name (Arabic / English), sector, region, product")) + '" value="' + esc(q) + '"><button class="btn btn-line btn-sm" data-cogo>' + T("بحث", "Search") + "</button>"
       + sel("src", [["", T("كل المصادر", "All sources")], ["m", T("أعضاء المنصة", "Platform members")], ["x", T("مصادر عامة", "Public sources")]])
@@ -400,14 +401,28 @@
   });
   BOX.addEventListener("change", function (e) { var s = e.target; if (S.tab !== "companies" || !s.getAttribute || !s.getAttribute("data-cof")) return; CO[s.getAttribute("data-cof")] = s.value; CO.page = 0; shell(coView()); });
   BOX.addEventListener("keydown", function (e) { var s = e.target; if (S.tab === "companies" && s.hasAttribute && s.hasAttribute("data-coq") && e.keyCode === 13) { CO.q = s.value; CO.page = 0; shell(coView()); } });
+  /* The directory as the site counts it (site.py N_DIR, the home / about / factories pages): one company = one directory page
+     (fac-paths.js MIGFACURL). A member row of the old site that is the same company as a public-source row has that row's page, so it
+     is not counted twice; without the map every row counts. → {x: public-source companies, m: members, same: rows not counted} */
+  function dirCount() {
+    var U = W.MIGFACURL, seen = {}, x = 0, m = 0, same = 0;
+    arr(W.MIGFAC).forEach(function (o) { if (!o || !o.name_ar) return; var u = U && U.x && U.x[String(o.slug)]; if (u) seen[u] = 1; x++; });
+    arr(W.MIGOLDFAC).forEach(function (r, i) { if (!r || !r[0]) return; var u = U && U.m && U.m[String(i)]; if (U && U.m && (!u || seen[u])) { same++; return; } if (u) seen[u] = 1; m++; });
+    return { x: x, m: m, same: same };
+  }
   /* the directory's own numbers (computed from the data files the site loads) for the overview */
   function dirNumbers(host) {
     need(["data/oldfac.js", "data/oldprod.js", "data/oldtend.js", "data/oldrfq.js"], function () {
-      var today = new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10), x = arr(W.MIGFAC).filter(Boolean).length, m = arr(W.MIGOLDFAC).filter(function (r) { return r && r[0]; }).length;
+      var today = new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10), dn = dirCount(), x = dn.x, m = dn.m;
       var open = arr(W.MIGTEND).filter(function (r) { return r && (r[9] ? r[9] >= today : r[2] === "سارية"); }).length;
       var el = D.getElementById(host); if (!el) return;
+      /* the tenders / RFQ / open numbers are the site's own (site.py COUNTS, written on <main data-n-…> at the last build), so the panel
+         says what the home, tenders and RFQ pages say; without them (an older page) the old-platform rows are counted as before */
+      var mainEl = D.getElementById("top"), nb = function (k) { var v = mainEl && mainEl.getAttribute("data-n-" + k); return v && /^[0-9]+$/.test(v) ? +v : null; };
+      var nT = nb("tend"), nR = nb("rfq"), nO = nb("open");
       el.innerHTML = tile(x + m, "شركات الدليل", "Directory companies") + tile(m, "أعضاء (من الموقع القديم)", "Members (old site)") + tile(x, "من مصادر عامة", "From public sources") + tile(arr(W.MIGOLDP).filter(Boolean).length, "المنتجات", "Products")
-        + tile(open, "مناقصات مفتوحة", "Open tenders") + tile(arr(W.MIGRFQ).filter(Boolean).length, "طلبات عروض الأسعار المنشورة", "Published RFQs") + tile(arr(W.REAL && W.REAL.news).filter(Boolean).length, "الأخبار", "News");
+        + (nT != null ? tile(nT, "مناقصات منشورة", "Published tenders") : "") + (nO != null ? tile(nO, "فرص مفتوحة (آخر نشر للموقع)", "Open opportunities (last site build)") : tile(open, "مناقصات مفتوحة", "Open tenders"))
+        + tile(nR != null ? nR : arr(W.MIGRFQ).filter(Boolean).length, "طلبات عروض الأسعار المنشورة", "Published RFQs") + tile(arr(W.REAL && W.REAL.news).filter(Boolean).length, "الأخبار", "News");
     });
   }
   W.MIGADMIN = { start: start, view: V };

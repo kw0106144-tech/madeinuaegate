@@ -103,7 +103,9 @@ var FACS = FAC.map(function (f) { return { f: f, r: R.of(f[2]) || (f[10] === "ol
 var PROJ = (window.MIG && MIG.PROJECTS ? MIG.PROJECTS : []).map(function (p) { return { p: p, r: R.of(p[2]) || R.of(p[3]) }; });
 var ZTY = { industrial_city: "مدينة صناعية", industrial_area: "منطقة صناعية", free_zone: "منطقة حرة", tech_park: "مجمع تقني", port_zone: "ميناء ومنطقة مينائية" };
 var CITIES = (window.MIGZONES || []).map(function (z) { return { c: z.name_ar, t: ZTY[z.type] || "منطقة صناعية", r: (R.by[z.region_code] ? z.region_code : "") || R.of(z.city) || R.of(z.name_ar) }; });
-CITY.forEach(function (c) { if (!CITIES.some(function (x) { return x.c === c[1]; })) CITIES.push({ c: c[1], t: "منطقة صناعية وحرة", r: R.of(c[2]) || R.of(c[1]) }); });
+/* the featured zones of the zones page (CITY) are zones of data/zones.js under a fuller name («مناطق خليفة الاقتصادية (كيزاد)» = the KEZAD
+   rows): one is added only for an emirate the data file has no zone for, so the emirates' zones add up to the directory's count */
+CITY.forEach(function (c) { var r = R.of(c[2]) || R.of(c[1]); if (!CITIES.some(function (x) { return x.c === c[1] || (r && x.r === r); })) CITIES.push({ c: c[1], t: "منطقة صناعية وحرة", r: r }); });
 function fmt(n) { return Number(n).toLocaleString("en-US"); }
 /* English: every fixed piece in both languages here, every data piece (profile, zones, notes) in its own element, so the dictionary
    (data/i18n-en.js) translates it whole — a sentence glued from pieces never matches an entry */

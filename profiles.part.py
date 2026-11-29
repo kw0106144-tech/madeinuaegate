@@ -86,7 +86,10 @@ def build_profiles(OUT):
 .pchips { display: flex; flex-wrap: wrap; gap: 6px; }
 '''
     js = ('<script>(function(){if(window.MIGLANG!=="en")return;var a=document.querySelectorAll("[data-l]");for(var i=0;i<a.length;i++)a[i].hidden=a[i].getAttribute("data-l")!=="en";'
-          '})();</script>')
+          '})();'
+          # «اطلب عرض سعر عبر المنصة»: the company the request is for goes with the visitor to the RFQ form (pages.part.py reads "mig-rfq-to")
+          '(function(){document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("[data-rfq]"):null;if(!a)return;'
+          'try{sessionStorage.setItem("mig-rfq-to",a.getAttribute("data-rfq"))}catch(x){}})})();</script>')
     n_idx = n_thin = n_en = 0
     for kind, k, s, r in rows:
         key = 'company-' + s
