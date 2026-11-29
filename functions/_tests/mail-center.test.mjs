@@ -350,7 +350,7 @@ test("health and every e-mail logged for the owner (a sign-in code is never writ
   const env = envOf({ RESEND_API_KEY: "re_test_dummy" }), n = net();
   try {
     const h = await (await handleMail(rq("/api/mail/health"), env)).json();
-    assert.deepEqual(h, { ok: true, db: true, mail: true, teaser: true, teaser_cap: 100 });
+    assert.deepEqual(h, { ok: true, db: true, mail: true, teaser: true, teaser_cap: 100, inbox: true });
     await member(env, "basic@alu-member.ae", "basic", "ألمنيوم");
     await signIn(env, n, "basic@alu-member.ae");
     const rows = env.DB.rows("SELECT kind, to_email, what FROM mail_log");
