@@ -122,7 +122,7 @@ An award names its winner and its awarding entity; the value only when the sourc
   `entity_en`, `region_code` (AUH DXB SHJ AJM UAQ RAK FUJ, or null for a federal notice), `city`, `city_en`, `sector_ar`, `sector_en`, `publish_date`, `closing_date` (YYYY-MM-DD, from the notice),
   `procurement_type` (as published, e.g. «Open tender», «RFQ», «مناقصة عامة»; required for an RFQ), `estimated_value` + `currency`
   (ISO code, only when published — never a guess), `source_url` (https: the official notice or its portal page), `detail_url` (https,
-  the notice itself, when it has its own address), `via` (where you found it). Gulf / intl also: `market` (gulf|africa|asia|europe),
+  the notice itself, when it has its own address), `via` (where you found it). Gulf / intl also: `market` (gulf|africa|asia|europe; Georgia, Armenia and Azerbaijan are `asia` — owner 2026-11-29, merge.py refuses them elsewhere),
   `country_ar`, `country_en`, `source_name` (e.g. «World Bank – Procurement Notices»).
 - `new-awards.json`: `market` (local|gulf|africa|asia|europe), `kind` (gov|semi-gov|private: who awarded), `ref` (the tender /
   contract number when published, else ""), `title_ar`, `title_en`, `winner_ar`, `winner_en`, `awarding_entity_ar`,

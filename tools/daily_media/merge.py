@@ -80,6 +80,7 @@ PERSON_AR = re.compile(r'(?:^|[\s(،,:؛])(?:(?:الأستاذ|الأستاذة|
 PERSON_EN = re.compile(r'\b(?:Mr|Mrs|Ms|Miss|Dr|Eng)\.?\s+[A-Z][a-z]+|\bcontact person\b|\battn\b|\battention:', re.I)
 KINDS = ('gov', 'semi-gov', 'private')            # who buys: a government body, a government-owned / semi-government company, a private company
 CATS = ('tender', 'rfq')                         # a tender (open / limited / practice) or a request for quotation / procurement request
+CAUCASUS = ('Georgia', 'Armenia', 'Azerbaijan')         # owner 2026-11-29: Georgia (and its neighbours) are listed under Asia, not Europe
 INTL_MARKETS = ('gulf', 'africa', 'asia', 'europe')   # the markets the pages and plans know (Arab countries go to their continent)
 CURRENCY = re.compile(r'^[A-Z]{3}$')
 
@@ -136,6 +137,7 @@ def market_of(t):
     if mk == 'gulf' and ce not in GCC: return mk, '%s is not a GCC country (market gulf)' % ce
     if mk != 'gulf' and ce in GCC: return mk, '%s is a GCC country: market gulf' % ce
     if t.get('region_code'): return mk, 'region_code is for local items only'
+    if ce in CAUCASUS and mk != 'asia': return mk, '%s goes under market asia (owner 2026-11-29)' % ce
     return mk, None
 
 # ---- news (industry news; «مشتريات» = procurement news and requests, public and private; «مشروعات» = project news of the Gulf and
