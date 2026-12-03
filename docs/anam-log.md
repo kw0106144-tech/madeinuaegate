@@ -21,3 +21,14 @@ The owner's words: «لو اي حد سال اي حد من المساعدين م�
 | Sultan (`4d015334-5227-48d5-9792-cb3e1f4e1b5a`) | systemPrompt | 2026-11-29T13:35:22.183Z → 2026-12-03T10:31:44.596Z | 19,745 → 21,385 | `9a7b4634f831c1b4f7e985d3d242b6f86afe4f4403f3a970baee86b15cea5a2f` → `d3fe6df1528d0060da4fcd377aa4efa48c285e46fccb036007249e5273729579` |
 
 Rollback: send docs/<persona>/system-prompt.md of the commit before this one (85d72cf) as systemPrompt, with expectedUpdatedAt = the "after" value above. Not changed: avatars, voices, LLMs, tools, greetings. The knowledge-base files got the same two Q&As; the Anam knowledge folders were not re-uploaded (that needs the owner's OK).
+
+## 2026-12-03 — knowledge re-upload (owner «ارفع»)
+
+The knowledge-base files of commit aa1d76b (the creator Q&A «د. محمد حمزة الحسيني، المطوّر التقني العالمي» and the safety section on links, files and spam) were uploaded to Anam as text, exactly the repo file. Each new document was READY and its downloaded copy had the same sha256 as the repo file before the old one was deleted (deleted 2026-12-03 about 14:58 UTC). The old document is archived in `docs/anam-archive/2026-12-03/`.
+
+| Persona | Folder | Old document (deleted) | New document (READY) | Uploaded (UTC) | Source → archive |
+|---|---|---|---|---|---|
+| Sheikha | `93be91a0-1dbf-4662-9b89-4fc8d2c6a202` (tool «Knowledge_shaikha») | `3a82ba50-4841-4e18-a393-01bddf074ab1` «sheikha-knowledge-base-v6.md», 24,456 bytes, sha256 `d22e529365de62acd1ff9fa42e5a35d14a51fae0de3fbe258aaac4344a4d81ae` | `3c2640c5-95a9-4204-b61f-e1b5d9a09bfe` «sheikha-knowledge-base-v6.md», 26,244 bytes, sha256 `a4b5da5c613314ba5dd7043b639d7f3b5fd75ec1b0f4af3e246fc6653a272f13` | 2026-12-03T14:16:38Z | `docs/sheikha/knowledge-base.md` → `docs/anam-archive/2026-12-03/sheikha-knowledge-base-v6.md` |
+| Sultan | `8bc6dc17-432f-4b85-8978-9266d885143d` (tool «Knowledge») | `b4bc473b-c189-4d2e-af4f-3b9323d3efaa` «sultan-knowledge-base-v3.md», 16,843 bytes, sha256 `a0c5537fbbfb5988d381a048d155235e5887bcf2ad2400ac7a003fad10e14289` | `1e21943b-f883-4259-b542-33bb3d017075` «sultan-knowledge-base-v3.md», 19,110 bytes, sha256 `47ceb7fffa409d0bb1c01a172109cfb92749176c14d2b7efb85a4b6a03a267a1` | 2026-12-03T14:27:25Z | `docs/sultan/knowledge-base.md` → `docs/anam-archive/2026-12-03/sultan-knowledge-base-v3.md` |
+
+Rollback: upload the archived file as text into the same folder with the old document's name (check the name after upload: Anam appends «.md» to a title that does not end in .md; rename it back), wait for READY, then delete the new document. Not changed: system prompts, voices, avatars, LLMs, tools, other folders. The old Sultan document did not yet have the owner's 2026-11-28 «one daily e-mail» lines (commit 6b75042); they are in the new one.
