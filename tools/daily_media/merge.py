@@ -71,8 +71,8 @@ EN_RULE = lambda t: None
 # private) and contract awards (public and private), for three markets: local (this country), Gulf (the other GCC countries) and
 # international (Africa, Asia, Europe). PLAYBOOK «Procurement». One rule set for every item:
 #   - required fields (below), dates YYYY-MM-DD, the source page https (an official or reputable page opened on the day of the update);
-#   - publish date not in the future; a tender / RFQ still open (its closing date AFTER today: one that closes today is closed, the
-#     one rule of functions/_lib/open.js and site.py MIGOPEN) and closing after it was published;
+#   - publish date not in the future; a tender / RFQ still open (its closing date today or later: one that closes today is open until
+#     the end of the day, owner 2026-12-04 — the one rule of functions/_lib/open.js and site.py MIGOPEN) and closing after it was published;
 #   - no duplicate: the same reference number + entity, the same title + entity, or the same notice / source page;
 #   - no e-mail, phone number or person's name / contact line in any text;
 #   - no «status» field: the pages derive open / closing soon / closed from closing_date, so a status is never stored as text.
@@ -114,7 +114,7 @@ def proc_common(t, closing=True):
         pd, cd = clean(t.get('publish_date')), clean(t.get('closing_date'))
         if not (DAY.match(pd) and DAY.match(cd)): return 'publish_date / closing_date not YYYY-MM-DD'
         if pd > TODAY: return 'publish_date %s is in the future (today %s)' % (pd, TODAY)
-        if cd <= TODAY: return 'closing_date %s is not after today (%s): the pages count it as closed' % (cd, TODAY)
+        if cd < TODAY: return 'closing_date %s is before today (%s): the pages count it as closed' % (cd, TODAY)
         if cd < pd: return 'closing_date before publish_date'
         if t.get('category') not in CATS: return 'category %r (tender|rfq)' % (t.get('category'),)
         if not clean(t.get('ref')): return 'ref (the notice number) is missing'

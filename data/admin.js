@@ -414,9 +414,9 @@
   function dirNumbers(host) {
     need(["data/oldfac.js", "data/oldprod.js", "data/oldtend.js", "data/oldrfq.js"], function () {
       var today = new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10), dn = dirCount(), x = dn.x, m = dn.m;
-      /* open = the closing date is after today's UAE date — a tender that closes today is closed (the one rule of the pages: site.py
+      /* open = the closing date is today or later by the UAE date — a tender is open through its closing day (the one rule of the pages: site.py
          MIGOPEN, functions/_lib/open.js); a row without a date is not counted as open */
-      var isOpen = function (d) { return W.MIGOPEN ? W.MIGOPEN(d) : /^\d{4}-\d\d-\d\d/.test(String(d || "")) && String(d).slice(0, 10) > today; };
+      var isOpen = function (d) { return W.MIGOPEN ? W.MIGOPEN(d) : /^\d{4}-\d\d-\d\d/.test(String(d || "")) && String(d).slice(0, 10) >= today; };
       var open = arr(W.MIGTEND).filter(function (r) { return r && isOpen(r[9]); }).length;
       /* the open opportunities NOW, counted as the home page counts them (the real tenders inside the country and abroad) */
       var RT = arr(W.REAL && W.REAL.tenders), RI = arr(W.REAL && W.REAL.tenders_intl), inC = function (c) { return !c || !W.MIGREG || !W.MIGREG.by || !!W.MIGREG.by[c]; };

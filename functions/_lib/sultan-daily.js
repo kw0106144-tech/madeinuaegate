@@ -54,7 +54,7 @@ export function grade(item, words) {
   const inTitle = toks.filter(t => title.includes(t)).length, inAll = toks.filter(t => all.includes(t)).length;
   return inTitle ? { ar: "مطابقة قوية لمنتجاتك", en: "Strong match", rank: 2 } : inAll ? { ar: "مطابقة جزئية", en: "Partial match", rank: 1 } : null;
 }
-/* calendar days to the closing date in local time (functions/_lib/open.js: 0 = it closes today, and that is CLOSED) */
+/* calendar days to the closing date in local time (functions/_lib/open.js: 0 = it closes today, and it is still OPEN: its last day) */
 export { daysLeft };
 /* the «already sent» key of an item (sultan_daily_items, member_daily_items): what names THIS item, never a link or a position that other
    items share. The news rows of the index have no id and all open /news.html (tools/build_index.mjs), so the key "news:/news.html" was
@@ -64,7 +64,7 @@ export { daysLeft };
    others are keyed by their source link when the row carries one, else their normalised title + date. The ids and links themselves
    are unchanged. */
 /* « · باقي N يوم» / " · N days left" of an OPEN notice (d ≥ 1); nothing without a date */
-export const leftText = (d, en) => (d === null || d <= 0 ? "" : en ? ` · ${d} days left` : ` · باقي ${d} يوم`);
+export const leftText = (d, en) => (d === null || d < 0 ? "" : d === 0 ? (en ? " · closes today (last day)" : " · آخر يوم اليوم") : en ? ` · ${d} days left` : ` · باقي ${d} يوم`);
 export const POSITIONAL_ID = /^(?:n|rt|it)\d+$/;
 export function itemKey(s, it) {
   const id = String((it && it.id) || "");
@@ -214,7 +214,7 @@ export async function pdfContent(env, origin, m, picked, day, nowMs = Date.now()
       blocks.push({ li: it.title || it.name || "" });
       /* one language per line (the PDF orders a line right to left or left to right as a whole) */
       const det = [it.buyer && "الجهة: " + it.buyer, it.owner && "المالك: " + it.owner, it.winner && "الفائز: " + it.winner, it.entity && "الجهة المرسية: " + it.entity, it.place && "الموقع: " + it.place, it.sector && "القطاع: " + it.sector,
-        it.type && "النوع: " + it.type, it.quantity && "الكمية: " + it.quantity, it.deadline && "آخر موعد: " + it.deadline + (d === null || d <= 0 ? "" : "، باقي " + d + " يوم"),
+        it.type && "النوع: " + it.type, it.quantity && "الكمية: " + it.quantity, it.deadline && "آخر موعد: " + it.deadline + (d === null || d < 0 ? "" : d === 0 ? "، آخر يوم اليوم" : "، باقي " + d + " يوم"),
         it.status && "الحالة: " + it.status, it.materials && "المواد: " + it.materials, it.date && "التاريخ: " + it.date, g && "المطابقة: " + g.ar].filter(Boolean);
       for (const x of det) blocks.push({ small: x });
       blocks.push({ small: abs(it.open_url) });

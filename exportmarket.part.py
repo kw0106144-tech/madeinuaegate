@@ -51,14 +51,14 @@ function show() {
   var m = M[k];
   $("#mhero").innerHTML = HERO(m[2] + ".jpg", '<a href="home.html#export-map">خريطة التصدير</a> › ' + m[1], m[1], m[3], '<a class="btn btn-gold" href="register.html#' + (m[0] < 2 ? "pro" : "all") + '">ادخل هذا السوق</a><a class="btn" style="background:rgba(255,255,255,.14);color:#fff" href="#ops">الفرص المفتوحة</a>');
   $("#mtabs").innerHTML = KEYS.map(function (x) { return '<a href="#' + x + '"' + (x === k ? ' class="on"' : '') + '>' + M[x][1] + '</a>'; }).join("");
-  /* open = closes after today's UAE date (site.py MIGOPEN = functions/_lib/open.js) */
-  var ops = OPPS.filter(function (o) { return o[5] === m[11] && (window.MIGOPEN ? MIGOPEN(o[13]) : o[7] > 0); }), sc = {}; ops.forEach(function (o) { if (o[6]) sc[o[6]] = (sc[o[6]] || 0) + 1; });
+  /* open = closes today or later by the UAE date: open through its last day (site.py MIGOPEN = functions/_lib/open.js) */
+  var ops = OPPS.filter(function (o) { return o[5] === m[11] && (window.MIGOPEN ? MIGOPEN(o[13]) : o[7] >= 0); }), sc = {}; ops.forEach(function (o) { if (o[6]) sc[o[6]] = (sc[o[6]] || 0) + 1; });
   var SEC = Object.keys(sc).map(function (s) { return [s, sc[s]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6);
   $("#mk4").innerHTML = '<div><b class="num">' + ops.length + '</b><span>فرصة مفتوحة الآن</span></div><div><b>' + m[6] + '</b><span>نطاق السوق</span></div><div><b>' + (SEC.length ? SEC[0][0] : "—") + '</b><span>القطاع الأكثر ظهوراً</span></div>';
   $("#cty").innerHTML = m[7].map(function (c) { return '<span>📍 ' + c[1] + '</span>'; }).join("");
   $("#secs").innerHTML = SEC.length ? SEC.map(function (r) { return '<div class="hb2"><span>' + r[0] + '</span><span class="t"><i data-w="' + (r[1] / SEC[0][1] * 100) + '"></i></span><b class="num">' + r[1] + '</b></div>'; }).join("") : '<span class="muted">لا توجد فرص مفتوحة حالياً في هذا السوق.</span>';
   setTimeout(function () { $$("#secs i").forEach(function (i) { i.style.width = i.dataset.w + "%"; }); }, 100);
-  $("#ops").innerHTML = ops.length ? ops.map(function (o) { return '<a class="op2" href="opportunity.html#' + o[0].toLowerCase() + '"><span><b>' + o[2] + '</b><br><small class="muted">' + (o[3] ? '<span>' + o[3] + '</span> · ' : '') + '<span>' + o[6] + '</span></small>' + (o[3] ? '' : ' <span class="mig-lk">🔒 التفاصيل للأعضاء</span>') + '</span><span class="chip ' + (o[7] <= 5 ? "chip-red" : "chip-amber") + '">يُغلق بعد ' + o[7] + ' يوم</span></a>'; }).join("") : '<span class="muted">لا توجد فرص مفتوحة حالياً.</span>';
+  $("#ops").innerHTML = ops.length ? ops.map(function (o) { return '<a class="op2" href="opportunity.html#' + o[0].toLowerCase() + '"><span><b>' + o[2] + '</b><br><small class="muted">' + (o[3] ? '<span>' + o[3] + '</span> · ' : '') + '<span>' + o[6] + '</span></small>' + (o[3] ? '' : ' <span class="mig-lk">🔒 التفاصيل للأعضاء</span>') + '</span><span class="chip ' + (o[7] <= 5 ? "chip-red" : "chip-amber") + '">' + (o[7] === 0 ? 'آخر يوم اليوم' : 'يُغلق بعد ' + o[7] + ' يوم') + '</span></a>'; }).join("") : '<span class="muted">لا توجد فرص مفتوحة حالياً.</span>';
   $("#req").innerHTML = m[9].map(function (r) { return "<li>" + r + "</li>"; }).join("");
   $("#ship").textContent = m[10];
   $("#ctaT").textContent = "جاهز تدخل " + m[1] + "؟";

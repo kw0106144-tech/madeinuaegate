@@ -72,7 +72,7 @@ export async function memberPicks(env, origin, m, nowMs, seen) {
   return picked;
 }
 
-/* his activity: requests routed to him in the last day, and requests still waiting for his answer (last 14 days, still open: the closing date after today) */
+/* his activity: requests routed to him in the last day, and requests still waiting for his answer (last 14 days, still open: the closing date today or later) */
 export async function memberActivity(env, m, nowMs) {
   try {
     const dayAgo = new Date(nowMs - 864e5).toISOString(), since = new Date(nowMs - 14 * 864e5).toISOString();
@@ -80,7 +80,7 @@ export async function memberActivity(env, m, nowMs) {
       .bind(m.id, m.email, since).all()).results || [];
     const fresh = rs.filter(r => r.created_at > dayAgo), pending = rs.filter(r => r.tier === "full" && !(r.replies > 0)).filter(r => {
       let f = {}; try { f = JSON.parse(r.payload_json || "{}"); } catch (e) { f = {}; }
-      return openOrUndated(closingDate(f.deadline, r.created_at) || f.deadline, nowMs);   // a request that closes today is closed (functions/_lib/open.js)
+      return openOrUndated(closingDate(f.deadline, r.created_at) || f.deadline, nowMs);   // a request is open through its closing day (functions/_lib/open.js)
     });
     return { fresh: fresh.length, pending: pending.map(r => ({ ref: r.inquiry_ref, title: line(r.subject, 90) })).slice(0, 10) };
   } catch (e) { return { fresh: 0, pending: [] }; }

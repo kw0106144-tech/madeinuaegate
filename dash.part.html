@@ -192,9 +192,9 @@ body.lg-on{overflow:hidden}
   (R.tenders || []).forEach(function (t, i) { OP.push({ id: window.MIGOPPID ? MIGOPPID(i) : t.ref ? "ET" + t.ref : "", ref: t.ref || "", kind: t.kind === "pvt" ? "pvt" : "gov", title: t.title_ar, ent: t.entity_ar, mk: "local", reg: t.region_code || "", where: t.city || (t.region_code && window.MIGREG ? MIGREG.name(t.region_code) : ""), close: t.closing_date || "", sec: t.sector_ar || "", url: t.source_url || "", type: t.procurement_type || "" }); });
   (R.tenders_intl || []).forEach(function (t, i) { OP.push({ id: "IN" + (i + 1), ref: t.ref || "", kind: t.kind === "pvt" ? "pvt" : "gov", title: t.title_ar, ent: t.entity_ar, mk: MK[t.market] ? t.market : "gulf", reg: "", where: (t.city ? t.city + " – " : "") + (t.country_ar || ""), close: t.closing_date || "", sec: t.sector_ar || "", url: t.source_url || "", type: t.source_name || "" }); });
   (window.MIGRFQ || []).forEach(function (r) { OP.push({ id: "", ref: r[0], kind: "rfq", title: r[2], ent: L("طلب وارد على المنصة", "Request received on the platform"), mk: "local", reg: r[7] || "", where: r[4] || "", close: /^\d{4}-\d{2}-\d{2}$/.test(r[6] || "") ? r[6] : "", sec: r[9] || "", url: r[8] || "", type: r[5] && r[5] !== "غير محدد" ? L("الكمية: ", "Quantity: ") + r[5] : "", date: r[1] || "" }); });
-  /* open = closes after today (the UAE date): the same rule as the public pages (tenders, home, all opportunities) and site.py N_OPEN,
-     so the dashboard counts what they count; a notice whose closing date is today is «منتهية» there and is not listed as open here */
-  function isOpen(o) { return !!o.close && (window.MIGOPEN ? MIGOPEN(o.close) : days(o.close) > 0); }  /* the one rule: site.py MIGOPEN = functions/_lib/open.js */
+  /* open = closes today or later (the UAE date; owner 2026-12-04: open through the end of its closing day): the same rule as the public
+     pages (tenders, home, all opportunities) and site.py N_OPEN, so the dashboard counts what they count */
+  function isOpen(o) { return !!o.close && (window.MIGOPEN ? MIGOPEN(o.close) : days(o.close) >= 0); }  /* the one rule: site.py MIGOPEN = functions/_lib/open.js */
   var S = { tab: "overview", mk: "", reg: window.MIGREG ? MIGREG.take() : "", dir: "", market: "local", sent: {}, rq: { st: "", list: [], err: "" } };
   function apiErr(x) { var t = String((x && x.error) || ""), p = t.split(" / "); return (p.length > 1 ? (window.MIGLANG === "en" ? p.slice(1).join(" / ") : p[0]) : t) || L("تعذّر الاتصال، حاول مرة أخرى.", "Could not connect, please try again."); }
   function loadRq() {

@@ -752,7 +752,7 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
         <div class="rstats"><a href="opportunity.html"><div><b class="num" data-count="{{N_OPPS}}" id="obsAll">{{N_OPPS}}</b><span>مناقصة وطلب سعر منشور ←</span></div></a><a href="opportunity.html"><div><b class="num" data-count="{{N_OPPS_OPEN}}" id="obsOpen">{{N_OPPS_OPEN}}</b><span>فرصة مفتوحة الآن ←</span></div></a><a href="cities.html"><div><b class="num" data-count="{{N_OPP_EM}}" id="obsEm">{{N_OPP_EM}}</b><span>إمارات فيها مناقصات منشورة ←</span></div></a><a href="rfqs.html"><div><b class="num" data-count="{{N_RFQ_OPEN}}" id="obsRfq">{{N_RFQ_OPEN}}</b><span>طلب عرض سعر مفتوح الآن ←</span></div></a></div>
         <p class="obs-sel" id="obsSel" hidden></p>
       </div>
-      <span class="note">الأرقام محسوبة في متصفحك من المناقصات وطلبات الأسعار المنشورة في مصادرها، وتتغير كل يوم ومع كل تحديث للبيانات؛ «مفتوحة» = موعد إغلاقها بعد تاريخ اليوم <span id="obsDay" translate="no"></span>. مواقع الخريطة تقريبية.</span>
+      <span class="note">الأرقام محسوبة في متصفحك من المناقصات وطلبات الأسعار المنشورة في مصادرها، وتتغير كل يوم ومع كل تحديث للبيانات؛ والفرصة مفتوحة حتى نهاية يوم إغلاقها بتوقيت الإمارات. تاريخ اليوم: <span id="obsDay" translate="no"></span>. مواقع الخريطة تقريبية.</span>
     </div>
   </section>
 
@@ -960,7 +960,7 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
       var d = t.closing_date ? Math.round((new Date(t.closing_date + "T00:00:00") - now) / 864e5) : 0, v = t.estimated_value_aed != null ? t.estimated_value_aed : t.estimated_value_sar;
       var vs = v ? (v >= 1e9 ? (v / 1e9).toFixed(1) + " مليار" : (v / 1e6).toFixed(1) + " مليون") : "";
       return [(window.MIGOPPID ? MIGOPPID(i) : t.ref ? "ET" + t.ref : "MD" + (i + 1)), t.kind, t.title_ar, t.entity_ar, t.city || (window.MIGREG ? MIGREG.name(t.region_code) : ""), "المحلي", t.sector_ar, d, vs, t.source_url, t.ref, t.procurement_type, t.publish_date, t.closing_date];
-    }).filter(function (o) { return !openOnly || (window.MIGOPEN ? MIGOPEN(o[13]) : o[7] > 0); });  /* open = closes after today (site.py MIGOPEN) */
+    }).filter(function (o) { return !openOnly || (window.MIGOPEN ? MIGOPEN(o[13]) : o[7] >= 0); });  /* open = closes today or later (site.py MIGOPEN) */
   }
   function realIntl(openOnly) {
     if (!(window.REAL && REAL.tenders_intl && REAL.tenders_intl.length)) return null;
@@ -969,7 +969,7 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
       var d = t.closing_date ? Math.round((new Date(t.closing_date + "T00:00:00") - now) / 864e5) : 0;
       var vs = t.estimated_value ? Math.round(t.estimated_value).toLocaleString("en-US") + " " + (t.currency || "") : "";
       return ["IN" + (i + 1), t.kind || "gov", t.title_ar, t.entity_ar, (t.city ? t.city + " – " : "") + t.country_ar, MK[t.market] || "الخليجي", t.sector_ar, d, vs, t.source_url, t.ref, t.source_name, t.publish_date, t.closing_date];
-    }).filter(function (o) { return !openOnly || (window.MIGOPEN ? MIGOPEN(o[13]) : o[7] > 0); });  /* open = closes after today (site.py MIGOPEN) */
+    }).filter(function (o) { return !openOnly || (window.MIGOPEN ? MIGOPEN(o[13]) : o[7] >= 0); });  /* open = closes today or later (site.py MIGOPEN) */
   }
   
   
@@ -980,7 +980,7 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
   $("#mysec").innerHTML = MYS.map(function (m, i) { return '<button' + (i ? "" : ' class="on"') + ' data-s="' + (i ? m : "") + '">' + m + '</button>'; }).join("");
   function closeOf(t) { var x = new Date(NOW); x.setDate(x.getDate() + t[7]); x.setHours(15, 0, 0, 0); return x; }
   function dAr(x) { return new Intl.DateTimeFormat("ar-AE-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }).format(x); }
-  function chipDays(t) { var d = t[7]; return '<span class="chip ' + (d <= 3 ? "chip-red" : d <= 10 ? "chip-amber" : "chip-green") + '">' + (d === 0 ? "تغلق اليوم" : "يُغلق بعد " + d + " يوم") + '</span>'; }
+  function chipDays(t) { var d = t[7]; return '<span class="chip ' + (d <= 3 ? "chip-red" : d <= 10 ? "chip-amber" : "chip-green") + '">' + (d === 0 ? "آخر يوم اليوم" : "يُغلق بعد " + d + " يوم") + '</span>'; }
   function matched() { return T.filter(function (t) { return (!F.s || t[6] === F.s) && (!F.k || t[1] === F.k) && (!F.r || MIGREG.of(t[4]) === F.r); }); }
   function blipXY(t, i) { var a = (-90 + MKS.indexOf(t[5]) * 72 + 14 + ((i * 37) % 44)) * Math.PI / 180, r = 22 + Math.min(t[7], 30) / 30 * 150; return [200 + r * Math.cos(a), 200 + r * Math.sin(a)]; }
   function renderRadar() {
@@ -1167,7 +1167,7 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
   /* Reports — «📈 المرصد الصناعي» (owner 2026-12-04: «الأرقام اللي فيه ثابته مش بتتعدل»). Every number of this block is computed HERE, in
      the visitor's browser, from the data the page loaded and today's UAE date: the rows of the tenders page and of the RFQ page, merged
      exactly as those pages merge them (window.MIGOLMERGE, written by site.py from oldlists.part.py OL_JS: REAL.tenders, REAL.tenders_intl
-     and the old lists data/oldtend.js + data/oldrfq.js, without repeats), «open» = MIGOPEN(o.close) (closing date after today, the rule of
+     and the old lists data/oldtend.js + data/oldrfq.js, without repeats), «open» = MIGOPEN(o.close) (closing date today or later: open through its last day, the rule of
      every page). So the numbers move every day (a notice whose closing date has come is no longer open) and with every data push. The
      numbers written in the HTML are the build day's (site.py N_OPPS, N_OPPS_OPEN, N_RFQ_OPEN): what a visitor without JavaScript sees.
      A click on a sector of the donut filters EVERY number of the block (the four counters and the bars by emirate). */

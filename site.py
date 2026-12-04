@@ -275,10 +275,11 @@ SHEIKHA_JS = ('<script>window.MIGVER_CH="?v=%s";</script>' % _CH_V if _CH_V else
 # Shared helpers every page script may use (ES5):
 #  MIGTODAY()  = today's date in the UAE (Asia/Dubai = UTC+4 all year, no daylight saving) as YYYY-MM-DD: deadlines and offer
 #                validity are compared with the UAE date, never with the visitor's own time zone;
-#  MIGOPEN(d)  = THE rule for «open» (owner 2026-11-29; the server's twin is functions/_lib/open.js, and functions/_tests/open.test.mjs
-#                holds the two together): a tender / RFQ is open only while its closing date d (YYYY-MM-DD) is STRICTLY AFTER today's
-#                UAE date — a notice that closes today is CLOSED on every page, in the dashboard and in the admin panel;
-#  MIGLEFT(d)  = whole days from today's UAE date to d (0 = it closes today = closed, negative = past; null without a date);
+#  MIGOPEN(d)  = THE rule for «open» (owner 2026-12-04 «مفتوحة لاخر يومها», replacing 2026-11-29's «closes today = closed»; the
+#                server's twin is functions/_lib/open.js, and functions/_tests/open.test.mjs holds the two together): a tender / RFQ is
+#                open while its closing date d (YYYY-MM-DD) is TODAY OR LATER by the UAE date — a notice that closes today is OPEN until
+#                the end of that day and closed from the next day, on every page, in the dashboard and in the admin panel;
+#  MIGLEFT(d)  = whole days from today's UAE date to d (0 = it closes today: its last open day; negative = past; null without a date);
 #  MIGOPPID(i) = the URL-safe, unique id of the local tender REAL.tenders[i] for opportunity.html#<id> (lower case; letters, digits,
 #                "_" and "-"; a repeated reference gets "-2", "-3" …); MIGOPPKEY(s) turns any hash (old "#ETabc/12", percent-encoded)
 #                into the same form, so old links keep working;
@@ -292,7 +293,7 @@ SHEIKHA_JS = ('<script>window.MIGVER_CH="?v=%s";</script>' % _CH_V if _CH_V else
 #                news posts): those pages do not exist here (deploy/old_urls.py sends them on with a 301), so pages never show them
 #                as a source or as «the page on the platform's site».
 EARLY_JS = ('<script>window.MIGTODAY=function(){return new Date(Date.now()+144e5).toISOString().slice(0,10)};'
-            'window.MIGOPEN=function(d){d=String(d==null?"":d).slice(0,10);return /^\\d{4}-\\d\\d-\\d\\d$/.test(d)&&d>MIGTODAY()};'
+            'window.MIGOPEN=function(d){d=String(d==null?"":d).slice(0,10);return /^\\d{4}-\\d\\d-\\d\\d$/.test(d)&&d>=MIGTODAY()};'
             'window.MIGLEFT=function(d){d=String(d==null?"":d).slice(0,10);if(!/^\\d{4}-\\d\\d-\\d\\d$/.test(d))return null;return Math.round((Date.parse(d+"T00:00:00Z")-Date.parse(MIGTODAY()+"T00:00:00Z"))/864e5)};'
             'window.MIGOWN=function(u){return /^https?:\\/\\/(www\\.)?madeinuaegate\\.ae\\//i.test(String(u||""))};'
             'window.MIGOFFDAYS=7;window.MIGOFFOK=function(o){if(!o)return false;var t=MIGTODAY(),D=/^\\d{4}-\\d\\d-\\d\\d$/,f=String(o.valid_from||""),e=String(o.valid_to||""),c=String(o.source_checked||"");if(D.test(f)&&f>t)return false;if(e)return D.test(e)&&e>=t;return D.test(c)&&(Date.parse(t+"T00:00:00Z")-Date.parse(c+"T00:00:00Z"))/864e5<=MIGOFFDAYS};'
@@ -359,8 +360,8 @@ def _today_local():
 _R = _data('real.js', 'window.REAL')
 _regs = set(re.findall(r'\["([A-Z]{3})", "', open(B + 'data/regions.js', encoding='utf-8').read())) or None
 _td = _today_local()
-_open_loc = len([t for t in _R.get('tenders', []) if t and (not t.get('region_code') or not _regs or t['region_code'] in _regs) and (t.get('closing_date') or '') > _td])
-_open_int = len([t for t in _R.get('tenders_intl', []) if t and (t.get('closing_date') or '') > _td])
+_open_loc = len([t for t in _R.get('tenders', []) if t and (not t.get('region_code') or not _regs or t['region_code'] in _regs) and (t.get('closing_date') or '') >= _td])
+_open_int = len([t for t in _R.get('tenders_intl', []) if t and (t.get('closing_date') or '') >= _td])
 _pj = [l for l in open(B + 'data/projects.js', encoding='utf-8') if l.startswith('MIG.PROJECTS_REAL = ')]
 COUNTS = {'N_DIR': int(N_DIR), 'N_SEC': int(N_SEC), 'N_FAC': len([x for x in _data('factories.js', 'window.MIGFAC') if x is not None]),
           'N_PROD': len([x for x in _data('oldprod.js', 'window.MIGOLDP') if x is not None]), 'N_RFQ': len([x for x in _data('oldrfq.js', 'window.MIGRFQ') if x is not None]),
@@ -381,7 +382,7 @@ def _list_counts():
     op = re.search(r'window\.MIGTODAY=function\(\)\{.*?\};window\.MIGOPEN=function\(d\)\{.*?\};', EARLY_JS)
     if not op:
         raise SystemExit('list counts: MIGTODAY / MIGOPEN of site.py were not found')
-    # per list: all the rows, and the open ones (MIGOPEN: closing date after today's UAE date, the rule of every page)
+    # per list: all the rows, and the open ones (MIGOPEN: closing date today or later by the UAE date, the rule of every page)
     js = ("var vm=require('vm'),fs=require('fs'),out=[],rg=[];"
           "['t','r'].forEach(function(K){var c={};c.window=c;c.MIG={};vm.createContext(c);"
           "['regions','real','oldtend','oldrfq'].forEach(function(f){vm.runInContext(fs.readFileSync(process.argv[1]+'data/'+f+'.js','utf8'),c)});"

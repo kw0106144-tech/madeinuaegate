@@ -1,7 +1,7 @@
 // Builds Sheikha's search index from the site's data files:  node tools/build_index.mjs <out.js | out.json>
 // No contact fields. A tender's / RFQ's `status` here is the build day's, for the summary line only: the search computes it again from
-// the closing date whenever it is asked (functions/_lib/lookup.js rowStatus), by the one rule of functions/_lib/open.js — a notice that
-// closes today is CLOSED (owner 2026-11-29) — so the index never calls open what the pages call closed.
+// the closing date whenever it is asked (functions/_lib/lookup.js rowStatus), by the one rule of functions/_lib/open.js — a notice is
+// OPEN through the end of its closing day (owner 2026-12-04) — so the index never calls open what the pages call closed.
 // It holds the members-only fields too (buyer, official link, RFQ details, project owner and materials), so it is NEVER a public file:
 // deploy/build.sh writes it as functions/_gen/sheikha-index.js (an ES module bundled into the Functions, git-ignored), and
 // functions/_lib/lookup.js gives those fields only to a member whose plan includes them (owner decision 2026-11-28).

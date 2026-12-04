@@ -56,7 +56,7 @@ OL_JS = r'''
      MIGTEND / MIGRFQ   (data/oldtend.js, data/oldrfq.js) the lists imported from the platform's earlier site, when there are any
      REAL.tenders_intl  (data/real.js) Gulf, Arab and international notices, under the market filter (gulf arab africa asia europe)
    The status ALWAYS comes from the closing date and today's UAE date (never from a stored text): open until the day before its
-   closing date (a notice closing today counts as closed, as on the home page), «تنتهي قريباً» in its last 7 days. The default view
+   closing date (owner 2026-12-04: a notice is open through the end of its closing day), «تنتهي قريباً» in its last 7 days. The default view
    lists the open notices; «المنتهية (الأرشيف)» / «المغلقة (الأرشيف)» lists the closed ones (also #archive).
    Members only (owner 2026-11-28): a visitor's data file holds the teaser of each item only (title, sector, place, dates, status:
    tools/opps_split.mjs); the issuing body, the value, the documents, the link and the details are filled in for a signed-in member
@@ -115,8 +115,8 @@ RIN.forEach(function (t, i) { if (t && catOf(t) === KIND) add(real(t, i, true));
 
 function stOf(o) {
   if (!o.close) return KIND === "t" && o.k === "old" && o.x[2] === "منتهية" ? "منتهية" : "الموعد غير منشور";
-  /* the one rule (site.py MIGOPEN = functions/_lib/open.js): open only while the closing date is after today's UAE date */
-  var open = window.MIGOPEN ? MIGOPEN(o.close) : ddays(o.close) > 0, n = ddays(o.close);
+  /* the one rule (site.py MIGOPEN = functions/_lib/open.js): open through the end of its closing day (UAE date) */
+  var open = window.MIGOPEN ? MIGOPEN(o.close) : ddays(o.close) >= 0, n = ddays(o.close);
   return KIND === "t" ? (!open ? "منتهية" : n <= 7 ? "تنتهي قريباً" : "سارية") : (!open ? "مغلق" : "مفتوح");
 }
 D.forEach(function (o) { o.st = stOf(o); });

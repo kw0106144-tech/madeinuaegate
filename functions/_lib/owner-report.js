@@ -44,10 +44,10 @@ export async function published(env, origin) {
   return out;
 }
 
-/* what is OPEN on the report's day, by the one rule of functions/_lib/open.js (the closing date strictly after that day: a notice that
-   closes that day is closed) — the same count the pages show; a row without a closing date is not counted as open */
+/* what is OPEN on the report's day, by the one rule of functions/_lib/open.js (the closing date on or after that day: a notice that
+   closes that day is open until its end, owner 2026-12-04) — the same count the pages show; a row without a closing date is not counted as open */
 export async function openCounts(env, origin, day) {
-  const idx = await index(env, origin), n = s => (idx[s] || []).filter(x => { const c = closingDay(x.deadline); return !!c && c > day; }).length;
+  const idx = await index(env, origin), n = s => (idx[s] || []).filter(x => { const c = closingDay(x.deadline); return !!c && c >= day; }).length;   /* open through its closing day (functions/_lib/open.js) */
   return { tenders: n("tenders"), rfqs: n("rfqs") };
 }
 
@@ -79,7 +79,7 @@ export async function ownerReport(env, origin, nowMs = Date.now(), forDay) {
     if (xs.length > OWNER.titlesPerSection) L.push(`  … +${xs.length - OWNER.titlesPerSection}`);
   }
   const open = await openCounts(env, origin, day);
-  L.push("", `المفتوح الآن (موعد الإغلاق بعد ${day}؛ ما يُغلق اليوم مغلق) / Open now (closing after ${day}; a notice closing today is closed): مناقصات / tenders ${open.tenders} · طلبات عروض أسعار / RFQs ${open.rfqs}`);
+  L.push("", `المفتوح الآن (موعد الإغلاق ${day} أو بعده؛ ما يُغلق اليوم مفتوح حتى نهاية يومه) / Open now (closing on ${day} or later; a notice closing today is open until the end of the day): مناقصات / tenders ${open.tenders} · طلبات عروض أسعار / RFQs ${open.rfqs}`);
   const byKind = {}; for (const m of mails) byKind[m.kind] = (byKind[m.kind] || 0) + 1;
   L.push("", `الرسائل المرسلة اليوم / E-mails today: ${mails.length} (${sent} أُرسلت / sent, ${mails.length - sent} لم تُرسل / failed)`);
   for (const [k, n] of Object.entries(byKind).sort((a, b) => b[1] - a[1])) L.push(`  ${KIND_AR[k] || k} / ${k}: ${n}`);

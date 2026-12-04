@@ -48,7 +48,7 @@ const ALIAS = { companies: "factories", suppliers: "factories", tender: "tenders
 const MARKETS = { ae: ["ae", ""], uae: ["ae", ""], gcc: ["gcc", "gulf"], gulf: ["gcc", "gulf"], africa: ["africa"], asia: ["asia"], europe: ["europe", "eu"], intl: null, all: null };
 const LABEL = { factories: "شركة", products: "منتج", tenders: "مناقصة", rfqs: "طلب عرض سعر", projects: "مشروع", news: "خبر", zones: "منطقة صناعية", buyers: "شركة ممكن تصير عميل" };
 const STATUS_AR = { open: "مفتوحة", closing_soon: "قربت تقفل", closed: "مقفولة", unknown: "الموعد غير منشور" };
-/* a tender's / RFQ's status NOW, by the one rule of functions/_lib/open.js (a notice that closes today is closed): computed from its
+/* a tender's / RFQ's status NOW, by the one rule of functions/_lib/open.js (a notice is open through the end of its closing day): computed from its
    closing date at the moment of the question, never the status the index stored on the build day. A row without a date keeps what the
    index says of it (an old tender marked «منتهية» is closed; else unknown). */
 export const rowStatus = (r, nowMs = Date.now()) => (closingDay(r && r.deadline) ? statusOf(r.deadline, nowMs) : r && r.status === "closed" ? "closed" : "unknown");

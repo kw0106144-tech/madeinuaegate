@@ -5,8 +5,8 @@
    also a small run after each new request):
    1. the request's closest profiles in the platform's directory (the build's index, functions/_gen/sheikha-index.js), the MAKER of a
       product it names first (a market product → its company, data/oldprod.js MIGP2F; a «company.html#N» the market basket wrote);
-   2. ~10 minutes after it arrived (so a spam request can be seen first) and only while it is open (its closing date after today — a
-      request that closes today is closed: functions/_lib/open.js — at most 30 days, no member's answer yet), the directory teaser
+   2. ~10 minutes after it arrived (so a spam request can be seen first) and only while it is open (its closing date today or later — a
+      request is open through the end of its closing day: functions/_lib/open.js — at most 30 days, no member's answer yet), the directory teaser
       (rfq-route.js teaserMessage: title, sector, emirate, closing date, the requested items with quantity, specifications and delivery
       time, then «للاطلاع على طلب عرض السعر كاملاً وإرسال عرضكم للمشتري يرجى التسجيل» and the registration link; never the buyer's name,
       company, contact or exact address, never a price or the request's free notes — owner 2026-11-29) goes to
@@ -110,9 +110,9 @@ export function isOpen(q, nowMs = Date.now()) {
   if (!q || CLOSED.test(String(q.status || ""))) return false;
   const at = Date.parse(q.created_at);
   if (!Number.isFinite(at) || nowMs - at > FOLLOW.openDays * DAY) return false;
-  return !isClosed(q.closes, nowMs);                       // the one rule (functions/_lib/open.js): a request that closes today is closed
+  return !isClosed(q.closes, nowMs);                       // the one rule (functions/_lib/open.js): a request is open through its closing day
 }
-/* the last day a company that registers still gets the request: the day BEFORE its closing date (it is closed on that date), at most 30
+/* the last day a company that registers still gets the request: its closing date itself (it is open through that day), at most 30
    days after it was sent */
 export function openUntil(q) {
   const at = Date.parse(q.created_at), cap = Number.isFinite(at) ? new Date(at + FOLLOW.openDays * DAY + 4 * HOUR).toISOString().slice(0, 10) : "";

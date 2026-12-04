@@ -62,7 +62,7 @@ const iso = (y, mo, d) => {
   const t = new Date(Date.UTC(y, mo - 1, d));
   return t.getUTCMonth() === mo - 1 ? t.toISOString().slice(0, 10) : "";
 };
-/* → "YYYY-MM-DD" of the first date written right after a closing-date word, if it is after today and ≤ 400 days ahead; else "" */
+/* → "YYYY-MM-DD" of the first date written right after a closing-date word, if it is today or later and ≤ 400 days ahead; else "" */
 export function deadlineOf(text, nowMs = Date.now()) {
   const s = asciiDigits(String(text || "")).replace(/\s+/g, " ");
   const today = TODAY(nowMs), max = TODAY(nowMs + MAX_AHEAD_DAYS * 864e5);
@@ -71,7 +71,7 @@ export function deadlineOf(text, nowMs = Date.now()) {
     const win = s.slice(m.index + m[0].length, m.index + m[0].length + 48);
     let best = "", at = Infinity;
     for (const [rx, f] of RX) { const x = rx.exec(win); if (x && x.index < at) { const d = iso(...f(x)); if (d) { best = d; at = x.index; } } }
-    if (best) return best > today && best <= max ? best : "";
+    if (best) return best >= today && best <= max ? best : "";   /* open through its closing day (functions/_lib/open.js) */
   }
   return "";
 }
@@ -199,7 +199,7 @@ export async function publish(env, recs, { known = null, nowMs = Date.now() } = 
   return res;
 }
 
-/* the rows still worth showing: tenders / RFQs while they are open (the closing date strictly after today: functions/_lib/open.js), projects 180 days, awards 120 days, news 30 days, buyers 365 days
+/* the rows still worth showing: tenders / RFQs while they are open (the closing date today or later: open through its closing day, functions/_lib/open.js), projects 180 days, awards 120 days, news 30 days, buyers 365 days
    (cached a minute) */
 export async function webOpps(env, nowMs = Date.now()) {
   const db = dbOf(env); if (!db) return [];
@@ -207,13 +207,13 @@ export async function webOpps(env, nowMs = Date.now()) {
   const today = TODAY(nowMs), pj = TODAY(nowMs - PROJECT_DAYS * 864e5), aw = TODAY(nowMs - AWARD_DAYS * 864e5), nw = TODAY(nowMs - NEWS_SHOW_DAYS * 864e5), by = TODAY(nowMs - BUYER_DAYS * 864e5);
   let rows = [];
   try {
-    rows = ((await db.prepare("SELECT id, kind, title, place, market, sector, deadline, published, url, host, about, created_day FROM web_opps WHERE hidden = 0 AND ((kind IN ('tenders','rfqs') AND deadline > ?) OR (kind = 'projects' AND created_day >= ?) OR (kind = 'awards' AND created_day >= ?) OR (kind = 'news' AND created_day >= ?) OR (kind = 'buyers' AND created_day >= ?)) ORDER BY created_at DESC LIMIT 400")
+    rows = ((await db.prepare("SELECT id, kind, title, place, market, sector, deadline, published, url, host, about, created_day FROM web_opps WHERE hidden = 0 AND ((kind IN ('tenders','rfqs') AND deadline >= ?) OR (kind = 'projects' AND created_day >= ?) OR (kind = 'awards' AND created_day >= ?) OR (kind = 'news' AND created_day >= ?) OR (kind = 'buyers' AND created_day >= ?)) ORDER BY created_at DESC LIMIT 400")
       .bind(today, pj, aw, nw, by).all()) || {}).results || [];
   } catch (e) { if (!noTable(e)) console.error("web-opps read", (e && e.message) || e); rows = []; }
   READ = { at: nowMs, rows, db };
   return rows;
 }
-/* the one rule of functions/_lib/open.js: a notice that closes today is closed */
+/* the one rule of functions/_lib/open.js: a notice is open through the end of its closing day */
 export const statusOf = (deadline, nowMs = Date.now()) => openStatus(/^\d{4}-\d{2}-\d{2}$/.test(String(deadline || "")) ? deadline : "", nowMs);
 /* what a visitor may see of a row (the teaser): a buyer's teaser is its sector and place only (its name is a member's detail);
    a news item's is its title and date */
