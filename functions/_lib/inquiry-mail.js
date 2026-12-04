@@ -8,8 +8,9 @@ import { validate, fromMinor, PLANS } from "./inquiries.js";
 import { itemsBlock } from "./rfq-items.js";
 import { bankLines } from "./bank.js";
 import { trackLink } from "./orders.js";
+import { SITE } from "./mail-center.js";
 const pname = (inv, l) => (PLANS[inv.plan] || {})[l] || "";
-const CLAIM_SITE = "https://madeinuaegate.ae";
+export const CLAIM_SITE = SITE;
 
 const FOOT_AR = "منصة صنع في الإمارات · info@madeinuaegate.ae", FOOT_EN = "Made in UAE Gate · info@madeinuaegate.ae";
 const money = m => fromMinor(Math.round(m)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " AED";

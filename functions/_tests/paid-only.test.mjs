@@ -9,7 +9,7 @@ import { onRequest as pay } from "../api/pay/[[path]].js";
 import { handleAuth } from "../_lib/auth.js";
 import { reviewKey } from "../_lib/pay-bank.js";
 import { targetOf } from "../_lib/pay-activate.js";
-import { teamMessage } from "../_lib/inquiry-mail.js";
+import { teamMessage, CLAIM_SITE } from "../_lib/inquiry-mail.js";
 import { validate } from "../_lib/inquiries.js";
 import { envOf, call, signupBody } from "./pay-helpers.mjs";
 
@@ -23,7 +23,7 @@ function mockResend() {
   return { sent, restore() { globalThis.fetch = real; }, code() { return (/\b(\d{6})\b/.exec(sent[sent.length - 1].text) || [])[1]; } };
 }
 const env1 = () => envOf({ RESEND_API_KEY: "re_test_not_real", TEAM_EMAIL: "team@example.com" });
-const CLAIM = "/company-gulf-pipes-factory";
+const CLAIM = "/company-gulf-pipes-factory", PAYER = String(signupBody().fields.email).toLowerCase();
 async function signup(env, plan, fields = {}) {
   const r = await call(inquiries, env, "/api/inquiries", { method: "POST", body: signupBody({ plan }, fields) });
   assert.equal(r.status, 201, JSON.stringify(r.data));
@@ -46,15 +46,15 @@ test("the claim («هل هذه منشأتك؟») flows from the registration to 
     // the team e-mail names the claim (to be verified, never published by itself)
     const team = teamMessage(env, validate(signupBody({ plan: "basic" }, { claim: CLAIM, claim_name: "مصنع الخليج للأنابيب" })), { ref: s.ref });
     assert.equal(team.to, "team@example.com");
-    assert.ok(team.text.includes("https://madeinuaegate.ae" + CLAIM), team.text);
+    assert.ok(team.text.includes(CLAIM_SITE + CLAIM), team.text);
     assert.match(team.text, /Claims directory profile/); assert.match(team.text, /تحقّقوا/);
     // unpaid: the registration alone opens nothing
-    const no = await verify(env, rs, "info@example.ae");
+    const no = await verify(env, rs, PAYER);
     assert.equal(no.status, 403); assert.equal(no.data.code, "not_registered");
     // paid (the owner confirms the transfer): the plan, and the claim on the member's admin row, once
     const a = await activate(env, s);
     assert.equal(a.status, 200); assert.equal(a.data.activation.status, "done");
-    const m = env.DB.rows("SELECT * FROM members WHERE email = 'info@example.ae'")[0];
+    const m = env.DB.rows("SELECT * FROM members WHERE email = ?", PAYER)[0];
     assert.equal(m.plan, "basic");
     const ad = env.DB.rows("SELECT * FROM member_admin WHERE member_id = ?", m.id)[0];
     assert.ok(ad.note.includes(CLAIM) && ad.note.includes("مصنع الخليج للأنابيب"), ad.note);
@@ -65,7 +65,7 @@ test("the claim («هل هذه منشأتك؟») flows from the registration to 
     assert.equal(env.DB.rows("SELECT note FROM member_admin WHERE member_id = ?", m.id)[0].note.split(CLAIM).length, 2, "recorded once");
     assert.ok(env.DB.rows("SELECT * FROM pay_audit WHERE action = 'claim'").length === 1);
     // now he signs in, with exactly his plan
-    const ok = await verify(env, rs, "info@example.ae");
+    const ok = await verify(env, rs, PAYER);
     assert.equal(ok.status, 200); assert.equal(ok.data.member.plan, "basic");
   } finally { rs.restore(); }
 });
@@ -77,7 +77,7 @@ test("a malformed claim is dropped, never an error; a registration without a cla
   }
   assert.equal(validate(signupBody()).fields.claim, undefined);
   assert.equal(validate(signupBody({}, { claim: "/company.html#x-acme" })).fields.claim, "/company.html#x-acme");
-  const tm = teamMessage({ TEAM_EMAIL: "t@example.com" }, validate(signupBody()), { ref: "MUAE-2026-000001" });
+  const tm = teamMessage({ TEAM_EMAIL: "t@example.com" }, validate(signupBody()), { ref: "REF-2026-000001" });
   assert.ok(!/Claims directory profile/.test(tm.text));
 });
 

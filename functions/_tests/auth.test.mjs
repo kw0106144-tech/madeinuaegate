@@ -1,7 +1,7 @@
 // node --test functions/_tests/auth*.test.mjs — e-mail code sign-in, sessions, /api/me, activatePlan. Resend is mocked: no real e-mail.
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { handleAuth, handleMe, activatePlan, authMember, memberOut, emailKey, ipNet, safeEq } from "../_lib/auth.js";
+import { handleAuth, handleMe, activatePlan, authMember, memberOut, emailKey, ipNet, safeEq, ADMIN_DEFAULT } from "../_lib/auth.js";
 import { onRequest as authRoute } from "../api/auth/[[path]].js";
 import { onRequest as meRoute } from "../api/me/[[path]].js";
 import { call, req, env0, mockResend, D1 } from "./auth-helpers.mjs";
@@ -305,7 +305,7 @@ test("staff (the admin mailboxes) sign in without a plan; an owner-added row wit
   const env = env0({ ADMIN_EMAILS: "boss@platform.ae, team@platform.ae" });
   const s = await tryVerify(env, "team@platform.ae");
   assert.equal(s.status, 200);
-  const d = await tryVerify(env0(), "info@madeinuaegate.ae"); // the default team mailbox
+  const d = await tryVerify(env0(), ADMIN_DEFAULT); // the default team mailbox
   assert.equal(d.status, 200);
   // a row the owner added from /admin with plan «visitor» (no payment): no sign-in
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS member_admin (member_id TEXT PRIMARY KEY, paused INTEGER NOT NULL DEFAULT 0, added_by TEXT NOT NULL DEFAULT '')").run();
