@@ -1,7 +1,8 @@
 name: firewall
 
 # Cloudflare firewall of madeinuaegate.ae (deploy/firewall.py): "check" reads only, "apply" sets the layers, "remove" takes our rules away.
-# Weekly (Monday 03:17 UTC) the block list is refreshed with "apply" (it never empties the list when the feeds fail).
+# Weekly (Monday 03:17 UTC) "apply" runs again, and this run is the ONE place that refreshes the account's shared IP list
+# migate_blocklist (rule 1 of all six zones; it never empties the list when the feeds fail; owner 2026-12-04 «اعملها انت»).
 on:
   workflow_dispatch:
     inputs:
