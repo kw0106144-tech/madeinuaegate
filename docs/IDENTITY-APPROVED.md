@@ -16,13 +16,13 @@ Used by the site's English version (data/i18n-en.js), the English texts of /llms
 - Address: "First Floor, Office 103-09, Al Makhawi Building, Umm Hurair Road, Oud Metha, Dubai" — phone 04 398 4283 (+971 4 398 4283).
 - Working hours: "Monday to Friday, 8 am to 4 pm; Saturday and Sunday closed."
 
-## Official, not private — the «اصنع في الإمارات» initiative (owner 2026-11-28)
+## Official, not private (owner 2026-11-28; updated 2026-12-04)
 The owner's words: the platform is official, not private. It is affiliated with the Federation of GCC Industries (اتحاد الصناعات لدول
-مجلس التعاون الخليجي), which is responsible for promoting national products. The «اصنع في الإمارات» initiative is a different body: it is
-for accrediting products and getting its mark. The assistants' answer:
-«مبادرة اصنع في الإمارات جهة مختلفة: هي لاعتماد المنتجات والحصول على علامتها. أما منصة صنع في الإمارات فهي منصة رسمية تابعة لاتحاد
+مجلس التعاون الخليجي), which is responsible for promoting national products. The assistants' answer:
+«منصة صنع في الإمارات منصة رسمية تابعة لاتحاد
 الصناعات لدول مجلس التعاون الخليجي، المسؤول عن الترويج للمنتجات الوطنية.»
 English: "Made in UAE Gate is an official platform affiliated with the Federation of GCC Industries, which is responsible for promoting
-national products. The Make it in the Emirates initiative is a different body: it is for accrediting products and getting its mark."
+national products."
 Never call the platform private or independent.
+Owner 2026-12-04 («شيل «جهة مختلفة» كمان»): the assistants no longer say that the «اصنع في الإمارات» initiative is a different body; that answer was removed from the prompts and knowledge files.
 Applied to Sheikha and Sultan (Anam prompts and knowledge files: docs/sheikha/, docs/sultan/).
