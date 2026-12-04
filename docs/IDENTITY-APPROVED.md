@@ -18,11 +18,9 @@ Used by the site's English version (data/i18n-en.js), the English texts of /llms
 
 ## Official, not private (owner 2026-11-28; updated 2026-12-04)
 The owner's words: the platform is official, not private. It is affiliated with the Federation of GCC Industries (اتحاد الصناعات لدول
-مجلس التعاون الخليجي), which is responsible for promoting national products. The assistants' answer:
-«منصة صنع في الإمارات منصة رسمية تابعة لاتحاد
-الصناعات لدول مجلس التعاون الخليجي، المسؤول عن الترويج للمنتجات الوطنية.»
-English: "Made in UAE Gate is an official platform affiliated with the Federation of GCC Industries, which is responsible for promoting
-national products."
-Never call the platform private or independent.
+مجلس التعاون الخليجي). The assistants' answer, one sentence only:
+«منصة صنع في الإمارات منصة رسمية تابعة لاتحاد الصناعات لدول مجلس التعاون الخليجي.»
+English: "Made in UAE Gate is an official platform affiliated with the Federation of GCC Industries."
+Owner 2026-12-04 («هي بس تعريف واحد … بدون كلام كتير»): when asked «official or private?», the assistants say this one sentence only, nothing more.
 Owner 2026-12-04 («شيل «جهة مختلفة» كمان»): the assistants no longer say that the «اصنع في الإمارات» initiative is a different body; that answer was removed from the prompts and knowledge files.
 Applied to Sheikha and Sultan (Anam prompts and knowledge files: docs/sheikha/, docs/sultan/).
