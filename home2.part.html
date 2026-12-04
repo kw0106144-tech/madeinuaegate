@@ -230,6 +230,8 @@ a.hb { color: inherit; border-radius: 8px; padding: 2px 4px; transition: backgro
 a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
 .rstats div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; border-inline-start: 4px solid var(--green); }
 .rstats b { display: block; font-size: 1.6rem; font-weight: 800; }
+.obs-sel { grid-column: 1 / -1; margin: 0; padding: 0 2px; min-width: 0; overflow-wrap: anywhere; font-size: .88rem; color: var(--muted); } .obs-sel b { color: var(--fg); }
+.obs-sel button { font: inherit; font-size: .8rem; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 99px; padding: 1px 10px; cursor: pointer; margin-inline-start: 6px; }
 .rstats span { font-size: .8rem; color: var(--muted); }
 @media (max-width: 1100px) { .reports { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) { .reports { grid-template-columns: 1fr; } .rstats { grid-template-columns: repeat(2, 1fr); } }
@@ -743,13 +745,14 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
     <div class="wrap">
       <div class="sh"><div><span class="eb">📈 المرصد الصناعي</span><h2>نبض الصناعة الوطنية بالأرقام</h2><p>اضغط على أي قطاع لتتغير الأرقام.</p></div></div>
       <div class="reports" id="reports">
-        <div class="rcard"><h3>المناقصات المنشورة حسب الإمارة<small>المناقصات المنشورة في مصادرها الرسمية والمحدَّدة إمارتها</small></h3><div class="hbars" id="hbars"></div></div>
+        <div class="rcard"><h3>المناقصات وطلبات الأسعار المنشورة حسب الإمارة<small>المنشورة في مصادرها الرسمية والمحدَّدة إمارتها</small></h3><div class="hbars" id="hbars"></div></div>
         <div class="rcard"><h3>الفرص المفتوحة الآن حسب القطاع<small>اضغط على قطاع</small></h3><div class="donut"><svg viewBox="0 0 42 42" id="donut" role="img" aria-label="الفرص حسب القطاع"></svg><div class="legend" id="legend"></div></div></div>
         <div class="rcard"><h3>أحدث الترسيات وعقود المشاريع<small>تتحدث تلقائياً · <a href="dashboard.html#awards">كل الترسيات ←</a></small></h3><div class="awlist"><div class="awrun" id="awrun"></div></div></div>
         <div class="rcard rmap"><h3>🗺️ خريطة المناطق الصناعية والحرة<small>خريطة تفاعلية ثلاثية الأبعاد · اضغط على أي موقع · <a href="map.html">خريطة الفرص الكاملة في كل إمارة ←</a></small></h3><div id="saMap"></div></div>
-        <div class="rstats"><a href="opportunity.html"><div><b class="num" data-count="{{N_ALL}}" data-k="all">{{N_ALL}}</b><span>مناقصة وطلب سعر منشور ←</span></div></a><a href="opportunity.html"><div><b class="num" data-count="{{N_OPEN}}" data-k="open">{{N_OPEN}}</b><span>فرصة مفتوحة الآن ←</span></div></a><a href="cities.html"><div><b class="num" data-count="7">7</b><span>إمارات مغطاة ←</span></div></a><a href="dashboard.html#rfq"><div><b class="num" data-count="{{N_RFQ}}">{{N_RFQ}}</b><span>طلب عرض سعر ←</span></div></a></div>
+        <div class="rstats"><a href="opportunity.html"><div><b class="num" data-count="{{N_OPPS}}" id="obsAll">{{N_OPPS}}</b><span>مناقصة وطلب سعر منشور ←</span></div></a><a href="opportunity.html"><div><b class="num" data-count="{{N_OPPS_OPEN}}" id="obsOpen">{{N_OPPS_OPEN}}</b><span>فرصة مفتوحة الآن ←</span></div></a><a href="cities.html"><div><b class="num" data-count="{{N_OPP_EM}}" id="obsEm">{{N_OPP_EM}}</b><span>إمارات فيها مناقصات منشورة ←</span></div></a><a href="rfqs.html"><div><b class="num" data-count="{{N_RFQ_OPEN}}" id="obsRfq">{{N_RFQ_OPEN}}</b><span>طلب عرض سعر مفتوح الآن ←</span></div></a></div>
+        <p class="obs-sel" id="obsSel" hidden></p>
       </div>
-      <span class="note">الأرقام محسوبة من المناقصات وطلبات الأسعار المنشورة في مصادرها؛ مواقع الخريطة تقريبية.</span>
+      <span class="note">الأرقام محسوبة في متصفحك من المناقصات وطلبات الأسعار المنشورة في مصادرها، وتتغير كل يوم ومع كل تحديث للبيانات؛ «مفتوحة» = موعد إغلاقها بعد تاريخ اليوم <span id="obsDay" translate="no"></span>. مواقع الخريطة تقريبية.</span>
     </div>
   </section>
 
@@ -1012,8 +1015,6 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
   $("#fReg").innerHTML = MIGREG.opts(""); $("#fReg").addEventListener("change", function () { F.r = this.value; renderOpp(); });
   renderOpp(); setInterval(tickCd, 1000);
   $("#kClose").textContent = T.filter(function (t) { return t[7] <= 7; }).length;
-  $$('[data-k="open"]').forEach(function (el) { var n = T.length; el.dataset.count = n;  /* T holds the open ones only (realOpps(true): MIGOPEN) */ el.textContent = fmt.format(n); });
-  $$('[data-k="all"]').forEach(function (el) { var n = ((window.REAL && REAL.tenders) || []).length + ((window.REAL && REAL.tenders_intl) || []).length; el.dataset.count = n; el.textContent = fmt.format(n); });
   $$('[data-k="prods"]').forEach(function (el) { var np = window.MIGOLDP ? MIGOLDP.filter(function () { return true; }).length : 0; /* holes = removed duplicates, not counted */ if (np) { el.dataset.count = np; el.textContent = fmt.format(np); } });
 
 
@@ -1163,30 +1164,76 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
   $("#mreset").onclick = function () { $("#mq").value = ""; $("#mc").value = ""; $("#ms").value = ""; $("#mp").value = ""; renderMem(); };
   renderMem();
 
-  /* Reports */
-  var RCOL = { AUH: "#005A2B", DXB: "#00843D", SHJ: "#D2172A", RAK: "#5FAE7E", AJM: "#A30F1F", FUJ: "#7FB8C9", UAQ: "#94A3B8" }, RCNT = {};
-  ((window.REAL && REAL.tenders) || []).forEach(function (t) { if (t.region_code && RCOL[t.region_code]) RCNT[t.region_code] = (RCNT[t.region_code] || 0) + 1; });
-  var REG = MIGREG.list.map(function (r) { return [r[1], RCNT[r[0]] || 0, RCOL[r[0]] || "#94A3B8", r[0]]; }).sort(function (a, b) { return b[1] - a[1]; });
-  /* the donut: the open opportunities by their own sector (the 8 largest, the rest together) */
-  var DCOL = ["#00843D", "#D2172A", "#005A2B", "#5FAE7E", "#A30F1F", "#1F4E6B", "#7FB8C9", "#8B2E2E", "#94A3B8"], DS = {};
-  T.forEach(function (t) { var k = t[6] || "أخرى"; DS[k] = (DS[k] || 0) + 1; });  /* T holds the open ones only (MIGOPEN) */
-  SECS = Object.keys(DS).map(function (k) { return [k, DS[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
-  if (SECS.length > 9) { var rest = SECS.slice(8).reduce(function (a, x) { return a + x[1]; }, 0); SECS = SECS.slice(0, 8).concat([["قطاعات أخرى", rest]]); }
-  SECS = SECS.map(function (x, i) { return [x[0], x[1], DCOL[i]]; });
-  $("#hbars").innerHTML = REG.map(function (r) { return '<a class="hb" href="region.html#' + r[3] + '" title="فرص إمارة ' + r[0] + '"><span>' + r[0] + '</span><span class="t"><i data-w="' + (r[1] / Math.max(1, REG[0][1]) * 100) + '" style="background:' + r[2] + '"></i></span><span class="v">' + fmt.format(r[1]) + '</span></a>'; }).join("");
-  var rio = "IntersectionObserver" in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { $$("#hbars i").forEach(function (i) { i.style.width = i.dataset.w + "%"; }); drawDonut(); rio.disconnect(); } }); }, { threshold: .25 }) : null;
-  rio ? rio.observe($("#reports")) : setTimeout(function () { $$("#hbars i").forEach(function (i) { i.style.width = i.dataset.w + "%"; }); }, 50);
-  var dsel = -1;
-  function drawDonut() {
-    var tot = SECS.reduce(function (a, s) { return a + s[1]; }, 0) || 1, off = 25, h = '<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--sunken)" stroke-width="5"/>';
-    SECS.forEach(function (s, i) { var p = s[1] / tot * 100; h += '<circle cx="21" cy="21" r="15.9" fill="none" stroke="' + s[2] + '" stroke-width="' + (i === dsel ? 7 : 5) + '" stroke-dasharray="' + p + ' ' + (100 - p) + '" stroke-dashoffset="' + off + '" style="transition:stroke-width .2s ease"/>'; off -= p; });
-    var v = dsel < 0 ? tot : SECS[dsel][1];
-    h += '<text x="21" y="21" text-anchor="middle" font-size="7" font-weight="800" fill="var(--fg)" font-family="Cairo, sans-serif">' + v + '</text><text x="21" y="27" text-anchor="middle" font-size="2.8" fill="var(--muted)" font-family="Cairo, sans-serif">' + (dsel < 0 ? "فرصة مفتوحة" : SECS[dsel][0]) + '</text>';
-    $("#donut").innerHTML = h;
-    $("#legend").innerHTML = SECS.map(function (s, i) { return '<button data-i="' + i + '"' + (i === dsel ? ' class="on"' : '') + '><i style="background:' + s[2] + '"></i><span>' + s[0] + '</span><b>' + s[1] + '</b></button>'; }).join("") + '<a class="btn btn-sm btn-green" style="margin-top:6px" href="opportunity.html">' + (dsel < 0 ? "كل الفرص المفتوحة ←" : "فرص قطاع " + SECS[dsel][0] + " ←") + '</a>';
+  /* Reports — «📈 المرصد الصناعي» (owner 2026-12-04: «الأرقام اللي فيه ثابته مش بتتعدل»). Every number of this block is computed HERE, in
+     the visitor's browser, from the data the page loaded and today's UAE date: the rows of the tenders page and of the RFQ page, merged
+     exactly as those pages merge them (window.MIGOLMERGE, written by site.py from oldlists.part.py OL_JS: REAL.tenders, REAL.tenders_intl
+     and the old lists data/oldtend.js + data/oldrfq.js, without repeats), «open» = MIGOPEN(o.close) (closing date after today, the rule of
+     every page). So the numbers move every day (a notice whose closing date has come is no longer open) and with every data push. The
+     numbers written in the HTML are the build day's (site.py N_OPPS, N_OPPS_OPEN, N_RFQ_OPEN): what a visitor without JavaScript sees.
+     A click on a sector of the donut filters EVERY number of the block (the four counters and the bars by emirate). */
+  var RCOL = { AUH: "#005A2B", DXB: "#00843D", SHJ: "#D2172A", RAK: "#5FAE7E", AJM: "#A30F1F", FUJ: "#7FB8C9", UAQ: "#94A3B8" };
+  var DCOL = ["#00843D", "#D2172A", "#005A2B", "#5FAE7E", "#A30F1F", "#1F4E6B", "#7FB8C9", "#8B2E2E", "#94A3B8"];
+  /* the notices name their activity in many words («الكابلات الكهربائية», «نقل الكهرباء والكابلات» …): the donut groups them into broad
+     sectors by the words of the activity itself, first match wins; an activity none of them names is «قطاعات أخرى» */
+  var OFAM = [["النفط والغاز والبتروكيماويات", /النفط|الغاز|البتروكيماويات/], ["الصحة والأدوية والمختبرات", /طبي|الأدوية|الصحة|المختبر|المخبري|العلمية|الكواشف|البيطري/],
+    ["الغذاء والزراعة", /الغذائية|الأعلاف|الزراعية|الثروة الحيوانية/], ["المياه والصرف الصحي", /المياه|التحلية|الصرف|المضخات|السباكة|الري/],
+    ["تقنية المعلومات والاتصالات والأمن", /تقنية|الاتصالات|الحاسوب|السمعية|الإعلام|المراقبة|الأمن|الأتمتة|الروبوتات|الألياف/],
+    ["الكهرباء والطاقة", /كهرب|الكابلات|المولدات|المحولات|الإنارة|الطاقة|التوليد|العدادات/],
+    ["البناء والمقاولات والطرق", /الإنشاءات|المقاولات|البناء|المباني|الطرق|الجسور|الترميم|التأهيل/], ["المعادن والبلاستيك والمواد", /المعادن|الصلب|الألمنيوم|البلاستيك|التغليف|الأنابيب|الزجاج/],
+    ["البيئة والنفايات والسلامة", /البيئة|النفايات|التدوير|السلامة|الحريق|الإطفاء/], ["الأثاث والتجهيزات والخدمات", /الأثاث|المكتبية|الورق|القرطاسية|النظافة|المطابخ|اللوحات|التجهيزات/],
+    ["المعدات والآلات وقطع الغيار", /المعدات|الصمامات|الميكانيكية|الورش|قطع الغيار|التكييف|التبريد|التهوية|المركبات|البحرية|الأدوات|الأجهزة|الصناعة/]];
+  var OREST = "قطاعات أخرى";
+  function ofam(s) { s = String(s || ""); for (var i = 0; i < OFAM.length; i++) if (OFAM[i][1].test(s)) return OFAM[i][0]; return OREST; }
+  function OT(s) { var D = window.I18N_EN; return window.MIGLANG === "en" && D && D[s] ? D[s] : s; }  /* SVG text in the page's language (the selected sector is named in #obsSel and the legend) */
+  var OB = [], OBFULL = false, SECS = [], dsel = -1, obsSeen = false;
+  function obsData() {
+    if (!window.MIGOLMERGE) return false;
+    OBFULL = !!(window.MIGTEND && (window.MIGRFQ || window.MIGLIST));   /* the old lists are loaded (defer): the published totals are complete */
+    OB = [];
+    ["t", "r"].forEach(function (K) { MIGOLMERGE(K).forEach(function (o) { OB.push({ r: K === "r", rg: o.mk === "local" && RCOL[o.rg] ? o.rg : "", open: MIGOPEN(o.close), f: ofam(o.sec) }); }); });
+    /* the donut: today's open notices by sector (the 8 largest, the rest together) */
+    var DS = {}; OB.forEach(function (o) { if (o.open) DS[o.f] = (DS[o.f] || 0) + 1; });
+    var L = Object.keys(DS).map(function (k) { return [k, DS[k], "", [k]]; }).sort(function (a, b) { return b[1] - a[1] || (a[0] === OREST) - (b[0] === OREST); });
+    if (L.length > 9) { var rest = L.slice(8); L = L.slice(0, 8).concat([[OREST, rest.reduce(function (a, x) { return a + x[1]; }, 0), "", rest.map(function (x) { return x[0]; })]]); }
+    var was = dsel >= 0 && SECS[dsel] ? SECS[dsel][0] : "";
+    SECS = L.map(function (x, i) { x[2] = DCOL[i]; return x; });
+    dsel = -1; SECS.forEach(function (s, i) { if (s[0] === was) dsel = i; });
+    return true;
   }
-  drawDonut();
-  $("#legend").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; dsel = dsel === +b.dataset.i ? -1 : +b.dataset.i; drawDonut(); });
+  function inSel(o) { return dsel < 0 || SECS[dsel][3].indexOf(o.f) > -1; }
+  function setNum(id, n) { var el = $(id); if (!el) return; el.dataset.count = n; el.textContent = fmt.format(n); }
+  function obsRender() {
+    var L = OB.filter(inSel), RC = {}, em = 0;
+    L.forEach(function (o) { if (o.rg) RC[o.rg] = (RC[o.rg] || 0) + 1; });
+    Object.keys(RC).forEach(function () { em++; });
+    /* the four counters (until the old lists are in, the published total and the emirates keep the build day's values) */
+    if (OBFULL || dsel >= 0) { setNum("#obsAll", L.length); setNum("#obsEm", em); }
+    setNum("#obsOpen", L.filter(function (o) { return o.open; }).length);
+    setNum("#obsRfq", L.filter(function (o) { return o.r && o.open; }).length);
+    var sl = $("#obsSel"); if (sl) { sl.hidden = dsel < 0; sl.innerHTML = dsel < 0 ? "" : 'الأرقام لقطاع <b>' + SECS[dsel][0] + '</b> · <button type="button" class="obs-x">كل القطاعات ✕</button>'; }
+    /* the bars: the published notices of each emirate */
+    var REG = MIGREG.list.map(function (r) { return [r[1], RC[r[0]] || 0, RCOL[r[0]] || "#94A3B8", r[0]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    $("#hbars").innerHTML = REG.map(function (r) { return '<a class="hb" href="region.html#' + r[3] + '" title="فرص إمارة ' + r[0] + '"><span>' + r[0] + '</span><span class="t"><i data-w="' + (r[1] / Math.max(1, REG[0][1]) * 100) + '" style="background:' + r[2] + '"></i></span><span class="v">' + fmt.format(r[1]) + '</span></a>'; }).join("");
+    if (obsSeen) setTimeout(function () { $$("#hbars i").forEach(function (i) { i.style.width = i.dataset.w + "%"; }); }, 30);
+    drawDonut();
+    var d = $("#obsDay"); if (d && window.MIGTODAY) d.textContent = MIGTODAY();
+  }
+  function drawDonut() {
+    var tot = SECS.reduce(function (a, s) { return a + s[1]; }, 0), off = 25, h = '<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--sunken)" stroke-width="5"/>';
+    SECS.forEach(function (s, i) { var p = s[1] / (tot || 1) * 100; h += '<circle cx="21" cy="21" r="15.9" fill="none" stroke="' + s[2] + '" stroke-width="' + (i === dsel ? 7 : 5) + '" stroke-dasharray="' + p + ' ' + (100 - p) + '" stroke-dashoffset="' + off + '" style="transition:stroke-width .2s ease"/>'; off -= p; });
+    var v = dsel < 0 ? tot : SECS[dsel][1];
+    h += '<text x="21" y="21" text-anchor="middle" font-size="7" font-weight="800" fill="var(--fg)" font-family="Cairo, sans-serif">' + v + '</text><text x="21" y="27" text-anchor="middle" font-size="2.8" fill="var(--muted)" font-family="Cairo, sans-serif">' + OT("فرصة مفتوحة") + '</text>';
+    $("#donut").innerHTML = h;
+    $("#legend").innerHTML = SECS.map(function (s, i) { return '<button data-i="' + i + '"' + (i === dsel ? ' class="on"' : '') + '><i style="background:' + s[2] + '"></i><span>' + s[0] + '</span><b>' + s[1] + '</b></button>'; }).join("") + '<a class="btn btn-sm btn-green" style="margin-top:6px" href="opportunity.html">' + (dsel < 0 ? "كل الفرص المفتوحة ←" : (SECS[dsel][0] === OREST ? "فرص القطاعات الأخرى" : "فرص قطاع " + SECS[dsel][0]) + " ←") + '</a>';
+  }
+  function obsRun() { if (obsData()) obsRender(); }
+  obsRun();
+  /* the old lists come with «defer» (they are large and below the fold): the block is computed again once they are in */
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", obsRun); else setTimeout(obsRun, 0);
+  var rio = "IntersectionObserver" in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { obsSeen = true; $$("#hbars i").forEach(function (i) { i.style.width = i.dataset.w + "%"; }); drawDonut(); rio.disconnect(); } }); }, { threshold: .25 }) : null;
+  rio ? rio.observe($("#reports")) : setTimeout(function () { obsSeen = true; $$("#hbars i").forEach(function (i) { i.style.width = i.dataset.w + "%"; }); }, 50);
+  $("#legend").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; dsel = dsel === +b.dataset.i ? -1 : +b.dataset.i; obsRender(); });
+  $("#reports").addEventListener("click", function (e) { if (e.target.closest(".obs-x")) { dsel = -1; obsRender(); } });
   /* the real announced awards only (data/real.js REAL.awards); with none the box says so and links to the awards page */
   var AW = [];
   var RAW_ = window.REAL && REAL.awards ? REAL.awards.filter(function (a) { return inUAE(a.region_code); }) : [];
@@ -1367,8 +1414,11 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
     var DLU = (window.MIGDEALS || []).filter(function (d) { return FACN[d.seller]; });
     if (OFU.length) {
       function uaeMade(o) { return o.uae_made === true || o.made_in_uae === true; } function pAed(o, k) { return o[k + "_aed"] != null ? o[k + "_aed"] : o[k + "_sar"]; }
-      var OFS = OFU.slice().sort(function (a, b) { return uaeMade(b) - uaeMade(a) || (b.discount_pct || 0) - (a.discount_pct || 0); }).slice(0, 24);
-      $("#dlx").innerHTML = OFS.map(function (o) { return '<a class="dl" href="offer.html#' + o.id + '">' + (o.discount_pct ? '<span class="off">خصم ' + o.discount_pct + '%</span>' : '') + '<span class="im" style="background:#fff">' + (o.img ? '<img src="' + o.img + '" alt="" loading="lazy" style="object-fit:contain">' : '') + '</span><span class="tx"><b class="n">' + o.product_ar + (o.size_unit ? ' – ' + o.size_unit : '') + '</b><span class="pr"><b class="num">' + pAed(o, "price") + ' د.إ</b>' + (pAed(o, "old_price") ? '<s class="num">' + pAed(o, "old_price") + '</s>' : '') + '</span><span class="sl">🏪 ' + o.store_ar + ' · 📍 ' + (o.branch_example ? o.branch_example.split(" - ").pop() : "جميع الفروع") + '</span></span></a>'; }).join("");
+      var OFS0 = OFU.slice().sort(function (a, b) { return uaeMade(b) - uaeMade(a) || (b.discount_pct || 0) - (a.discount_pct || 0); });
+      /* every kind of product, not one department (owner 2026-12-04): the departments take turns, each one's UAE-made and deepest offers first */
+      var OCAT = [], OBY = {}; OFS0.forEach(function (o) { var k = o.category_ar || ""; if (!OBY[k]) { OBY[k] = []; OCAT.push(k); } OBY[k].push(o); });
+      var OFS = []; for (var oi = 0; OFS.length < 24 && OFS.length < OFS0.length; oi++) OCAT.forEach(function (k) { if (OBY[k][oi] && OFS.length < 24) OFS.push(OBY[k][oi]); });
+      $("#dlx").innerHTML = OFS.map(function (o) { return '<a class="dl" href="offer.html#' + o.id + '">' + (o.discount_pct ? '<span class="off">خصم ' + o.discount_pct + '%</span>' : '') + '<span class="im" style="background:#fff">' + (o.img ? '<img src="' + o.img + '" alt="" loading="lazy" style="object-fit:contain">' : '') + '</span><span class="tx"><b class="n">' + (window.MIGLANG === "en" && o.product_en ? '<span translate="no">' + o.product_en + '</span>' : o.product_ar + (o.size_unit && o.product_ar.indexOf(o.size_unit) < 0 ? ' – ' + o.size_unit : '')) + '</b><span class="pr"><b class="num">' + pAed(o, "price") + ' د.إ</b>' + (pAed(o, "old_price") ? '<s class="num">' + pAed(o, "old_price") + '</s>' : '') + '</span><span class="sl">🏪 ' + o.store_ar + ' · 📍 ' + (o.branch_example ? o.branch_example.split(" - ").pop() : "جميع الفروع") + '</span></span></a>'; }).join("");
       $("#dlxN").onclick = function () { $("#dlx").scrollBy({ left: -360 }); }; $("#dlxP").onclick = function () { $("#dlx").scrollBy({ left: 360 }); };
       var chk = OFS.map(function (o) { return o.source_checked || ""; }).sort().pop();  /* the latest date the offers shown were checked at the stores */
       $("#dlxT").parentNode.innerHTML = chk ? "📅 تحقّقنا منها لدى المتاجر في " + chk : "";

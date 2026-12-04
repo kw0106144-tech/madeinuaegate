@@ -378,18 +378,32 @@ def _list_counts():
     mk = re.search(r'window\.MIGOPPKEY=function\(s\)\{.*?\};', EARLY_JS)
     if cut < 0 or not mk:
         raise SystemExit('list counts: the merge code of oldlists.part.py / MIGOPPKEY of site.py was not found')
-    js = ("var vm=require('vm'),fs=require('fs'),out=[];"
+    op = re.search(r'window\.MIGTODAY=function\(\)\{.*?\};window\.MIGOPEN=function\(d\)\{.*?\};', EARLY_JS)
+    if not op:
+        raise SystemExit('list counts: MIGTODAY / MIGOPEN of site.py were not found')
+    # per list: all the rows, and the open ones (MIGOPEN: closing date after today's UAE date, the rule of every page)
+    js = ("var vm=require('vm'),fs=require('fs'),out=[],rg=[];"
           "['t','r'].forEach(function(K){var c={};c.window=c;c.MIG={};vm.createContext(c);"
           "['regions','real','oldtend','oldrfq'].forEach(function(f){vm.runInContext(fs.readFileSync(process.argv[1]+'data/'+f+'.js','utf8'),c)});"
-          "vm.runInContext(process.argv[3],c);"
-          "vm.runInContext(process.argv[2].split('%KIND%').join(K)+';var __OUT=D.length;',c);out.push(c.__OUT)});"
-          "console.log(out.join(' '))")
-    out = subprocess.run(['node', '-e', js, B, OL_JS[:cut], mk.group(0)], capture_output=True, text=True, check=True).stdout.split()
-    if len(out) != 2 or not all(x.isdigit() for x in out):
+          "vm.runInContext(process.argv[3]+process.argv[4],c);"
+          "vm.runInContext(process.argv[2].split('%KIND%').join(K)+';var __OUT=D.length,__OPEN=D.filter(function(o){return MIGOPEN(o.close)}).length;',c);out.push(c.__OUT,c.__OPEN);c.D.forEach(function(o){if(o.mk==='local'&&o.rg&&rg.indexOf(o.rg)<0)rg.push(o.rg)})});"
+          "console.log(out.join(' ')+' '+(rg.join(',')||'-'))")
+    r = subprocess.run(['node', '-e', js, B, OL_JS[:cut], mk.group(0), op.group(0)], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit('list counts failed:\n' + r.stderr[-1500:])
+    out = r.stdout.split()
+    if len(out) != 5 or not all(x.isdigit() for x in out[:4]):
         raise SystemExit('list counts failed: %r' % out)
-    return int(out[0]), int(out[1])
-COUNTS['N_TEND'], COUNTS['N_RFQ'] = _list_counts()
-print('lists: %d tenders, %d RFQs (the tenders and RFQ pages)' % (COUNTS['N_TEND'], COUNTS['N_RFQ']))
+    return [int(x) for x in out[:4]] + [len([r for r in out[4].split(',') if r != '-' and (not _regs or r in _regs)])]
+COUNTS['N_TEND'], _t_open, COUNTS['N_RFQ'], COUNTS['N_RFQ_OPEN'], COUNTS['N_OPP_EM'] = _list_counts()
+# the home page's «📈 المرصد الصناعي» (home2.part.html): the tenders and RFQ lists together, and their open rows, on the build day. The
+# browser computes the same numbers again from the loaded data by today's date (window.MIGOLMERGE below); these are the no-JS values.
+COUNTS['N_OPPS'], COUNTS['N_OPPS_OPEN'] = COUNTS['N_TEND'] + COUNTS['N_RFQ'], _t_open + COUNTS['N_RFQ_OPEN']
+print('lists: %d tenders, %d RFQs (the tenders and RFQ pages); open today: %d + %d' % (COUNTS['N_TEND'], COUNTS['N_RFQ'], _t_open, COUNTS['N_RFQ_OPEN']))
+# The same merge for the browser: window.MIGOLMERGE("t" | "r") = the rows of the tenders / RFQ page (the code of oldlists.part.py OL_JS up
+# to its rendering), so the home page counts exactly what the list pages list, by the visitor's own today.
+OLMERGE_JS = '<script>window.MIGOLMERGE=function(__K){' + OL_JS[:OL_JS.find('function stOf(')].replace('"%KIND%"', '__K') + '\nreturn D;};</script>'
+
 for _k in ('N_DIR', 'N_PROD', 'N_TEND', 'N_RFQ'):
     COUNTS[_k + '_FLOOR'] = _floor(COUNTS[_k])
 def _fmt(n):
@@ -472,7 +486,7 @@ for key, (title, active, css2, body2, js2) in PAGES.items():
 
 DATA = '<script src="data/projects.js"></script>'
 for k in ['home', 'projects', 'project', 'leads', 'contractor-leads', 'consultant-leads', 'lead', 'project-news']:
-    t = pages[k]; pages[k] = (t[0], t[1], t[2] + (PLANS_CSS if k == 'home' else ''), t[3], DATA + ('<script src="data/world.js"></script><script src="data/zones.js"></script><script src="data/samap.js"></script><script src="data/products.js"></script><script src="data/deals.js"></script><script src="data/offers.js"></script><script src="data/oldfac.js"></script><script src="data/oldprod.js"></script>' if k == 'home' else '') + ('<script>' + PLANS_JS.replace('var PLANS', 'window.plansHTML = null; var PLANS') + 'window.plansHTML = plansHTML;</script>' if k == 'home' else '') + t[4])
+    t = pages[k]; pages[k] = (t[0], t[1], t[2] + (PLANS_CSS if k == 'home' else ''), t[3], DATA + (OLMERGE_JS + '<script src="data/oldtend.js" defer></script><script src="data/oldrfq.js" defer></script>' if k == 'home' else '') + ('<script src="data/world.js"></script><script src="data/zones.js"></script><script src="data/samap.js"></script><script src="data/products.js"></script><script src="data/deals.js"></script><script src="data/offers.js"></script><script src="data/oldfac.js"></script><script src="data/oldprod.js"></script>' if k == 'home' else '') + ('<script>' + PLANS_JS.replace('var PLANS', 'window.plansHTML = null; var PLANS') + 'window.plansHTML = plansHTML;</script>' if k == 'home' else '') + t[4])
 t = pages['tenders']; pages['tenders'] = (t[0], t[1], t[2], t[3], '<script src="data/oldtend.js"></script>' + t[4] + PDET.split('</style>')[0] + '</style>')
 t = pages['rfqs']; pages['rfqs'] = (t[0], t[1], t[2], t[3], '<script src="data/oldrfq.js"></script>' + t[4] + PDET.split('</style>')[0] + '</style>')
 t = pages['factories']; pages['factories'] = (t[0], t[1], t[2], t[3], '<script src="data/oldfac.js"></script>' + t[4] + PDET.split('</style>')[0] + '</style><script>document.addEventListener("keydown",function(e){if(e.key==="Escape"){var o=document.querySelector(".pdov");if(o)o.remove();}});</script>')

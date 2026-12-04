@@ -6,6 +6,11 @@ name: deploy-site
 on:
   push:
     branches: [main]
+  # every day at 01:23 UTC (05:23 in the UAE): a fresh build, so the counts written into the pages, the tenders' and offers' statuses
+  # and the sitemap follow the calendar even on a day without a push (owner 2026-12-04: «الأرقام ثابته مش بتتعدل»). A scheduled run
+  # builds the default branch (main) and deploys like a push.
+  schedule:
+    - cron: "23 1 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
