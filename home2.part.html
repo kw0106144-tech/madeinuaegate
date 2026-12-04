@@ -1020,9 +1020,9 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
 
   /* one factory per emirate in turn, taken from the factories directory (data/factories.js) */
   /* platform member factories with their real logos (old platform, data/oldfac.js), then the research directory as fallback */
-  var NF = (function () { var out = [], seen = {}; (window.MIGOLDFAC || []).forEach(function (o, oi) { if (out.length < 14 && o[5] >= 0 && o[3] === "مصنع" && !seen[o[0]]) { seen[o[0]] = 1; out.push([o[0], o[1], o[2].split("،").pop().trim(), '<i class="splg" style="background-image:url(img/old/lg' + o[5] + '.jpg);background-position:' + (o[6] % 10) * 100 / 9 + '% ' + Math.floor(o[6] / 10) * 100 / 9 + '%"></i>', o[10] ? MIGREG.name(o[10]) : "عضو في المنصة", oi]); } }); if (!out.length) (window.MIGFAC || []).slice(0, 12).forEach(function (f) { out.push([f.name_ar, f.sector_ar, f.city, f.name_ar.charAt(0), MIGREG.name(f.region_code)]); }); return out; })();
+  var NF = (function () { var out = [], seen = {}; (window.MIGOLDFAC || []).forEach(function (o, oi) { if (out.length < 14 && o[5] >= 0 && o[3] === "مصنع" && !seen[o[0]]) { seen[o[0]] = 1; out.push([o[0], o[1], o[2].split("،").pop().trim(), '<i class="splg" style="background-image:url(img/old/lg' + o[5] + '.jpg);background-position:' + (o[6] % 10) * 100 / 9 + '% ' + Math.floor(o[6] / 10) * 100 / 9 + '%"></i>', o[10] ? MIGREG.name(o[10]) : "منشأة في الدليل", oi]); } }); if (!out.length) (window.MIGFAC || []).slice(0, 12).forEach(function (f) { out.push([f.name_ar, f.sector_ar, f.city, f.name_ar.charAt(0), MIGREG.name(f.region_code)]); }); return out; })();
 
-  var sp = NF.map(function (s) { return '<a class="sp" href="' + (s[5] != null ? (window.MIGPROF ? MIGPROF("m", s[5]) : "company.html#" + s[5]) : "factories.html") + '"' + (s[5] != null ? "" : ' data-q="' + s[0] + '"') + '><span class="when">' + s[4] + '</span><span class="lg">' + s[3] + '</span><span><b>' + s[0] + '</b><small>' + s[1] + ' · ' + s[2] + '</small><small style="color:var(--green);font-weight:700">✓ عضو في منصة صنع في الإمارات</small></span></a>'; }).join("")
+  var sp = NF.map(function (s) { return '<a class="sp" href="' + (s[5] != null ? (window.MIGPROF ? MIGPROF("m", s[5]) : "company.html#" + s[5]) : "factories.html") + '"' + (s[5] != null ? "" : ' data-q="' + s[0] + '"') + '><span class="when">' + s[4] + '</span><span class="lg">' + s[3] + '</span><span><b>' + s[0] + '</b><small>' + s[1] + ' · ' + s[2] + '</small><small style="color:var(--muted);font-weight:700">منشأة في الدليل</small></span></a>'; }).join("")
     + '<a class="sp cta" href="register.html"><span class="lg">+</span><span><b>سجّل مصنعك الآن</b><small>اظهر هنا مع المصانع الإماراتية ↗</small></span></a>';
   $("#sprun").innerHTML = sp + sp;
   $("#sprun").addEventListener("click", function (e) { var a = e.target.closest(".sp[data-q]"); if (a) { try { sessionStorage.setItem("mig-q", a.dataset.q); } catch (x) {} } });
@@ -1373,7 +1373,7 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
     if (window.MIGOLDP) {
       var C0 = C, OP = []; C = {}; Object.keys(C0).forEach(function (k) { C[k] = C0[k]; });
       if (!C.cosm) C.cosm = "التجميل والعناية الشخصية"; if (!C.other) C.other = "منتجات صناعية متنوعة";
-      MIGOLDP.forEach(function (o, i) { if (!o || !o[0]) return; var ck = C[o[2]] ? o[2] : "other"; OP.push(["op" + i, o[0], ck, "مورد مسجّل في المنصة", o[3] >= 0 ? "SP:" + o[3] + ":" + o[4] : "", null, "", 0, ""]); });
+      MIGOLDP.forEach(function (o, i) { if (!o || !o[0]) return; var ck = C[o[2]] ? o[2] : "other"; OP.push(["op" + i, o[0], ck, "مورد في الدليل", o[3] >= 0 ? "SP:" + o[3] + ":" + o[4] : "", null, "", 0, ""]); });
       IT = OP.concat(IT);
     }
     if (IT.length < 6 && window.MIGFAC) {
