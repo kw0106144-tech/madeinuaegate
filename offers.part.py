@@ -39,10 +39,13 @@ PAGES['offers'] = ('آخر العروض – صنع في الإمارات', 'mark
 ''', OFF_JS + r'''
 var O = (window.MIGOFFERS || []).filter(function (o) { return !window.MIGOFFOK || MIGOFFOK(o); }).map(function (o) { if (window.MIGLANG === "en" && o.product_en && !o._en) { o._en = 1; o.product_ar = o.product_en; } return o; });  /* ended offers are not listed */
 function uniq(f) { var u = []; O.forEach(function (o) { [].concat(f(o)).forEach(function (x) { if (x && u.indexOf(x) < 0) u.push(x); }); }); return u.sort(function (a, b) { return a.localeCompare(b, "ar"); }); }
-$("#ocity").innerHTML += uniq(function (o) { return o.cities_ar.filter(function (c) { return c !== "جميع الفروع"; }); }).map(function (c) { return "<option>" + c + "</option>"; }).join("");
-$("#ostore").innerHTML += uniq(function (o) { return o.store_ar; }).map(function (c) { return "<option>" + c + "</option>"; }).join("");
-$("#ocat").innerHTML += uniq(function (o) { return o.category_ar; }).map(function (c) { return "<option>" + c + "</option>"; }).join("");
+/* each option keeps its Arabic value: the English pages translate the option's text, never the value the filter compares */
+function opts(l) { return l.map(function (c) { return '<option value="' + String(c).replace(/"/g, "&quot;") + '">' + c + "</option>"; }).join(""); }
+$("#ocity").innerHTML += opts(uniq(function (o) { return o.cities_ar.filter(function (c) { return c !== "جميع الفروع"; }); }));
+$("#ostore").innerHTML += opts(uniq(function (o) { return o.store_ar; }));
+$("#ocat").innerHTML += opts(uniq(function (o) { return o.category_ar; }));
 try { var c0 = sessionStorage.getItem("mig-ocity"); if (c0) { $("#ocity").value = c0; sessionStorage.removeItem("mig-ocity"); } } catch (e) {}
+try { var s0 = sessionStorage.getItem("mig-ostore"); if (s0) { $("#ostore").value = s0; sessionStorage.removeItem("mig-ostore"); } } catch (e) {}  /* «عروض المنفذ ←» on the outlets page */
 function render() { var q = $("#oq").value.trim(), c = $("#ocity").value, s = $("#ostore").value, k = $("#ocat").value, sa = $("#osa").checked;
   var l = O.filter(function (o) { return (!q || (o.product_ar + o.brand + (o.product_en || "")).indexOf(q) > -1) && (!c || o.cities_ar.indexOf(c) > -1 || (o.cities_ar.indexOf("جميع الفروع") > -1 && o.cities_ar.length === 1)) && (!s || o.store_ar === s) && (!k || o.category_ar === k) && (!sa || o.made_in_uae); }).sort(function (a, b) { return (b.made_in_uae === true) - (a.made_in_uae === true) || (b.discount_pct || 0) - (a.discount_pct || 0); });
   $("#ocnt").textContent = l.length + " عرض"; $("#ogrid").innerHTML = l.map(offCard).join("") || '<div class="card2" style="grid-column:1/-1">' + (O.length ? "لا توجد عروض بهذا البحث." : "لا توجد عروض سارية مرصودة حالياً") + '</div>'; }
@@ -51,7 +54,7 @@ var chk = O.map(function (o) { return o.source_checked || ""; }).sort().pop() ||
 $("#onote").textContent = "العروض من نشرات ومواقع المتاجر الرسمية" + (chk ? "، تحقّقنا منها لدى المتاجر في " + chk : "") + ". تظهر هنا العروض السارية فقط، والأسعار والتواريخ كما نشرها المتجر، وقد تختلف بين الفروع.";
 render();
 ''')
-HEROS['offers'] = ('m2.jpg', '<a href="market.html">السوق</a> › آخر العروض', 'آخر العروض في منافذ البيع', 'عروض حقيقية من منافذ البيع في مدن الإمارات السبع، والأولوية للمنتجات المصنوعة في الإمارات. اختر مدينتك أو متجرك، واضغط على العرض لمعرفة مكانه وتفاصيله.', '<a class="btn btn-gold" href="#ogrid">تصفّح العروض</a>')
+HEROS['offers'] = ('m2.jpg', '<a href="market.html">السوق</a> › آخر العروض', 'آخر العروض في منافذ البيع', 'عروض حقيقية من منافذ البيع ومتاجرها الإلكترونية في الإمارات على كل المنتجات: غذاء ومنظفات وإلكترونيات وأجهزة منزلية وأثاث وعدد وأحذية وملابس وصحة وتجميل، والأولوية للمنتجات المصنوعة في الإمارات. اختر مدينتك أو متجرك أو القسم، واضغط على العرض لمعرفة مكانه وتفاصيله.', '<a class="btn btn-gold" href="#ogrid">تصفّح العروض</a>')
 
 PAGES['offer'] = ('تفاصيل العرض – صنع في الإمارات', 'market', OCSS, '''
 <section class="phero"><span class="bg" style="background-image:url(img/m2.jpg)"></span><div class="wrap"><nav class="crumb"><a href="home.html">الرئيسية</a> › <a href="offers.html">آخر العروض</a></nav><h1 id="oT">عرض</h1><p id="oS"></p></div></section>

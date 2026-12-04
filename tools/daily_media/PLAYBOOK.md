@@ -167,14 +167,27 @@ an entry of `OFFER_STORES` in `merge.py`, with its own domain):
 | LuLu Hypermarket (لولو هايبرماركت) | `luluhypermarket.com` | its «Offers» / leaflet pages for the UAE and the product pages of its online store |
 | Almaya Supermarkets (أسواق المايا) | `almaya.ae` | its offers / leaflet pages |
 | West Zone Supermarket (ويست زون سوبرماركت) | `westzone.com` | its offers / leaflet pages |
+| Choithrams (شويترامز) | `choithrams.com` | the product pages of its online store (the live price and the struck «was» price; the origin is printed on the page) |
+| ACE (إيس) — tools, DIY, garden, outdoor, home appliances | `aceuae.com` | the product pages of its online store (`/en/products/<slug>/<code>`; JSON-LD price + the «was» price) |
+| Jumbo Electronics (جامبو للإلكترونيات) — electronics and appliances | `jumbo.ae` | its offers pages (`/dsf-offers`, …) and its product pages (price + «was» price) |
+| Danube Home (دانوب هوم) — furniture, home, outdoor | `danubehome.com` (`/ae/en/…`) | the product pages of its UAE online store (price + «was» price) |
+| IKEA UAE (ايكيا الإمارات) — furniture and home | `ikea.com` (`/ae/en/…` only) | `/ae/en/offers/` and the product pages: the JSON-LD `validFrom` / `validThrough` of an offer are its dates |
+| Life Pharmacy (صيدلية لايف) — health, beauty, supplements, baby | `lifepharmacy.com` | its offer collections (`/summer-savers` …) and its product pages (price + «was» price) |
+| Sun & Sand Sports (صن آند ساند سبورتس) — footwear, sportswear | `sssports.com` (`en-ae.`) | `/sale` and the product pages (open them in a real browser: curl gets a redirect loop) |
 
 Until 2026-11-16 the Carrefour, LuLu, Al Maya and West Zone offers were read from the leaflets republished on `d4donline.com`; that is
 no longer accepted as a source (`merge.py` refuses a `source_url` that is not on the retailer's own domain). A retailer whose own site
 does not show the offer today has no offer today. Another retailer (a co-operative society, a hypermarket chain) is added by adding
 its entry to `OFFER_STORES` — `store_en: (store_ar, (its own domain,), its site)` — after opening its official site, in the same commit.
+Sites that refused automated readers when the stores were widened (2026-12-04: Sharaf DG, Emax, Home Centre, Centrepoint, Union Coop,
+Spinneys, Aster, Brands For Less, LuLu, Carrefour) are not sources while their own page cannot be read; try them again another day.
+When a store's branches could not be read, an online-store price is placed as `cities_ar` `["المتجر الإلكتروني"]` (+ `cities_en`
+`["Online store"]`) with `region_codes` `[]` — never a guessed city.
 
-**What to collect** — offers on FOOD AND CONSUMER PRODUCTS, the UAE-made ones first (the pages put `made_in_uae` first), up to 15 new
-offers a day over all stores; fewer is fine, **zero is fine**. For each offer, read on the page itself:
+**What to collect** — offers on EVERY KIND OF PRODUCT (owner 2026-12-04: «العروض كل حاجه في اي منتج»): food and groceries, detergents,
+electronics, home appliances, furniture and home, tools / DIY / building materials, garden and outdoor, fashion and footwear, pharmacy,
+beauty and baby — spread over the categories and the stores, the UAE-made ones first (the pages put `made_in_uae` first), up to 15 new
+offers a day; keep about 40–80 live offers in all; fewer is fine, **zero is fine**. For each offer, read on the page itself:
 - the product as the store names it (`product_en`), its faithful Arabic name (`product_ar`), the brand, the size / pack (`size_unit`);
 - the price now (`price_aed`) and, only when the page shows it, the price before (`old_price_aed`); the script computes the discount;
 - **the validity dates**: `valid_from` and `valid_to` exactly as the leaflet / page publishes them (YYYY-MM-DD). `valid_to` is `null`
@@ -195,7 +208,8 @@ withdrawn), end it at once: write its `id` in `ended-offers.json` (a JSON array 
 **`new-offers.json`** — one object per offer:
 `id` (lower-case slug `store-product-size`, e.g. `shjcoop-al-ain-water-12x330ml`; the same id as the data for a re-check), `product_ar`,
 `product_en`, `brand`, `made_in_uae` (true|false), `category_ar` + `category_en` (use the categories of the data: «ألبان وأجبان», «عصائر»,
-«مياه ومشروبات», «دواجن مجمدة», «مخبوزات», «منظفات» …), `size_unit` (+ `size_unit_en`), `price_aed` (number), `old_price_aed` (number or
+«مياه ومشروبات», «منظفات», «إلكترونيات», «أجهزة منزلية», «أثاث», «عدد وأدوات», «أحذية», «ملابس», «تجميل وعناية شخصية» …; the script stores
+`category_en` in the row), `size_unit` (+ `size_unit_en`), `price_aed` (number), `old_price_aed` (number or
 null), `store_en` (exactly as in `OFFER_STORES`; the script writes `store_ar`), `cities_ar` (+ `cities_en`), `region_codes`,
 `branch_example` (+ `branch_example_en`), `lat` / `lon` (optional, the branch's approximate position), `valid_from` (or null), `valid_to`
 (or null), `source_url`, `source_checked`, `note` (what the page says: the leaflet's name and dates, «origin not stated» …).

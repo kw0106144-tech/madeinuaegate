@@ -343,7 +343,7 @@ for a in read('new-awards.json'):
 
 # ---- retail offers (data/offers.js MIGOFFERS; owner 2026-11-29: «العروض» are part of the daily update). PLAYBOOK «العروض / Offers».
 #   new-offers.json = [{id, product_ar, product_en, brand, made_in_uae, category_ar, category_en, size_unit, price_aed, old_price_aed,
-#     store_en, cities_ar, region_codes, branch_example, valid_from, valid_to, source_url, source_checked, note}], each read TODAY on
+#     store_en, cities_ar, region_codes (cities_ar ["المتجر الإلكتروني"] + region_codes [] = an online-store price), branch_example, valid_from, valid_to, source_url, source_checked, note}], each read TODAY on
 #     the retailer's OWN page (its offers page, its leaflet on its own site, or the product's page in its own online store).
 #   Rules:
 #   - the store is one of OFFER_STORES and source_url is https on THAT retailer's own domain (never a leaflet aggregator, a deals site,
@@ -369,7 +369,16 @@ OFFER_STORES = {              # store_en: (store_ar, the retailer's own domains,
     'LuLu Hypermarket': ('لولو هايبرماركت', ('luluhypermarket.com',), 'https://www.luluhypermarket.com/'),
     'Almaya Supermarkets': ('أسواق المايا', ('almaya.ae',), 'https://www.almaya.ae/'),
     'West Zone Supermarket': ('ويست زون سوبرماركت', ('westzone.com',), 'https://westzone.com/'),
+    # every product category, not food only (owner 2026-12-04): each retailer's own online store, opened and read 2026-12-04
+    'Choithrams': ('شويترامز', ('choithrams.com',), 'https://www.choithrams.com/'),
+    'ACE': ('إيس', ('aceuae.com',), 'https://www.aceuae.com/'),
+    'Jumbo Electronics': ('جامبو للإلكترونيات', ('jumbo.ae',), 'https://www.jumbo.ae/'),
+    'Danube Home': ('دانوب هوم', ('danubehome.com',), 'https://www.danubehome.com/ae/en'),
+    'IKEA UAE': ('ايكيا الإمارات', ('ikea.com',), 'https://www.ikea.com/ae/en/'),
+    'Life Pharmacy': ('صيدلية لايف', ('lifepharmacy.com',), 'https://www.lifepharmacy.com/'),
+    'Sun & Sand Sports': ('صن آند ساند سبورتس', ('sssports.com',), 'https://en-ae.sssports.com/'),
 }
+OFFER_ONLINE = 'المتجر الإلكتروني'   # cities_ar = [OFFER_ONLINE] with region_codes [] = an online-store price whose branches were not read
 OFFER_PRICE, OFFER_OLD, OFFER_MADE = 'price_aed', 'old_price_aed', 'made_in_uae'
 OFFER_ID = re.compile(r'^[a-z0-9][a-z0-9-]{2,80}$')
 OFF_PATH = REPO + '/data/offers.js'
@@ -403,7 +412,8 @@ def offer_check(o):
     if not (clean(o.get('category_ar')) and AR.search(clean(o.get('category_ar'))) and clean(o.get('category_en')) and not AR.search(clean(o.get('category_en')))): return 'category_ar / category_en'
     cities, regs = o.get('cities_ar'), o.get('region_codes')
     if not (isinstance(cities, list) and cities and all(isinstance(c, str) and AR.search(c) for c in cities)): return 'cities_ar (a list of Arabic city names)'
-    if not (isinstance(regs, list) and regs and all(r in REGS for r in regs)): return 'region_codes (a list out of %s)' % ' '.join(REGS)
+    online = cities == [OFFER_ONLINE] and regs == []
+    if not online and not (isinstance(regs, list) and regs and all(r in REGS for r in regs)): return 'region_codes (a list out of %s; [] only with cities_ar ["%s"])' % (' '.join(REGS), OFFER_ONLINE)
     if not isinstance(o.get(OFFER_MADE), bool): return '%s must be true or false (true only when the page or the label states the origin)' % OFFER_MADE
     vf, vt, chk = clean(o.get('valid_from') or ''), clean(o.get('valid_to') or ''), clean(o.get('source_checked') or '')
     if not DAY.match(chk): return 'source_checked (the day the page was opened) not YYYY-MM-DD'
@@ -439,7 +449,7 @@ if os.path.exists(OFF_PATH):
         p, old = o[OFFER_PRICE], o.get(OFFER_OLD)
         img = 'img/offers/%s.jpg' % oid
         row = {'id': oid, 'product_ar': clean(o['product_ar']), 'product_en': clean(o['product_en']), 'brand': clean(o.get('brand')), OFFER_MADE: o[OFFER_MADE],
-               'category_ar': clean(o['category_ar']), 'size_unit': clean(o.get('size_unit')), OFFER_PRICE: p, OFFER_OLD: old,
+               'category_ar': clean(o['category_ar']), 'category_en': clean(o['category_en']), 'size_unit': clean(o.get('size_unit')), OFFER_PRICE: p, OFFER_OLD: old,
                'discount_pct': round((1 - p / old) * 100) if old else None, 'store_ar': st[0], 'store_en': clean(o['store_en']),
                'cities_ar': [clean(c) for c in o['cities_ar']], 'region_codes': list(o['region_codes']), 'branch_example': clean(o.get('branch_example')),
                'lat': o.get('lat'), 'lon': o.get('lon'), 'approx': True, 'valid_from': clean(o.get('valid_from') or '') or None, 'valid_to': clean(o.get('valid_to') or '') or None,

@@ -50,7 +50,7 @@ HEROS['suppliers'] = ('m3.jpg', '<a href="factories.html">دليل المصان�
 
 PAGES['outlets'] = ('منافذ البيع – صنع في الإمارات', 'market', SEL_CSS, '''%HERO%
 <main class="wrap pbody2" id="top">
-  <p class="muted" style="margin-bottom:14px">منافذ البيع بالتجزئة والجمعيات التعاونية التي تعرض منتجات مصنوعة في الإمارات، مع أحدث العروض المرصودة على منتجات المصانع الوطنية.</p>
+  <p class="muted" style="margin-bottom:14px">منافذ البيع بالتجزئة والجمعيات التعاونية ومتاجرها الإلكترونية في الإمارات، مع عروضها السارية في كل الأقسام كما نشرتها على مواقعها الرسمية، والمنتج الإماراتي أولاً.</p>
   <div class="ostore" id="ost"></div>
 </main>
 ''', r'''
@@ -66,6 +66,8 @@ $("#ost").innerHTML = S.map(function (g) { var made = g.items.filter(function (o
     + '<div class="pr">' + g.items.slice(0, 8).map(function (o) { return '<a href="offer.html#' + esc(o.id) + '" title="' + esc(o.product_ar) + '" style="background-image:url(' + esc(o.img || o.image_file) + ')"></a>'; }).join("") + '</div>'
     /* an outlet whose recorded offers have all ended says so: no «0 عرضاً · 0 منتج إماراتي» and no button to an empty list */
     + (g.items.length ? '<div class="stat"><span><b>' + g.items.length + '</b> عرضاً</span>' + (made ? '<span><b>' + made + '</b> منتج إماراتي</span>' : '') + (best > 0 ? '<span>خصم حتى <b>' + best + '%</b></span>' : '') + '</div>' : '<div class="stat"><span>لا توجد عروض سارية مرصودة حالياً</span></div>')
-    + '<div class="ft" style="margin-top:12px">' + (g.items.length ? '<a class="btn btn-green" href="offers.html">عروض المنفذ ←</a>' : '') + (g.site ? '<a class="btn btn-line" href="' + esc(g.site) + '" target="_blank" rel="noopener">موقع المنفذ ↗</a>' : '') + '</div></div>'; }).join("") || '<div class="card2">لا توجد منافذ حالياً.</div>';
+    + '<div class="ft" style="margin-top:12px">' + (g.items.length ? '<a class="btn btn-green" href="offers.html" data-os="' + esc(g.n) + '">عروض المنفذ ←</a>' : '') + (g.site ? '<a class="btn btn-line" href="' + esc(g.site) + '" target="_blank" rel="noopener">موقع المنفذ ↗</a>' : '') + '</div></div>'; }).join("") || '<div class="card2">لا توجد منافذ حالياً.</div>';
+/* «عروض المنفذ ←» opens the offers page filtered to this store */
+[].forEach.call(document.querySelectorAll("#ost a[data-os]"), function (a) { a.addEventListener("click", function () { try { sessionStorage.setItem("mig-ostore", a.getAttribute("data-os")); } catch (e) {} }); });
 ''')
-HEROS['outlets'] = ('m2.jpg', '<a href="market.html">السوق</a> › منافذ البيع', 'منافذ البيع', 'الهايبر ماركت والجمعيات التعاونية التي تبيع المنتج الإماراتي، وعروضها الحالية على منتجات المصانع الوطنية.', '<a class="btn btn-gold" href="register.html">سجّل منفذ البيع ←</a>')
+HEROS['outlets'] = ('m2.jpg', '<a href="market.html">السوق</a> › منافذ البيع', 'منافذ البيع', 'الهايبر ماركت والجمعيات التعاونية ومتاجر الإلكترونيات والأثاث والعدد والصيدليات والأزياء في الإمارات، وعروضها السارية على كل المنتجات، والمنتج الإماراتي أولاً.', '<a class="btn btn-gold" href="register.html">سجّل منفذ البيع ←</a>')
