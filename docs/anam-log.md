@@ -32,3 +32,14 @@ The knowledge-base files of commit aa1d76b (the creator Q&A «د. محمد حم�
 | Sultan | `8bc6dc17-432f-4b85-8978-9266d885143d` (tool «Knowledge») | `b4bc473b-c189-4d2e-af4f-3b9323d3efaa` «sultan-knowledge-base-v3.md», 16,843 bytes, sha256 `a0c5537fbbfb5988d381a048d155235e5887bcf2ad2400ac7a003fad10e14289` | `1e21943b-f883-4259-b542-33bb3d017075` «sultan-knowledge-base-v3.md», 19,110 bytes, sha256 `47ceb7fffa409d0bb1c01a172109cfb92749176c14d2b7efb85a4b6a03a267a1` | 2026-12-03T14:27:25Z | `docs/sultan/knowledge-base.md` → `docs/anam-archive/2026-12-03/sultan-knowledge-base-v3.md` |
 
 Rollback: upload the archived file as text into the same folder with the old document's name (check the name after upload: Anam appends «.md» to a title that does not end in .md; rename it back), wait for READY, then delete the new document. Not changed: system prompts, voices, avatars, LLMs, tools, other folders. The old Sultan document did not yet have the owner's 2026-11-28 «one daily e-mail» lines (commit 6b75042); they are in the new one.
+
+## 2026-12-04 — «Open until the end of its last day» (owner «مفتوحة لاخر يومها», applied on his word «طبّق تعديل سلطان وشيخة على Anam»): systemPrompt = docs/<persona>/system-prompt.md of commit 573a72d
+
+One sentence each: a deadline that is TODAY is still open until the end of the day (UAE time), say «آخر يوم اليوم». Nothing else changed.
+
+| Persona (id) | Field | updatedAt before → after | Length before → after | sha256 before → after |
+|---|---|---|---|---|
+| Sheikha (`cb39378a-2f7c-4e5f-a329-1755edcef75e`) | systemPrompt | 2026-12-03T10:29:19.826Z → 2026-12-04T02:18:28.962Z | 39,049 → 39,146 | `048a2876849821ddbf6cd8d76d193c0f157aa4ce54204fa8cf5311dcb1804d82` → `161a168632bfd35430e47afb6e911050c0fa8daea3f2f72d108bea8eeb01068c` |
+| Sultan (`4d015334-5227-48d5-9792-cb3e1f4e1b5a`) | systemPrompt | 2026-12-03T10:31:44.596Z → 2026-12-04T02:16:31.607Z | 21,385 → 21,526 | `d3fe6df1528d0060da4fcd377aa4efa48c285e46fccb036007249e5273729579` → `1774896544ac800c64ab7dff49fdfc022f4ced6baf13be1dd1f6d001c892948b` |
+
+Rollback: send docs/<persona>/system-prompt.md of aa1d76b as systemPrompt, with expectedUpdatedAt = the "after" value above. Not changed: avatars, voices, LLMs, tools, greetings, knowledge. Sultan's knowledge document was not re-uploaded: its live line («اللي موعدها راح ما تنقال إنها مفتوحة») does not contradict the rule, and the prompt, which wins, carries it.
