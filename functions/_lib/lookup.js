@@ -25,6 +25,15 @@ async function index(env, origin) {
   CACHE = await r.json(); CACHE_AT = Date.now();
   return CACHE;
 }
+/* who issues each tender (its index id → "gov" | "semi-gov" | "pvt"): the daily report (member-daily.js) lists the semi-government
+   tenders (state-owned companies and utilities) as their own section; never a field of the search's answer */
+const KINDS = new WeakMap();
+export async function tenderKinds(env, origin) {
+  let idx; try { idx = await index(env, origin); } catch (e) { return new Map(); }
+  let k = KINDS.get(idx);
+  if (!k) { k = new Map((idx.tenders || []).filter(r => r.id && r.kind).map(r => [String(r.id), String(r.kind)])); KINDS.set(idx, k); }
+  return k;
+}
 /* the same index for the buyer-request follow-up (rfq-followup.js: the closest directory profiles, a product's maker) */
 export const dirIndex = (env, origin) => index(env, origin);
 const FIELDS = {

@@ -6,7 +6,9 @@ name: sultan-daily
 # idempotent (never before 06:00 UAE, never twice a day, only new items, never to a member who pressed «إيقاف»): no secret is needed here.
 on:
   schedule:
-    - cron: "15 2 * * *"
+    # also 08:15, 11:15 and 14:15 UAE: GitHub fires a schedule late, early or not at all (2026-12-03: before 06:00 UAE → skipped); the
+    # endpoint is idempotent, so a later call sends only what the morning did not
+    - cron: "15 2,4,7,10 * * *"
   workflow_dispatch: {}
 
 permissions:

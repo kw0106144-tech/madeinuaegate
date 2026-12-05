@@ -11,9 +11,12 @@
    - Pages has no cron, and GitHub's schedule (.github/workflows/rfq-followup.yml) fires late or not at all: a page answered here (GET,
      never /api/) starts, in the background and at most once every 4 minutes per isolate, the follow-up of the buyer requests that are
      due (functions/_lib/rfq-followup.js followupTick, itself at most once every 4 minutes in all and never throwing); only with D1
-     and the mail key, and never in the visitor's way (context.waitUntil, after the page was answered). */
+     and the mail key, and never in the visitor's way (context.waitUntil, after the page was answered). The same page starts the 10:00 members'
+     daily report too (functions/_lib/member-daily.js dailyTick: from 10:00 UAE, a few members, at most once every 5 minutes in all),
+     because .github/workflows/member-daily.yml fired before 10:00 UAE on 2026-12-02 and 12-03 and not at all on 12-01. */
 import { blocked } from "./_lib/guard.js";
 import { followupTick } from "./_lib/rfq-followup.js";
+import { dailyTick } from "./_lib/member-daily.js";
 import { COPIER, PROBE, WP_OLD, screen, apiScreen, stopPage } from "./_lib/shield.js";
 export { COPIER };
 let NEXT_TICK = 0;   // this isolate's next follow-up tick (ms)
@@ -76,23 +79,33 @@ export function enHead(html, path, m) {
   const i = html.indexOf("</head>");
   if (i < 0) return html;
   let h = html.slice(0, i);
-  const key = pageKey(path), canon = "https://" + APEX + (key === "/" ? "/" : key) + "?lang=en";
+  /* a page the build gave no English pair (seo.part.py: no hreflang="en", «no English pair»: its English text is not ready) keeps the
+     Arabic page as its canonical, so ?lang=en is never indexed as a page of its own that the hreflang set does not name */
+  const key = pageKey(path), pair = !(/hreflang="ar-AE"/.test(h) && !/hreflang="en"/.test(h));
+  const canon = "https://" + APEX + (key === "/" ? "/" : key) + (pair ? "?lang=en" : "");
   h = h.replace(/<html lang="ar" dir="rtl">/, '<html lang="en" dir="ltr">')
     .replace(/(<link rel="canonical" href=")[^"]*(")/, "$1" + canon + "$2")
     .replace(/(<meta property="og:url" content=")[^"]*(")/, "$1" + canon + "$2")
     .replace(/<meta property="og:locale" content="ar_AE">/, '<meta property="og:locale" content="en_US">')
     .replace(/<meta property="og:locale:alternate" content="en_US">/, '<meta property="og:locale:alternate" content="ar_AE">');
+  /* the page's <title>: site.py page() writes it right after </head> (with the early scripts, before the page's first markup), so it is
+     looked for in the head and, failing that, before the page's markup starts (<div dir="rtl">) — never further in the body */
+  let rest = html.slice(i);
   if (m && typeof m.t === "string" && m.t) {
-    const t = escAttr(m.t);
-    h = h.replace(/<title>[^<]*<\/title>/, "<title>" + t + "</title>")
-      .replace(/(<meta property="og:title" content=")[^"]*(")/, "$1" + t + "$2").replace(/(<meta name="twitter:title" content=")[^"]*(")/, "$1" + t + "$2");
+    const t = escAttr(m.t), TT = /<title>[^<]*<\/title>/;
+    if (TT.test(h)) h = h.replace(TT, "<title>" + t + "</title>");
+    else {
+      const end = rest.indexOf('<div dir="rtl"'), top = end < 0 ? rest : rest.slice(0, end);
+      if (TT.test(top)) rest = top.replace(TT, "<title>" + t + "</title>") + (end < 0 ? "" : rest.slice(end));
+    }
+    h = h.replace(/(<meta property="og:title" content=")[^"]*(")/, "$1" + t + "$2").replace(/(<meta name="twitter:title" content=")[^"]*(")/, "$1" + t + "$2");
   }
   if (m && typeof m.d === "string" && m.d) {
     const d = escAttr(m.d);
     h = h.replace(/(<meta name="description" content=")[^"]*(")/, "$1" + d + "$2")
       .replace(/(<meta property="og:description" content=")[^"]*(")/, "$1" + d + "$2").replace(/(<meta name="twitter:description" content=")[^"]*(")/, "$1" + d + "$2");
   }
-  return h + html.slice(i);
+  return h + rest;
 }
 
 /* «وزود الحماية» (owner 2026-11-29) — functions/_lib/shield.js, the same on the five Gulf platforms:
@@ -132,7 +145,7 @@ export async function onRequest(context) {
   }
   const res = await context.next();
   if (api) return apiOut(res);
-  if (wait && m === "GET" && env && env.DB && env.RESEND_API_KEY && Date.now() >= NEXT_TICK) { NEXT_TICK = Date.now() + 240e3; wait(followupTick(env, url.origin).catch(() => null)); }
+  if (wait && m === "GET" && env && env.DB && env.RESEND_API_KEY && Date.now() >= NEXT_TICK) { NEXT_TICK = Date.now() + 240e3; wait(followupTick(env, url.origin).catch(() => null)); wait(dailyTick(env, url.origin).catch(() => null)); }
   if (res.status === 404 && (m === "GET" || m === "HEAD")) {
     const to = legacyTarget(await legacyMap(env, url), url);
     if (to) { try { await res.body?.cancel(); } catch (e) { /* ignore */ } return new Response(null, { status: 301, headers: { ...SEC, Location: to, "Cache-Control": "public, max-age=3600" } }); }

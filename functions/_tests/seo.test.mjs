@@ -50,6 +50,25 @@ test("enHead: the English head of a page, the body left alone", () => {
   assert.match(enHead(HEAD, "/", null), /canonical" href="https:\/\/madeinuaegate\.ae\/\?lang=en"/);
 });
 
+test("enHead: the page's <title> that site.py writes right after </head> (before the page's markup) gets the English title too", () => {
+  const SITE = '<!doctype html>\n<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="description" content="وصف">\n<link rel="canonical" href="https://madeinuaegate.ae/project-news">\n'
+    + '<meta property="og:title" content="أخبار المشاريع – صنع في الإمارات">\n</head><body><script>window.I18N_V="?v=1";</script><script>var a="</title>";</script><title>أخبار المشاريع – صنع في الإمارات</title>\n'
+    + '<style>a{}</style><div dir="rtl" lang="ar"><svg><title>شعار</title></svg><p>أخبار</p></div></body></html>';
+  const h = enHead(SITE, "/project-news", { t: "Project News – Made in UAE", d: "Project news" });
+  assert.match(h, /<\/script><title>Project News – Made in UAE<\/title>/);
+  assert.doesNotMatch(h, /<title>أخبار المشاريع/);
+  assert.match(h, /<svg><title>شعار<\/title><\/svg>/, "a title inside the page's markup is left alone");
+  assert.match(h, /<meta property="og:title" content="Project News – Made in UAE">/);
+  const noTop = SITE.replace('<title>أخبار المشاريع – صنع في الإمارات</title>\n', "");
+  assert.match(enHead(noTop, "/project-news", { t: "X" }), /<svg><title>شعار<\/title><\/svg>/, "no page title: nothing in the markup is touched");
+
+  /* a page the build gave no English pair: ?lang=en keeps the Arabic canonical (the hreflang set names no English page) */
+  const AR = HEAD.replace('<link rel="canonical" href="https://madeinuaegate.ae/about">', '<link rel="canonical" href="https://madeinuaegate.ae/about">\n<link rel="alternate" hreflang="ar-AE" href="https://madeinuaegate.ae/about">\n<!-- https://madeinuaegate.ae/about: no English pair -->');
+  assert.match(enHead(AR, "/about", null), /<link rel="canonical" href="https:\/\/madeinuaegate\.ae\/about">/);
+  const EN = AR.replace("<!-- https://madeinuaegate.ae/about: no English pair -->", '<link rel="alternate" hreflang="en" href="https://madeinuaegate.ae/about?lang=en">');
+  assert.match(enHead(EN, "/about", null), /<link rel="canonical" href="https:\/\/madeinuaegate\.ae\/about\?lang=en">/);
+});
+
 test("middleware: ?lang=en gets the English head; the Arabic page and the private pages are left alone", async () => {
   const env = { ASSETS: { fetch: async u => (String(u).endsWith("/seo-en.json") ? new Response(JSON.stringify({ "/about": { t: "About – Made in UAE", d: "About the platform" } }), { headers: { "Content-Type": "application/json" } }) : new Response("no", { status: 404 })) } };
   const page = async () => new Response(HEAD, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", ETag: '"abc"' } });

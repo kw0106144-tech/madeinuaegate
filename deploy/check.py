@@ -128,6 +128,43 @@ def check_contacts(out, errors):
                 errors.append("contacts: %s official_email %r is not on the company's own website domain (%s)" % (nm, e, site or 'none'))
     print('check: official contacts: %d values, all landline / generic company mailbox' % n if not [x for x in errors if x.startswith('contacts:')] else 'check: official contacts: REFUSED')
 check_contacts(out, errors)
+# ---- the official contacts of a project's parties (owner 2026-12-05): data/projects.js PROJECTS_REAL column 17, members only
+# (tools/opps_split.mjs locks it): the same rules as above (a landline / switchboard / toll-free number, a generic mailbox on the
+# party's own website domain, the https page it comes from); the built (public) copy must carry none of them
+def check_project_contacts(out, errors):
+    def rows_of(p):
+        ls = [l for l in open(p, encoding='utf-8').read().split('\n') if l.startswith('MIG.PROJECTS_REAL = ')]
+        return _json.loads(ls[0][len('MIG.PROJECTS_REAL = '):].rstrip().rstrip(';')) if ls else []
+    src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'projects.js')
+    if not os.path.exists(src):
+        return
+    n = 0
+    for r in rows_of(src):
+        for c in (r[17] if len(r) > 17 and isinstance(r[17], list) else []):
+            nm = '%s %s' % (r[0], c.get('name_en') or c.get('name_ar'))
+            t, e = c.get('official_tel') or '', (c.get('official_email') or '').lower()
+            site = re.sub(r'^www\d*\.', '', re.sub(r'^[a-z]+://', '', (c.get('website') or '').lower())).split('/')[0]
+            u = c.get('source_url') or ''
+            if not (c.get('name_ar') and c.get('name_en') and c.get('role_ar') and c.get('role_en')):
+                errors.append('project contacts: %s needs name_ar / name_en / role_ar / role_en' % nm)
+            if not u.startswith('https://') or not site or not (re.sub(r'^www\d*\.', '', u[8:].split('/')[0].lower()) == site or u[8:].split('/')[0].lower().endswith('.' + site)):
+                errors.append("project contacts: %s source_url must be an https page of the party's own website (%s)" % (nm, site or 'none'))
+            if t:
+                n += 1
+                if not re.match(r'^(971[234679]\d{7}|800\d{3,8}|971600\d{6}|0[234679]\d{7}|600\d{6})$', re.sub(r'\D', '', t)):
+                    errors.append('project contacts: %s official_tel %r is not a UAE landline, switchboard or toll-free number (mobiles never)' % (nm, t))
+            if e:
+                n += 1
+                m = re.match(r'^([a-z0-9._-]+)@([a-z0-9.-]+\.[a-z]{2,})$', e)
+                if not m or m.group(1) not in _GEN:
+                    errors.append('project contacts: %s official_email %r is not a generic company mailbox' % (nm, e))
+                elif not (m.group(2) == site or m.group(2).endswith('.' + site) or site.endswith('.' + m.group(2))):
+                    errors.append("project contacts: %s official_email %r is not on the party's own website domain (%s)" % (nm, e, site))
+    pub = os.path.join(out, 'data', 'projects.js')
+    if os.path.exists(pub) and [r for r in rows_of(pub) if len(r) > 17 and r[17]]:
+        errors.append('project contacts: the public data/projects.js still carries the members-only contacts (column 17)')
+    print('check: project contacts: %d values, members only' % n if not [x for x in errors if x.startswith('project contacts:')] else 'check: project contacts: REFUSED')
+check_project_contacts(out, errors)
 # ---- search engines (owner 2026-11-28: «تظهر في جوجل ونسق البيانات زي ما جوجل طالب»): every JSON-LD block parses and has a
 # schema.org context, no rating / review is claimed, the sitemap lists each indexable page once at its clean address (never a
 # redirecting .html address, a noindex page or a missing one), robots.txt names the sitemap, llms.txt exists.

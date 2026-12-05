@@ -8,7 +8,10 @@ name: member-daily
 # No secret is needed here.
 on:
   schedule:
-    - cron: "0 6 * * *"
+    # GitHub fires a schedule late, early or not at all (2026-12-01: no run; 12-02 and 12-03: before 10:00 UAE → "before_10am_uae",
+    # nothing sent): the endpoint is idempotent, so it is called at 10:00, 13:00, 16:00, 19:00 and 22:00 UAE; a run after the day's report
+    # finds no member left. The site's pages start it too (functions/_middleware.js → member-daily.js dailyTick).
+    - cron: "0 6,9,12,15,18 * * *"
   workflow_dispatch: {}
 
 permissions:

@@ -9,10 +9,18 @@
      POST /api/mail/daily-run[?limit=N] — public on purpose (.github/workflows/member-daily.yml calls it at 10:00 UAE and again until it
        answers more:false): it never sends before 10:00 UAE, never twice to a member on one UAE day (the day row is claimed in D1 BEFORE the
        e-mail goes out), only NEW items, and never to an address that pressed «إيقاف». A call handles at most N members (default 25).
-   Only the platform's own data; links go to the platform's pages, never to a source. No address, subject or body is ever logged. */
-import { lookup } from "./lookup.js";
+   Only the platform's own data; links go to the platform's pages, never to a source. No address, subject or body is ever logged.
+   The six sections of the platform (owner 2026-12-05: «كل عضو مشترك يوصله إيميل يومي بالجديد في الأقسام الستة اللي تخصه»): government
+   tenders, semi-government tenders (state-owned companies and utilities: their own section, by the tender's `kind`), RFQs, projects,
+   news with the procurement news and the contract awards, the media (exhibitions / events still to come and the latest videos), and the
+   retail offers in force today (data/offers.js by the pages' own rule MIGOFFOK) — the media and the offers are public, so every plan
+   gets them whole.
+   GitHub's schedule fires late, early or not at all (2026-12-01: no run; 12-02 and 12-03: before 10:00 UAE, so nothing was sent), so
+   the report has a second driver: a page answered by functions/_middleware.js starts dailyTick (from 10:00 UAE, at most once every
+   MDAILY.tickSec seconds in all, a few members a call, never throwing), and the workflow calls it several times a day (idempotent). */
+import { lookup, tenderKinds } from "./lookup.js";
 import { sendMail, bilingual, mailOn } from "./mail.js";
-import { now, line } from "./db.js";
+import { now, line, rateOk } from "./db.js";
 import { grade, daysLeft, itemKey, leftText } from "./sultan-daily.js";
 import { openOrUndated } from "./open.js";
 import { PLAN_LV, PLAN_MARKETS, oppsData, NEED } from "./opps.js";
@@ -20,10 +28,13 @@ import { registeredMembers, closingDate } from "./rfq-route.js";
 import { SITE, uaeDay, uaeHour, isStopped, stopParts } from "./mail-center.js";
 import { firstName, SULTAN_PLANS } from "./sultan.js";
 
-export const MDAILY = Object.freeze({ hourUae: 10, batch: 25, maxBatch: 60, perSection: { tenders: 5, rfqs: 3, projects: 3, procurement: 3, awards: 3, news: 3 }, maxKeywords: 8 });
-export const SECTIONS = { tenders: ["مناقصات جديدة تطابق نشاطك", "New tenders that match your activity"], rfqs: ["طلبات عروض أسعار", "Requests for quotation"],
+export const MDAILY = Object.freeze({ hourUae: 10, batch: 25, maxBatch: 60, tickSec: 300, tickMembers: 3, videoDays: 14,
+  perSection: { tenders: 5, semigov: 3, rfqs: 3, projects: 3, procurement: 3, awards: 3, news: 3, media: 3, offers: 3 }, maxKeywords: 8 });
+export const SECTIONS = { tenders: ["مناقصات جديدة تطابق نشاطك", "New tenders that match your activity"],
+  semigov: ["مناقصات شبه حكومية (الشركات الحكومية والمرافق)", "Semi-government tenders (state-owned companies and utilities)"], rfqs: ["طلبات عروض أسعار", "Requests for quotation"],
   projects: ["مشاريع تحتاج منتجاتك", "Projects that need your products"], procurement: ["أخبار المشتريات", "Procurement news"], awards: ["ترسيات العقود", "Contract awards"],
-  news: ["أخبار القطاع والمشتريات", "Industry and procurement news"] };
+  news: ["أخبار القطاع والمشتريات", "Industry and procurement news"], media: ["معارض وفعاليات وفيديوهات", "Exhibitions, events and videos"],
+  offers: ["عروض التجزئة السارية اليوم", "Retail offers in force today"] };
 /* the plan's markets (data/plan.js) as the search's market codes (functions/_lib/lookup.js MARKETS) */
 const MK = { local: "ae", gulf: "gcc", africa: "africa", asia: "asia", europe: "europe" };
 const EM = { AUH: "أبوظبي", DXB: "دبي", SHJ: "الشارقة", AJM: "عجمان", UAQ: "أم القيوين", RAK: "رأس الخيمة", FUJ: "الفجيرة" };
@@ -48,6 +59,44 @@ export async function awards(env, origin) {
   return list;
 }
 
+/* the public media and retail offers of the site's own data files (/data/real.js events, /data/videos.js, /data/offers.js) as report rows:
+   the events that have not ended, the videos of the last MDAILY.videoDays days, the offers in force today (site.py MIGOFFOK: started, and
+   valid_to today or later, or — no published end — re-checked within 7 days) */
+let PUB = null, PUB_AT = 0;
+export function setPublicData(d) { PUB = d; PUB_AT = d ? Date.now() + 1e12 : 0; }
+const OFF_FRESH_DAYS = 7, DAY = /^\d{4}-\d\d-\d\d$/;
+const jsVar = (t, name) => { for (const l of String(t || "").split("\n")) if (l.startsWith("window." + name + "=")) { try { return JSON.parse(l.slice(name.length + 8).trim().replace(/;$/, "")); } catch (e) { return null; } } return null; };
+async function publicData(env, origin) {
+  if (PUB && Date.now() - PUB_AT < 30 * 60e3) return PUB;
+  const get = async f => { try { const r = env && env.ASSETS ? await env.ASSETS.fetch(new Request(origin + "/data/" + f)) : null; return r && r.ok ? await r.text() : ""; } catch (e) { return ""; } };
+  const real = jsVar(await get("real.js"), "REAL") || {}, vids = jsVar(await get("videos.js"), "MIGVIDS") || [], offs = jsVar(await get("offers.js"), "MIGOFFERS") || [];
+  PUB = { events: real.events || [], videos: vids, offers: offs }; PUB_AT = Date.now();
+  return PUB;
+}
+export function offerInForce(o, day) {
+  if (!o) return false;
+  const f = String(o.valid_from || ""), e = String(o.valid_to || ""), c = String(o.source_checked || "");
+  if (DAY.test(f) && f > day) return false;
+  if (e) return DAY.test(e) && e >= day;
+  return DAY.test(c) && (Date.parse(day + "T00:00:00Z") - Date.parse(c + "T00:00:00Z")) / 864e5 <= OFF_FRESH_DAYS;
+}
+export function mediaRows(pub, day) {
+  const since = new Date(Date.parse(day + "T00:00:00Z") - MDAILY.videoDays * 864e5).toISOString().slice(0, 10);
+  const ev = (pub.events || []).filter(e => e && e.id && DAY.test(String(e.end_date || e.start_date || "")) && String(e.end_date || e.start_date) >= day)
+    .map(e => ({ id: "ev:" + e.id, title: String(e.name_ar || ""), place: EM[e.region_code] || String(e.city || ""), date: String(e.start_date || ""), sector: String(e.sector_ar || ""),
+      about: String(e.about_ar || "").slice(0, 300), open_url: "/event.html#" + encodeURIComponent(e.id) }));
+  const vd = (pub.videos || []).filter(v => v && v.id && DAY.test(String(v.date || "")) && v.date >= since && v.date <= day)
+    .map(v => ({ id: "yt:" + v.id, title: String(v.title_ar || ""), date: String(v.date), sector: String(v.category_ar || ""), place: EM[v.emirate] || "", open_url: "/videos.html" }));
+  return ev.concat(vd).filter(x => x.title);
+}
+export function offerRows(pub, day) {
+  return (pub.offers || []).filter(o => o && o.id && offerInForce(o, day) && Number(o.price_aed) > 0).map(o => {
+    const was = Number(o.old_price_aed) > Number(o.price_aed) ? ` (بدلاً من ${o.old_price_aed})` : "";
+    return { id: "of:" + o.id, title: `${String(o.product_ar || "")} — ${o.price_aed} درهم${was}`, store: String(o.store_ar || ""), brand: String(o.brand || ""),
+      sector: String(o.category_ar || ""), place: (o.cities_ar || []).join("، "), deadline: DAY.test(String(o.valid_to || "")) ? o.valid_to : "", open_url: "/offer.html#" + encodeURIComponent(o.id) };
+  }).filter(x => x.title);
+}
+
 /* the member's new matches, section by section ({section: [{s, it, g, k, d}]}) */
 export async function memberPicks(env, origin, m, nowMs, seen) {
   const lv = PLAN_LV[m.plan] || 0, full = lv >= PLAN_LV[NEED], words = m.words.slice(0, MDAILY.maxKeywords), q = words.join(" "), picked = {};
@@ -58,7 +107,10 @@ export async function memberPicks(env, origin, m, nowMs, seen) {
   const mks = full ? (PLAN_MARKETS[m.plan] || []).map(x => MK[x]).filter(Boolean) : ["ae"];
   let tenders = [];
   for (const mk of [...new Set(mks)]) tenders = tenders.concat((await lookup(env, origin, { section: "tenders", query: q, market: mk, limit: 10 }, { full, nowMs })).results || []);
-  take("tenders", tenders, MDAILY.perSection.tenders);
+  /* the semi-government tenders (state-owned companies and utilities) are their own section */
+  const kinds = await tenderKinds(env, origin), semi = t => kinds.get(String(t.id || "")) === "semi-gov";
+  take("semigov", tenders.filter(semi), MDAILY.perSection.semigov);
+  take("tenders", tenders.filter(t => !semi(t)), MDAILY.perSection.tenders);
   take("rfqs", (await lookup(env, origin, { section: "rfqs", query: q, emirate: place, limit: 10 }, { full, nowMs })).results || [], MDAILY.perSection.rfqs);
   take("projects", (await lookup(env, origin, { section: "projects", query: q, emirate: place, limit: 10 }, { full, nowMs })).results || [], MDAILY.perSection.projects);
   /* news: a plan without the details gets the procurement news as locked teasers; a plan with them gets every matching news with its text */
@@ -69,6 +121,10 @@ export async function memberPicks(env, origin, m, nowMs, seen) {
   const aws = await awards(env, origin), det = full ? ((await oppsData()) || { d: {} }).d.aw || {} : {};
   take("awards", aws.map(a => ({ id: a.key, title: a.title, place: a.place, date: a.date, ...(full && det[a.key] ? { winner: det[a.key].winner_ar || "", entity: det[a.key].awarding_entity_ar || "" } : { members_only: !full }), open_url: "/winners.html" })),
     MDAILY.perSection.awards);
+  /* the media and the retail offers: public, whole for every plan */
+  const pub = await publicData(env, origin), day = uaeDay(nowMs);
+  take("media", mediaRows(pub, day), MDAILY.perSection.media);
+  take("offers", offerRows(pub, day), MDAILY.perSection.offers);
   return picked;
 }
 
@@ -98,7 +154,7 @@ export function memberDailyLines(m, picked, act, hide) {
     for (const { it, g, d } of rows) {
       n++;
       const t = it.title || it.name, url = abs(it.open_url), lock = it.members_only;
-      const who = it.buyer || it.owner || (it.winner ? "الفائز: " + it.winner + (it.entity ? "، الجهة: " + it.entity : "") : ""), whoEn = it.buyer || it.owner || (it.winner ? "winner: " + it.winner + (it.entity ? ", entity: " + it.entity : "") : "");
+      const who = it.buyer || it.owner || it.store || (it.winner ? "الفائز: " + it.winner + (it.entity ? "، الجهة: " + it.entity : "") : ""), whoEn = it.buyer || it.owner || it.store || (it.winner ? "winner: " + it.winner + (it.entity ? ", entity: " + it.entity : "") : "");
       const left = leftText(d, false), leftEn = leftText(d, true);
       const where = it.place ? " · " + it.place : "";
       A.push(`• ${t}${who ? " — " + who : ""}${where}${it.deadline ? " · آخر موعد " + it.deadline : it.date ? " · " + it.date : ""}${left} · ${g.ar}${lock ? " · 🔒 التفاصيل للأعضاء" : ""}\n  ${url}`);
@@ -188,4 +244,17 @@ export async function memberDailyRun(env, origin, nowMs = Date.now(), opts = {})
     } catch (e) { out.failed++; try { await fin("failed", 0); } catch (e2) { /* ignore */ } console.warn("member daily: member failed", String(e && e.name)); }
   }
   return { status: 200, body: out };
+}
+
+/* the second driver of the 10:00 report (functions/_middleware.js: a page answered, in the background): from 10:00 UAE, at most once every
+   MDAILY.tickSec seconds in all (one counter in the rate table in D1, whichever isolate asks), MDAILY.tickMembers members a call, under
+   every rule of the run (once a day per member, only new items, the stops); only with D1 and the mail key; never throws (null when it did
+   not run) */
+export async function dailyTick(env, origin, nowMs = Date.now()) {
+  try {
+    if (!env || !env.DB || typeof env.DB.prepare !== "function" || !mailOn(env) || uaeHour(nowMs) < MDAILY.hourUae) return null;
+    if (!(await rateOk(env, "mdaily|tick", 1, MDAILY.tickSec, nowMs))) return null;
+    const r = await memberDailyRun(env, origin, nowMs, { limit: MDAILY.tickMembers });
+    return r && r.body && typeof r.body === "object" ? r.body : null;
+  } catch (e) { console.warn("member daily tick failed", e && e.name); return null; }
 }

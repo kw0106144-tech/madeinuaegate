@@ -6,7 +6,9 @@ name: owner-report
 # starts late, before 04:00 UAE, still reports the day before). No secret is needed here.
 on:
   schedule:
-    - cron: "40 19 * * *"
+    # also 01:40 and 03:40 UAE (still reported as the day before): GitHub fired this schedule before 23:00 UAE on most days
+    # (→ "before_11pm_uae", no report); the endpoint is idempotent (once a day)
+    - cron: "40 19,21,23 * * *"
   workflow_dispatch: {}
 
 permissions:
