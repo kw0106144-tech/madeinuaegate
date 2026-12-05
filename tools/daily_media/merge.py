@@ -112,10 +112,13 @@ def proc_common(t, closing=True):
     if not (clean(t.get('sector_ar')) and clean(t.get('sector_en'))): return 'sector_ar / sector_en'
     if closing:
         pd, cd = clean(t.get('publish_date')), clean(t.get('closing_date'))
-        if not (DAY.match(pd) and DAY.match(cd)): return 'publish_date / closing_date not YYYY-MM-DD'
+        # a buyer's own list that shows the closing date but no publish date (EtihadWE, Dolphin Energy): publish_date stays empty,
+        # only when the item says so (publish_date_unpublished: true) — never a guessed date
+        nopd = not pd and t.get('publish_date_unpublished') is True
+        if not ((DAY.match(pd) or nopd) and DAY.match(cd)): return 'publish_date / closing_date not YYYY-MM-DD'
         if pd > TODAY: return 'publish_date %s is in the future (today %s)' % (pd, TODAY)
         if cd < TODAY: return 'closing_date %s is before today (%s): the pages count it as closed' % (cd, TODAY)
-        if cd < pd: return 'closing_date before publish_date'
+        if pd and cd < pd: return 'closing_date before publish_date'
         if t.get('category') not in CATS: return 'category %r (tender|rfq)' % (t.get('category'),)
         if not clean(t.get('ref')): return 'ref (the notice number) is missing'
         if not clean(t.get('procurement_type')) and t.get('category') == 'rfq': return 'procurement_type (as published) is missing'
@@ -274,7 +277,7 @@ for t in read('new-tenders.json'):
     v = v if v is not None else money(t.get(CUR))
     row = {'ref': clean(t['ref']), 'kind': KIND_STORE[t['kind']], 'title_ar': ta, 'title_original': clean(t.get('title_original')) or clean(t['title_en']),
            'entity_ar': ent, 'entity_en': clean(t['entity_en']), 'region_code': t.get('region_code') or None, 'city': clean(t.get('city')) or None,
-           'sector_ar': clean(t['sector_ar']), 'publish_date': clean(t['publish_date']), 'closing_date': clean(t['closing_date']),
+           'sector_ar': clean(t['sector_ar']), 'publish_date': clean(t.get('publish_date')) or None, 'closing_date': clean(t['closing_date']),
            'procurement_type': clean(t.get('procurement_type')) or ('RFQ' if t['category'] == 'rfq' else 'Tender'), CUR: v,
            'source_url': clean(t['source_url']), 'detail_url': clean(t.get('detail_url')), 'via': clean(t.get('via')), 'category': t['category']}
     if cur and cur != CUR_CODE and money(t.get('estimated_value')) is not None: row.update({'estimated_value': money(t['estimated_value']), 'currency': cur})
@@ -301,7 +304,7 @@ for t in read('new-tenders-intl.json'):
     v = money(t.get('estimated_value'))
     R.setdefault('tenders_intl', []).append({'ref': clean(t['ref']), 'market': mk, 'country_ar': clean(t['country_ar']), 'country_en': clean(t['country_en']),
         'city': clean(t.get('city')), 'kind': KIND_STORE[t['kind']], 'title_ar': clean(t['title_ar']), 'title_en': clean(t['title_en']), 'entity_ar': ent,
-        'entity_en': clean(t['entity_en']), 'sector_ar': clean(t['sector_ar']), 'publish_date': clean(t['publish_date']), 'closing_date': clean(t['closing_date']),
+        'entity_en': clean(t['entity_en']), 'sector_ar': clean(t['sector_ar']), 'publish_date': clean(t.get('publish_date')) or None, 'closing_date': clean(t['closing_date']),
         'estimated_value': v, 'currency': clean(t.get('currency')) if v else None, 'source_name': clean(t.get('source_name')), 'source_url': clean(t['source_url']),
         'procurement_type': clean(t.get('procurement_type')), 'category': t['category']})
     tr(t['title_ar'], t['title_en']); tr(ent, t['entity_en']); tr(t['sector_ar'], t['sector_en']); tr(t['country_ar'], t['country_en']); tr(t.get('city'), t.get('city_en'))
