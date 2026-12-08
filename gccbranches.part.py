@@ -34,6 +34,8 @@ GCC_ROLE = {  # role: (Arabic, English)
 GCC_LABEL = ('بيانات من مصادر عامة – غير مسجّل في المنصة', 'Public-source data – not registered on the platform')
 _GPEM = {'AUH': ('أبوظبي', 'Abu Dhabi'), 'DXB': ('دبي', 'Dubai'), 'SHJ': ('الشارقة', 'Sharjah'), 'AJM': ('عجمان', 'Ajman'), 'UAQ': ('أم القيوين', 'Umm Al Quwain'), 'RAK': ('رأس الخيمة', 'Ras Al Khaimah'), 'FUJ': ('الفجيرة', 'Fujairah')}
 
+def gcc_key(r): return 'company-gcc-' + re.sub(r'[^a-z0-9-]+', '-', r['slug'].lower()).strip('-')
+
 def _gcc_block(L):
     EN = L == 'en'
     T = (lambda a, e: e) if EN else (lambda a, e: a)
@@ -72,11 +74,11 @@ def _gcc_block(L):
             k, v = list(r['dir'].items())[0]
             dirl = '<a class="gdir" data-pk="%s" data-pv="%s" href="%s">📇 %s</a>' % (_ge(k), _ge(v), _ge('company.html#' + (('x-' + str(v)) if k == 'x' else str(v))), T('هذه الشركة مدرجة أيضاً في دليل المصانع: افتح ملفها', 'This company is also listed in the factory directory: open its profile'))
         cards += ('<article class="gcard" data-c="%s" data-s="%s" id="g-%s"><div class="gtop"><span class="gbadge"><i class="gflag">%s</i>%s</span><span class="grole">%s</span></div>'
-                  '<h3>%s</h3><p class="gsec">🏷️ %s</p><p class="gdesc">%s</p><dl class="gfacts">%s</dl>%s%s%s%s<p class="glabel">%s</p></article>') % (
+                  '<h3><a href="%s">%s</a></h3><p class="gsec">🏷️ %s</p><p class="gdesc">%s</p><dl class="gfacts">%s</dl>%s%s%s%s<p class="glabel">%s</p></article>') % (
             _ge(c), _ge(sec), _ge(r['slug']), cn[2], _ge(T('فرع لمصنع خليجي · ', 'Branch of a GCC factory · ') + cn[1 if EN else 0]), _ge(T(*role)),
-            _ge(nm), _ge(sec), _ge(desc), facts,
+            _ge(gcc_key(r)), _ge(nm), _ge(sec), _ge(desc), facts,
             ('<div class="gprods">%s</div>' % ''.join('<span>%s</span>' % _ge(p) for p in prods)) if prods else '',
-            ('<div class="goc">%s</div>' % oc) if oc else '', dirl, src, _ge(T(*GCC_LABEL)))
+            ('<div class="goc">%s</div>' % oc) if oc else '', dirl + '<a class="gprof" href="%s">%s</a>' % (_ge(gcc_key(r)), T('📄 ملف الشركة', '📄 Company profile')), src, _ge(T(*GCC_LABEL)))
     hero = ('<section class="phero ghero"><span class="bg" style="background-image:url(img/m0.jpg)"></span><div class="wrap"><nav class="crumb"><a href="home.html">%s</a> › <a href="factories.html">%s</a> › %s</nav>'
             '<span class="gkick">%s</span><h1>%s</h1><p>%s</p><div class="gstats"><span><b>%d</b> %s</span><span><b>%d</b> %s</span><span><b>%d</b> %s</span></div></div></section>') % (
         T('الرئيسية', 'Home'), T('دليل المصانع', 'Factory directory'), T('فروع المصانع الخليجية', 'GCC Factory Branches'),
@@ -126,6 +128,9 @@ GCC_CSS = '''
 .gfacts dt { color: var(--muted); font-weight: 700; } .gfacts dd { margin: 0; overflow-wrap: anywhere; }
 .gprods { display: flex; flex-wrap: wrap; gap: 5px; } .gprods span { background: var(--sunken); border-radius: 999px; padding: 2px 9px; font-size: .74rem; }
 .goc { display: flex; flex-direction: column; gap: 3px; font-size: .82rem; } .goc a { overflow-wrap: anywhere; align-self: flex-start; }
+.gcard h3 a { color: var(--fg); } .gcard h3 a:hover { color: var(--green); }
+.gprof { align-self: flex-start; background: var(--green); color: #fff; border-radius: 10px; padding: 6px 12px; font-size: .82rem; font-weight: 800; }
+.gprof:hover { color: #fff; opacity: .92; }
 .gdir { font-size: .8rem; font-weight: 800; color: var(--green); }
 .gsrc { font-size: .78rem; } .gsrc summary { cursor: pointer; color: var(--muted); font-weight: 700; }
 .gsrc ul { margin: 4px 0 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 2px; } .gsrc a { overflow-wrap: anywhere; }
@@ -192,3 +197,98 @@ PAGE_SEO['gcc-branches'] = {
     "d_en": 'GCC factory branches in the UAE: trading companies, distributors, sales offices and branches in the UAE of factories located in Saudi Arabia, Kuwait, Qatar, Oman and Bahrain, with the parent company, factory location, products and public sources for each.',
     "src": ['data/gccbranches.js', 'gccbranches.part.py'],
 }
+
+# ---- one static page per UAE entity, like the directory's company pages (profiles.part.py): company-gcc-<slug>, Arabic + English blocks,
+# Organization JSON-LD with official values only (parentOrganization = the GCC manufacturer), in the sitemap (PROFILE_KEYS). Called by site.py
+# after build_profiles (it needs pages['company']'s styles, page(), PURL and fill_counts).
+
+def build_gcc_profiles(OUT):
+    css = pages['company'][2] + GCC_CSS + '''
+.cph .lgx .gflag { width: 84px; height: 56px; border-radius: 6px; } .cph .lgx { background: #fff; }
+.gpchips { display: flex; flex-wrap: wrap; gap: 6px; } .gpchips span { background: var(--sunken); border-radius: 999px; padding: 4px 11px; font-size: .84rem; }
+.plinks { display: flex; flex-wrap: wrap; gap: 8px; } .plinks a { background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: .84rem; }
+'''
+    js = ('<script>(function(){if(window.MIGLANG!=="en")return;var a=document.querySelectorAll("[data-l]");for(var i=0;i<a.length;i++)a[i].hidden=a[i].getAttribute("data-l")!=="en";})();'
+          '(function(){var a=document.querySelectorAll("a.gdir");for(var i=0;i<a.length;i++)if(window.MIGPROF)a[i].href=MIGPROF(a[i].getAttribute("data-pk"),a[i].getAttribute("data-pv"));'
+          'document.addEventListener("click",function(e){var x=e.target&&e.target.closest?e.target.closest("[data-rfq]"):null;if(!x)return;try{sessionStorage.setItem("mig-rfq-to",x.getAttribute("data-rfq"))}catch(y){}})})();</script>')
+    n = 0
+    for r in GCC_ROWS:
+        key = gcc_key(r); url = PURL(key)
+        cn = GCC_COUNTRY.get(r['parent_country'], ('', '', ''))
+        def block(L):
+            EN = L == 'en'
+            T = (lambda a, e: e) if EN else (lambda a, e: a)
+            g = lambda k: r.get(k + ('_en' if EN else '_ar')) or ''
+            nm = r['name_en' if EN else 'name_ar']; role = T(*GCC_ROLE.get(r.get('role'), GCC_ROLE['branch']))
+            web = ('https://' + re.sub(r'^https?://', '', r['website'])) if r.get('website') else ''
+            pweb = r.get('parent_website') or ''
+            facts = '<dt>%s</dt><dd>%s</dd>' % (T('دور الشركة في الإمارات', 'Role in the UAE'), _ge(role))
+            facts += '<dt>%s</dt><dd>%s</dd>' % (T('الموقع في الإمارات', 'Location in the UAE'), _ge(g('city')))
+            if r.get('address_ar'): facts += '<dt>%s</dt><dd>%s</dd>' % (T('العنوان', 'Address'), _ge(g('address')))
+            if r.get('founded'): facts += '<dt>%s</dt><dd>%s</dd>' % (T('سنة التأسيس في الإمارات', 'Founded in the UAE'), _ge(r['founded']))
+            facts += '<dt>%s</dt><dd>%s</dd>' % (T('القطاع', 'Sector'), _ge(g('sector')))
+            par = '<dl class="cpf"><dt>%s</dt><dd>%s</dd><dt>%s</dt><dd><i class="gflag">%s</i> %s</dd><dt>%s</dt><dd>%s</dd>%s</dl>' % (
+                T('الشركة الأم', 'Parent manufacturer'), _ge(g('parent')), T('دولة المصنع', 'Factory country'), cn[2], _ge(cn[1 if EN else 0]),
+                T('موقع المصنع', 'Factory location'), _ge(g('factory')),
+                ('<dt>%s</dt><dd><a href="%s" target="_blank" rel="nofollow noopener" dir="ltr" style="word-break:break-all">%s</a></dd>' % (T('موقع الشركة الأم', 'Parent website'), _ge(pweb), _ge(re.sub(r'^https?://(www\.)?', '', pweb).rstrip('/')))) if pweb else '')
+            prods = r.get('products_en' if EN else 'products_ar') or []
+            oc = ''
+            if r.get('official_tel'): oc += '<dt>%s</dt><dd><a href="tel:%s" dir="ltr">%s</a></dd>' % (T('الهاتف', 'Phone'), _ge(re.sub(r'[^\d+]', '', r['official_tel'])), _ge(r['official_tel']))
+            if r.get('official_email'): oc += '<dt>%s</dt><dd><a href="mailto:%s" dir="ltr">%s</a></dd>' % (T('البريد', 'E-mail'), _ge(r['official_email']), _ge(r['official_email']))
+            if web: oc += '<dt>%s</dt><dd><a href="%s" target="_blank" rel="nofollow noopener" dir="ltr" style="word-break:break-all">%s</a></dd>' % (T('الموقع', 'Website'), _ge(web), _ge(re.sub(r'^https?://(www\.)?', '', r['website']).rstrip('/')))
+            side = '<div class="card2"><h2>%s</h2>%s</div>' % (T('بيانات التواصل الرسمية', 'Official contact details'),
+                    ('<dl class="cpf">%s</dl><p class="muted" style="font-size:.78rem;margin-top:8px">%s</p>' % (oc, T('كما تنشرها الشركة على موقعها الرسمي (هاتف المقسم والبريد العام للشركة فقط).', 'As the company publishes them on its official website (switchboard and general company e-mail only).'))) if oc else
+                    '<p class="muted" style="font-size:.88rem">%s</p>' % T('لم نجد بيانات تواصل رسمية منشورة نستطيع تأكيدها. تواصل عبر المنصة.', 'No published official contact details we could confirm. Contact through the platform.'))
+            srcs = [u for u in (r.get('sources') or []) if re.match(r'^https?://', u)]
+            side += '<div class="card2"><h2>%s</h2><p class="muted" style="font-size:.82rem;margin-bottom:6px">%s</p><ul style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px;font-size:.84rem">%s</ul></div>' % (
+                T('المصادر', 'Sources'), T('كل معلومة في هذا الملف من هذه الصفحات العامة.', 'Every item on this profile comes from these public pages.'),
+                ''.join('<li><a href="%s" target="_blank" rel="nofollow noopener" dir="ltr" style="word-break:break-all">%s</a></li>' % (_ge(u), _ge(re.sub(r'^https?://(www\.)?', '', u).rstrip('/'))) for u in srcs))
+            side += ('<div class="card2"><span class="vbadge" style="background:var(--sunken);color:var(--muted)">%s</span><div class="cpa"><a class="btn btn-green" href="contact.html#rfq-form" data-rfq="%s">📝 %s</a></div></div>'
+                     % (T(*GCC_LABEL), _ge(r['name_ar']), T('اطلب عرض سعر عبر المنصة', 'Request a quote through the platform')))
+            claim = 'register.html?claim=%s&n=%s#form' % (_up.quote('/' + key, safe=''), _up.quote(nm[:160], safe=''))
+            side += '<div class="card2"><h2>%s</h2><p class="muted" style="font-size:.88rem">%s</p><a class="btn btn-gold" style="width:100%%;justify-content:center;margin-top:8px" href="%s" rel="nofollow">%s</a></div>' % (
+                T('هل هذه منشأتك؟', 'Is this your company?'),
+                T('سجّل شركتك واختر باقتك وادفع الرسوم؛ يُفتح حسابك بعد الدفع، ويتحقق فريق المنصة من ملكيتك للملف، ثم تحدّث بياناتك وتضيف منتجاتك وشهاداتك وصورك حسب باقتك.', 'Register your company, choose a package and pay; your account opens after payment and the platform team verifies that the profile is yours, then you update your data and add products, certificates and photos as your package allows.'),
+                _ge(claim), T('سجّل منشأتك', 'Register your company'))
+            dirl = ''
+            if r.get('dir'):
+                k, v = list(r['dir'].items())[0]
+                dirl = '<p style="margin-top:10px"><a class="gdir" data-pk="%s" data-pv="%s" href="%s">📇 %s</a></p>' % (_ge(k), _ge(v), _ge('company.html#' + (('x-' + str(v)) if k == 'x' else str(v))), T('هذه الشركة مدرجة أيضاً في دليل المصانع: افتح ملفها', 'This company is also listed in the factory directory: open its profile'))
+            sim = [x for x in GCC_ROWS if x is not r and x['parent_country'] == r['parent_country']][:8]
+            simh = ('<div class="card2"><h2>%s</h2><div class="sim">%s</div></div>' % (T('فروع أخرى لمصانع من ', 'Other branches of factories from ') + _ge(cn[1 if EN else 0]), ''.join(
+                '<a href="%s"><span class="l">%s</span><span style="min-width:0"><b>%s</b><small>%s</small></span></a>' % (gcc_key(x), _ge(x['name_en' if EN else 'name_ar'][:1]), _ge(x['name_en' if EN else 'name_ar']), _ge(x['sector_en' if EN else 'sector_ar'])) for x in sim))) if sim else ''
+            hubs = '<div class="plinks"><a href="gcc-branches.html">🏭 %s</a><a href="gcc-branches.html#g-%s">🔎 %s</a><a href="factories.html">📚 %s</a></div>' % (
+                T('فروع المصانع الخليجية', 'GCC Factory Branches'), _ge(r['slug']), T('بطاقتها في القسم', 'Its card in the section'), T('دليل المصانع', 'Factory directory'))
+            chips = '<span><i class="gflag" style="vertical-align:-2px">%s</i> %s</span><span>%s</span><span>📍 %s</span><span>%s</span>' % (
+                cn[2], _ge(T('فرع لمصنع خليجي · ', 'Branch of a GCC factory · ') + cn[1 if EN else 0]), _ge(role), _ge(g('city')), _ge(T(*GCC_LABEL)))
+            hero = ('<section class="phero cph"><span class="bg" style="background-image:url(img/m0.jpg)"></span><div class="wrap"><nav class="crumb"><a href="home.html">%s</a> › <a href="factories.html">%s</a> › <a href="gcc-branches.html">%s</a> › %s</nav>'
+                    '<div class="row"><span class="lgx"><i class="gflag">%s</i></span><div style="min-width:0"><h1 style="margin:0">%s</h1><div class="chips">%s</div></div></div></div></section>') % (
+                T('الرئيسية', 'Home'), T('دليل المصانع', 'Factory directory'), T('فروع المصانع الخليجية', 'GCC Factory Branches'), _ge(nm), cn[2], _ge(nm), chips)
+            main = ('<main class="wrap pbody2"><div class="cpg"><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'
+                    '<div class="card2"><h2>%s</h2><p class="desc">%s</p>%s</div><div class="card2"><h2>%s</h2>%s</div><div class="card2"><h2>%s</h2>%s</div>'
+                    '<div class="card2"><h2>%s</h2><dl class="cpf">%s</dl></div><div class="card2"><h2>%s</h2>%s</div>%s</div><aside style="display:flex;flex-direction:column;gap:14px">%s</aside></div></main>') % (
+                T('عن الشركة', 'About the company'), _ge(g('desc')), dirl, T('الشركة الأم والمصنع', 'Parent manufacturer and factory'), par,
+                T('المنتجات', 'Products'), ('<div class="gpchips">%s</div>' % ''.join('<span>%s</span>' % _ge(p) for p in prods)) if prods else '<span class="muted">—</span>',
+                T('معلومات الشركة في الإمارات', 'The company in the UAE'), facts, T('روابط ذات صلة', 'Related pages'), hubs, simh, side)
+            return '<div data-l="%s"%s>%s%s</div>' % (L, ' hidden translate="no"' if EN else '', hero, main)
+        body = block('ar') + block('en')
+        org = {"@type": "Organization", "@id": url + "#org", "name": r['name_en'], "alternateName": r['name_ar'], "description": r.get('desc_en') or None,
+               "url": ('https://' + re.sub(r'^https?://', '', r['website'])) if r.get('website') else url,
+               "address": {"@type": "PostalAddress", "addressCountry": "AE", "addressLocality": r.get('city_en') or None, "streetAddress": r.get('address_en') or None,
+                           "addressRegion": _GPEM[r['region_code']][1] if r.get('region_code') in _GPEM else None},
+               "parentOrganization": {"@type": "Organization", "name": r['parent_en'], "url": r.get('parent_website') or None, "address": {"@type": "PostalAddress", "addressCountry": r['parent_country']}},
+               "telephone": r.get('official_tel') or None, "email": r.get('official_email') or None, "foundingDate": r.get('founded') or None,
+               "knowsAbout": (r.get('products_en') or [])[:20] or None}
+        org = {a: b for a, b in org.items() if b is not None}
+        org['address'] = {a: b for a, b in org['address'].items() if b is not None}
+        org['parentOrganization'] = {a: b for a, b in org['parentOrganization'].items() if b is not None}
+        d_ar = '%s — %s' % (r['name_ar'], r.get('desc_ar') or '')
+        PAGE_SEO[key] = {"desc": d_ar[:300], "kw": ', '.join(x for x in (r['name_ar'], r['name_en'], r['parent_ar'], r['sector_ar'], 'فروع المصانع الخليجية') if x),
+                         "parents": [('دليل المصانع', 'factories.html'), ('فروع المصانع الخليجية', 'gcc-branches.html')],
+                         "ld": [org], "main": url + "#org", "en": True,
+                         "t_en": '%s – GCC Factory Branches | Made in UAE Gate' % r['name_en'], "d_en": (r.get('desc_en') or '')[:300],
+                         "src": ['data/gccbranches.js', 'gccbranches.part.py']}
+        h = page('%s – فروع المصانع الخليجية | صنع في الإمارات' % r['name_ar'], 'factories', css, body, js, main=False, key=key)
+        open(OUT + key + '.html', 'w', encoding='utf-8').write(fill_counts(h, key))
+        PROFILE_KEYS.append(key); n += 1
+    print('gcc-branches: %d UAE entities of GCC factories, %d profile pages' % (len(GCC_ROWS), n))

@@ -531,6 +531,7 @@ _404 = ('<main class="wrap" id="top" style="padding:56px 16px 72px;min-height:52
 _html = page('الصفحة غير موجودة – صنع في الإمارات', '', '', _404, '', main=False, key='404')
 open(OUT + '404.html', 'w').write(_html.replace('<head>', '<head><base href="/">', 1))
 build_profiles(OUT)
+build_gcc_profiles(OUT)  # company-gcc-<slug>: one page per «فروع المصانع الخليجية» row (gccbranches.part.py)
 seo_files(OUT, [k for k in pages.keys() if k != 'factory'])
 _json.dump(dict(COUNTS, today=_td), open(OUT + '_counts.json', 'w'))  # read by deploy/check.py, never uploaded (deploy/build.sh)
 print(sorted(os.listdir(OUT)))
