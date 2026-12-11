@@ -1,0 +1,911 @@
+{
+ "_note": "The industrial taxonomy of the Industrial Intelligence Center (owner 2026-12-11): one key per sector, Arabic and English names, the HS chapters (2-digit Harmonized System chapters, a public WCO standard) and the words that place a free-text sector, a title or a product in it (functions/_lib/taxonomy.js: Arabic is normalised first: hamza forms, taa marbuta, alef maqsura, diacritics). A text can belong to several sectors. functions/_tests/intel.test.mjs checks that every sector written in the data files belongs to at least one key. Matching: a word matches at the start of a word of the text (Arabic may carry و / ف and ال / لل / بال in front); a word that starts with ال must carry it; a word ending in $ must be the whole word.",
+ "version": 1,
+ "sectors": [
+  {
+   "key": "food",
+   "ar": "الأغذية والمشروبات",
+   "en": "Food and beverages",
+   "hs": [
+    "02",
+    "04",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22"
+   ],
+   "words_ar": [
+    "غذائ",
+    "أغذية",
+    "مشروب",
+    "ألبان",
+    "تمور",
+    "زيوت والدهون",
+    "تموين",
+    "مطابخ",
+    "حلويات",
+    "وجبات"
+   ],
+   "words_en": [
+    "food",
+    "beverage",
+    "dairy",
+    "catering",
+    "kitchen"
+   ]
+  },
+  {
+   "key": "agriculture",
+   "ar": "الزراعة والأعلاف والأسمدة",
+   "en": "Agriculture, feed and fertilisers",
+   "hs": [
+    "01",
+    "06",
+    "10",
+    "12",
+    "23",
+    "31"
+   ],
+   "words_ar": [
+    "زراع",
+    "مزارع",
+    "أعلاف",
+    "أسمدة",
+    "الثروة الحيوانية",
+    "بيطري",
+    "البيوت المحمية",
+    "مبيدات",
+    "الري"
+   ],
+   "words_en": [
+    "agricultur",
+    "farm",
+    "feed$",
+    "fodder",
+    "fertili",
+    "veterinar",
+    "livestock",
+    "greenhouse",
+    "irrigation",
+    "pesticide"
+   ]
+  },
+  {
+   "key": "chemicals",
+   "ar": "الكيماويات والبتروكيماويات والدهانات",
+   "en": "Chemicals, petrochemicals and paints",
+   "hs": [
+    "27",
+    "28",
+    "29",
+    "32",
+    "34",
+    "35",
+    "38"
+   ],
+   "words_ar": [
+    "كيماوي",
+    "كيميائ",
+    "دهان",
+    "طلاء",
+    "غازات الصناعية",
+    "منظفات",
+    "كواشف",
+    "تشحيم",
+    "شحوم",
+    "بتروكيماويات"
+   ],
+   "words_en": [
+    "chemical",
+    "petrochemical",
+    "paint",
+    "coating",
+    "industrial gas",
+    "detergent",
+    "reagent",
+    "lubricant"
+   ]
+  },
+  {
+   "key": "pharma_medical",
+   "ar": "الأدوية والأجهزة والمستلزمات الطبية",
+   "en": "Pharmaceuticals and medical equipment",
+   "hs": [
+    "30",
+    "90"
+   ],
+   "words_ar": [
+    "أدوية",
+    "دوائي",
+    "طبي",
+    "التقنية الحيوية",
+    "العلاج الطبيعي"
+   ],
+   "words_en": [
+    "pharma",
+    "medical",
+    "medicine",
+    "biotech",
+    "hospital",
+    "physiotherap"
+   ]
+  },
+  {
+   "key": "plastics_rubber",
+   "ar": "البلاستيك والمطاط",
+   "en": "Plastics and rubber",
+   "hs": [
+    "39",
+    "40"
+   ],
+   "words_ar": [
+    "بلاستيك",
+    "مطاط",
+    "مواد المركبة",
+    "إطارات",
+    "خراطيم"
+   ],
+   "words_en": [
+    "plastic",
+    "rubber",
+    "composite",
+    "tyre",
+    "tire",
+    "hose"
+   ]
+  },
+  {
+   "key": "paper_packaging",
+   "ar": "الورق والطباعة والتغليف",
+   "en": "Paper, printing and packaging",
+   "hs": [
+    "47",
+    "48",
+    "49"
+   ],
+   "words_ar": [
+    "ورق",
+    "طباعة",
+    "تغليف",
+    "تعبئة",
+    "النشر"
+   ],
+   "words_en": [
+    "paper",
+    "print",
+    "packag"
+   ]
+  },
+  {
+   "key": "textiles",
+   "ar": "المنسوجات والملابس",
+   "en": "Textiles and clothing",
+   "hs": [
+    "50",
+    "51",
+    "52",
+    "53",
+    "54",
+    "55",
+    "56",
+    "57",
+    "58",
+    "59",
+    "60",
+    "61",
+    "62",
+    "63"
+   ],
+   "words_ar": [
+    "منسوج",
+    "ملابس",
+    "أزياء",
+    "أعلام",
+    "مفروشات"
+   ],
+   "words_en": [
+    "textile",
+    "apparel",
+    "clothing",
+    "uniform",
+    "garment",
+    "flag"
+   ]
+  },
+  {
+   "key": "wood_furniture",
+   "ar": "الأخشاب والأثاث والتجهيز الداخلي",
+   "en": "Wood, furniture and interiors",
+   "hs": [
+    "44",
+    "94"
+   ],
+   "words_ar": [
+    "خشب",
+    "أخشاب",
+    "أثاث",
+    "تجهيز الداخلي",
+    "تشطيبات الداخلية",
+    "مفروشات"
+   ],
+   "words_en": [
+    "wood",
+    "timber",
+    "furniture",
+    "interior",
+    "fit-out",
+    "fit out"
+   ]
+  },
+  {
+   "key": "building_materials",
+   "ar": "مواد البناء",
+   "en": "Building materials",
+   "hs": [
+    "25",
+    "68",
+    "69",
+    "70"
+   ],
+   "words_ar": [
+    "مواد البناء",
+    "أسمنت",
+    "سيراميك",
+    "رخام",
+    "زجاج",
+    "عزل",
+    "محاجر",
+    "مواد الطرق",
+    "أرضيات",
+    "المباني الجاهزة",
+    "الوحدات الجاهزة",
+    "كسوات",
+    "مواد الحرارية",
+    "عشب الصناعي",
+    "أسطح",
+    "تشطيبات"
+   ],
+   "words_en": [
+    "building material",
+    "cement",
+    "ceramic",
+    "marble",
+    "glass",
+    "insulation",
+    "quarr",
+    "flooring",
+    "prefab",
+    "precast",
+    "cladding",
+    "refractor"
+   ]
+  },
+  {
+   "key": "metals",
+   "ar": "المعادن والحديد والألمنيوم",
+   "en": "Metals, steel and aluminium",
+   "hs": [
+    "72",
+    "73",
+    "74",
+    "75",
+    "76",
+    "78",
+    "79",
+    "81",
+    "82",
+    "83"
+   ],
+   "words_ar": [
+    "معادن",
+    "معدني",
+    "الحديد",
+    "حديدي",
+    "صلب",
+    "فولاذ",
+    "ألمنيوم",
+    "صاج",
+    "هياكل",
+    "صناعات معدنية",
+    "الألواح المعدنية",
+    "الصفائح",
+    "أبواب"
+   ],
+   "words_en": [
+    "metal",
+    "steel",
+    "iron",
+    "aluminium",
+    "aluminum",
+    "copper",
+    "sheet",
+    "fabricat",
+    "structural",
+    "door",
+    "barrier",
+    "bollard",
+    "fence"
+   ]
+  },
+  {
+   "key": "machinery",
+   "ar": "الآلات والمعدات الصناعية",
+   "en": "Machinery and industrial equipment",
+   "hs": [
+    "84"
+   ],
+   "words_ar": [
+    "آلات$",
+    "معدات",
+    "مضخات",
+    "صمامات",
+    "هيدروليك",
+    "لحام",
+    "العدد",
+    "أدوات",
+    "قطع الغيار",
+    "قطع غيار",
+    "ورش",
+    "أتمتة",
+    "روبوت",
+    "مرشحات",
+    "مصاعد",
+    "سلالم",
+    "وصلات",
+    "أنابيب",
+    "مواسير",
+    "تصنيع المتقدم"
+   ],
+   "words_en": [
+    "machine",
+    "equipment",
+    "pump",
+    "valve",
+    "hydraulic",
+    "welding",
+    "tool",
+    "spare part",
+    "workshop",
+    "automation",
+    "robot",
+    "filter",
+    "elevator",
+    "lift",
+    "escalator",
+    "pipe",
+    "fitting"
+   ]
+  },
+  {
+   "key": "electrical",
+   "ar": "الكهرباء والكابلات والإنارة",
+   "en": "Electrical, cables and lighting",
+   "hs": [
+    "85",
+    "94"
+   ],
+   "words_ar": [
+    "كهرب",
+    "كابلات",
+    "أسلاك",
+    "إنارة",
+    "محولات",
+    "عدادات",
+    "مولدات",
+    "بطاريات",
+    "محطات التحويل",
+    "تمديدات"
+   ],
+   "words_en": [
+    "electric",
+    "cable",
+    "wire",
+    "lighting",
+    "transformer",
+    "meter",
+    "generator",
+    "battery",
+    "substation",
+    "switchgear"
+   ]
+  },
+  {
+   "key": "it_telecom",
+   "ar": "تقنية المعلومات والاتصالات والإلكترونيات",
+   "en": "IT, telecom and electronics",
+   "hs": [
+    "84",
+    "85"
+   ],
+   "words_ar": [
+    "تقنية المعلومات",
+    "اتصال",
+    "إلكترون",
+    "شاشات",
+    "السمعية والبصرية",
+    "مراكز البيانات",
+    "حاسوب",
+    "شبكات والاتصالات",
+    "معدات الشبكات",
+    "تحول الرقمي",
+    "ذكاء الاصطناعي",
+    "التقنية$"
+   ],
+   "words_en": [
+    "information technology",
+    "it$",
+    "ict$",
+    "telecom",
+    "electronic",
+    "screen",
+    "display",
+    "audio",
+    "visual",
+    "data center",
+    "data centre",
+    "computer",
+    "network",
+    "software"
+   ]
+  },
+  {
+   "key": "hvac",
+   "ar": "التكييف والتبريد والتهوية",
+   "en": "HVAC and refrigeration",
+   "hs": [
+    "84"
+   ],
+   "words_ar": [
+    "تكييف",
+    "تبريد",
+    "تهوية",
+    "معالجة الهواء",
+    "تدفئة"
+   ],
+   "words_en": [
+    "hvac",
+    "air condition",
+    "cooling",
+    "refrigerat",
+    "ventilat",
+    "heating",
+    "chiller"
+   ]
+  },
+  {
+   "key": "vehicles_transport",
+   "ar": "المركبات ومعدات النقل",
+   "en": "Vehicles and transport equipment",
+   "hs": [
+    "86",
+    "87",
+    "88",
+    "89"
+   ],
+   "words_ar": [
+    "مركبات",
+    "سيارات",
+    "شاحنات",
+    "حافلات",
+    "إطارات",
+    "سكك الحديدية",
+    "ترام",
+    "وسائل النقل",
+    "معدات النقل",
+    "أنظمة النقل الذكي",
+    "منشآت النقل",
+    "دراجات",
+    "صهاريج",
+    "بناء السفن",
+    "يخوت",
+    "قوارب",
+    "معدات المطارات",
+    "شواحن المركبات",
+    "النقل$"
+   ],
+   "words_en": [
+    "vehicle",
+    "car$",
+    "cars$",
+    "truck",
+    "bus$",
+    "buses",
+    "rail$",
+    "railway",
+    "tram",
+    "transport",
+    "bicycle",
+    "tanker",
+    "ship",
+    "yacht",
+    "boat",
+    "airport"
+   ]
+  },
+  {
+   "key": "oil_gas",
+   "ar": "النفط والغاز",
+   "en": "Oil and gas",
+   "hs": [
+    "27"
+   ],
+   "words_ar": [
+    "نفط",
+    "الغاز",
+    "وقود",
+    "تكرير",
+    "آبار",
+    "الحفر",
+    "بتروكيماويات"
+   ],
+   "words_en": [
+    "oil$",
+    "gas$",
+    "fuel",
+    "refin",
+    "well$",
+    "wells$",
+    "drilling",
+    "petroleum"
+   ]
+  },
+  {
+   "key": "energy",
+   "ar": "الطاقة والطاقة المتجددة",
+   "en": "Energy and renewables",
+   "hs": [
+    "84",
+    "85"
+   ],
+   "words_ar": [
+    "طاقة",
+    "شمسي",
+    "متجددة",
+    "نووية",
+    "كربون"
+   ],
+   "words_en": [
+    "energy",
+    "power",
+    "solar",
+    "renewable",
+    "nuclear",
+    "carbon",
+    "wind"
+   ]
+  },
+  {
+   "key": "water",
+   "ar": "المياه والتحلية والصرف الصحي",
+   "en": "Water, desalination and wastewater",
+   "hs": [
+    "84",
+    "39",
+    "73"
+   ],
+   "words_ar": [
+    "مياه",
+    "تحلية",
+    "صرف",
+    "سدود",
+    "سباكة",
+    "مواسير",
+    "ترشيح"
+   ],
+   "words_en": [
+    "water",
+    "desalinat",
+    "wastewater",
+    "sewage",
+    "drainage",
+    "dam$",
+    "dams$",
+    "plumbing"
+   ]
+  },
+  {
+   "key": "safety_security",
+   "ar": "الأمن والسلامة ومكافحة الحريق",
+   "en": "Safety, security and fire protection",
+   "hs": [
+    "84",
+    "85",
+    "62",
+    "65",
+    "73"
+   ],
+   "words_ar": [
+    "أمن",
+    "أمني",
+    "سلامة",
+    "حريق",
+    "إطفاء",
+    "وقاية",
+    "إنذار",
+    "مراقبة",
+    "التحكم بالدخول",
+    "فحص الأمني",
+    "حماية",
+    "طوارئ"
+   ],
+   "words_en": [
+    "security",
+    "safety",
+    "fire",
+    "alarm",
+    "surveillance",
+    "cctv",
+    "access control",
+    "protection",
+    "ppe",
+    "emergency",
+    "barrier",
+    "bollard",
+    "turnstile",
+    "gate"
+   ]
+  },
+  {
+   "key": "lab_instruments",
+   "ar": "المختبرات وأجهزة القياس",
+   "en": "Laboratories and measuring instruments",
+   "hs": [
+    "90"
+   ],
+   "words_ar": [
+    "مختبر",
+    "مخبري",
+    "قياس",
+    "معايرة",
+    "علمية",
+    "أرصاد",
+    "فحص",
+    "تصوير الطبي"
+   ],
+   "words_en": [
+    "laborator",
+    "lab$",
+    "labs$",
+    "measur",
+    "calibrat",
+    "scientific",
+    "meteorolog",
+    "inspection",
+    "testing",
+    "imaging"
+   ]
+  },
+  {
+   "key": "construction",
+   "ar": "المقاولات والإنشاءات والبنية التحتية",
+   "en": "Contracting, construction and infrastructure",
+   "hs": [],
+   "words_ar": [
+    "مقاولات",
+    "إنشاء",
+    "البناء والتشييد",
+    "البناء والمقاولات",
+    "بنية تحتية",
+    "البنية التحتية",
+    "طرق",
+    "جسور",
+    "أشغال",
+    "ترميم",
+    "موانئ",
+    "المباني",
+    "تنسيق المواقع",
+    "إعادة التأهيل",
+    "مظلات"
+   ],
+   "words_en": [
+    "contract",
+    "construct",
+    "infrastructure",
+    "road",
+    "bridge",
+    "civil",
+    "renovat",
+    "port$",
+    "ports$",
+    "building",
+    "landscap",
+    "shade"
+   ]
+  },
+  {
+   "key": "logistics_marine",
+   "ar": "الخدمات اللوجستية والبحرية",
+   "en": "Logistics and marine services",
+   "hs": [
+    "89"
+   ],
+   "words_ar": [
+    "لوجست",
+    "بحري",
+    "بحرية",
+    "غوص"
+   ],
+   "words_en": [
+    "logistic",
+    "marine",
+    "maritime",
+    "diving",
+    "shipping"
+   ]
+  },
+  {
+   "key": "defence_aero",
+   "ar": "الصناعات الدفاعية والطيران",
+   "en": "Defence and aerospace",
+   "hs": [
+    "88",
+    "93"
+   ],
+   "words_ar": [
+    "دفاع",
+    "طيران"
+   ],
+   "words_en": [
+    "defen",
+    "aerospace",
+    "aviation",
+    "military"
+   ]
+  },
+  {
+   "key": "consumer",
+   "ar": "مستحضرات التجميل والمجوهرات والسلع الاستهلاكية",
+   "en": "Cosmetics, jewellery and consumer goods",
+   "hs": [
+    "33",
+    "71",
+    "95",
+    "96"
+   ],
+   "words_ar": [
+    "تجميل",
+    "مجوهرات",
+    "إكسسوارات",
+    "ألعاب",
+    "رياضية",
+    "هدايا",
+    "ترويجية",
+    "منزلية",
+    "بورسلين",
+    "نظافة",
+    "استهلاكية",
+    "ضيافة",
+    "فنادق"
+   ],
+   "words_en": [
+    "cosmetic",
+    "jewel",
+    "accessor",
+    "toy$",
+    "toys$",
+    "sport",
+    "gift",
+    "promotional",
+    "household",
+    "porcelain",
+    "cleaning",
+    "consumable"
+   ]
+  },
+  {
+   "key": "environment_waste",
+   "ar": "البيئة وإدارة النفايات وإعادة التدوير",
+   "en": "Environment, waste and recycling",
+   "hs": [
+    "84"
+   ],
+   "words_ar": [
+    "نفايات",
+    "تدوير",
+    "بيئة",
+    "إتلاف",
+    "الكبس"
+   ],
+   "words_en": [
+    "waste",
+    "recycl",
+    "environment",
+    "shredd",
+    "compact"
+   ]
+  },
+  {
+   "key": "mining",
+   "ar": "التعدين",
+   "en": "Mining",
+   "hs": [
+    "25",
+    "26"
+   ],
+   "words_ar": [
+    "تعدين",
+    "محاجر"
+   ],
+   "words_en": [
+    "mining",
+    "quarry",
+    "mineral"
+   ]
+  },
+  {
+   "key": "services_maintenance",
+   "ar": "الصيانة وإدارة المرافق والخدمات الهندسية",
+   "en": "Maintenance, facilities and engineering services",
+   "hs": [],
+   "words_ar": [
+    "صيانة",
+    "مرافق",
+    "استشارات",
+    "المطابقة",
+    "جودة"
+   ],
+   "words_en": [
+    "maintenance",
+    "facilit",
+    "consult",
+    "quality",
+    "conformity",
+    "engineering service"
+   ]
+  },
+  {
+   "key": "education_office",
+   "ar": "التجهيزات التعليمية والمكتبية",
+   "en": "Education and office supplies",
+   "hs": [
+    "48",
+    "94",
+    "96"
+   ],
+   "words_ar": [
+    "تعليمي",
+    "مكتبي",
+    "مكتبية",
+    "قرطاسية",
+    "المواد التعليمية"
+   ],
+   "words_en": [
+    "educat",
+    "office",
+    "stationer",
+    "school"
+   ]
+  },
+  {
+   "key": "media_signage",
+   "ar": "اللوحات الإرشادية والإعلام",
+   "en": "Signage and media",
+   "hs": [
+    "49",
+    "83",
+    "94"
+   ],
+   "words_ar": [
+    "لوحات",
+    "إعلام",
+    "إعلانية"
+   ],
+   "words_en": [
+    "sign$",
+    "signs$",
+    "signage",
+    "media",
+    "advertis"
+   ]
+  }
+ ]
+}
