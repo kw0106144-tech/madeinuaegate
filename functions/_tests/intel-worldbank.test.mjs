@@ -121,3 +121,21 @@ test("the job reads the dataset from its newest end", async () => {
   assert.equal(allOlder([{ publication_date: "16-Sep-2005" }, { publication_date: "01-Dec-2026" }], today, 730), false);
   assert.equal(allOlder([{}], today, 730), false);
 });
+
+test("the owner's bulk publish of pending World Bank records", async () => {
+  const { publishSql } = await import("../../tools/intel_publish_pending.mjs");
+  const { toRecord, toSql } = await import("../_lib/intel-worldbank.js");
+  assert.throws(() => publishSql("2026-12-12'; DROP TABLE x;--", "2026-12-12T12:00:00Z", "owner"));
+  const env = await envOf();
+  const rec = toRecord({ id: 9001, bid_description: "Supply of pumps", country_code: "JO", country_name: "Jordan", notice_type: "Invitation for Bids",
+    publication_date: "01-Dec-2026", deadline_date: "30-Dec-2026", url: "https://projects.worldbank.org/x" }, "2026-12-12");
+  for (const s of toSql([rec], "2026-12-12T12:00:00Z", 1).split(/;\n/).filter((x) => x.trim())) await env.DB.prepare(s).run();
+  const later = toRecord({ id: 9002, bid_description: "Supply of valves", country_code: "JO", notice_type: "Invitation for Bids",
+    publication_date: "01-Dec-2026", deadline_date: "30-Dec-2026" }, "2026-12-12");
+  for (const s of toSql([later], "2026-12-13T03:30:00Z", 1).split(/;\n/).filter((x) => x.trim())) await env.DB.prepare(s).run();
+  for (const s of publishSql("2026-12-12T12:30:00Z", "2026-12-12T12:31:00Z", "owner instruction (bulk)").split(/;\n/).filter((x) => x.trim())) await env.DB.prepare(s).run();
+  const rows = (await env.DB.prepare("SELECT o.id, o.review, d.verify_state FROM intel_opps o LEFT JOIN intel_opp_detail d ON d.opp_id = o.id WHERE o.id LIKE 'wb-900%' ORDER BY o.id").all()).results;
+  assert.deepEqual(rows.map((r) => [r.id, r.review, r.verify_state]), [["wb-9001", "published", "new"], ["wb-9002", "pending", "new"]]);
+  const audit = await env.DB.prepare("SELECT action, before_json FROM admin_audit WHERE action = 'intel_publish_bulk'").first();
+  assert.equal(JSON.parse(audit.before_json).pending, 1);
+});
