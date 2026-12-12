@@ -90,6 +90,33 @@ export function rowsOf(j) {
   return [];
 }
 
+/* the dataset's total row count, from a page's top-level "count" (0 when it has none) */
+export function countOf(j) {
+  const n = j && typeof j === "object" && !Array.isArray(j) ? Number(j.count) : NaN;
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/* The dataset lists the oldest notices first (2005 on page one), so the job reads from the newest end: the skip of each page,
+   newest page first, at most max pages; [] when the count is unknown. */
+export function skipsFromEnd(count, max) {
+  const out = [];
+  for (let p = 1; p <= max; p++) {
+    const skip = count - p * PAGE;
+    if (skip <= -PAGE) break;
+    out.push(Math.max(0, skip));
+    if (skip <= 0) break;
+  }
+  return out;
+}
+
+/* true when no row of a page was published within the last `days` days of today: the pages before it are older still */
+export function allOlder(rows, today, days) {
+  const cut = new Date(Date.parse(today + "T00:00:00Z") - days * 86400000).toISOString().slice(0, 10);
+  let any = false;
+  for (const r of rows) { const d = day(r && r.publication_date); if (d) { any = true; if (d >= cut) return false; } }
+  return any;
+}
+
 const q = (v) => (v == null ? "NULL" : typeof v === "number" ? String(v) : "'" + String(v).replace(/'/g, "''") + "'");
 /* the SQL for D1: new notices only (INSERT OR IGNORE on the id and the dedup key), never an update of a reviewed record */
 export function toSql(records, stamp, found) {
