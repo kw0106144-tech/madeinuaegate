@@ -1,0 +1,1955 @@
+{
+ "_note": "The five regional networks of Made in (owner's master prompt, 2026-12-12) and the countries of each, from the owner's five regional source sheets (Asia, Africa, Americas, Europe, Middle_East .xlsx). A country can sit in two regions (Egypt: Middle East and Africa; Türkiye: Middle East and Europe), as the sheets list them. priority: first | expansion, as the sheet ranks it. pilot: the region the owner chose to build first (2026-12-12: middle_east). Seeded into D1 by schema/seed-intel-regions.sql (tools/intel_sources.py). region_sources: each row of a regional sheet tied to its source in config/intel-sources.json, with the sheet's own verification status copied as it is (a source is never active because a sheet lists it). Middle East only for now (the pilot).",
+ "regions": [
+  {
+   "key": "middle_east",
+   "name_ar": "الشرق الأوسط",
+   "name_en": "Middle East",
+   "pilot": 1,
+   "sort": 1
+  },
+  {
+   "key": "africa",
+   "name_ar": "أفريقيا",
+   "name_en": "Africa",
+   "pilot": 0,
+   "sort": 2
+  },
+  {
+   "key": "asia",
+   "name_ar": "آسيا",
+   "name_en": "Asia",
+   "pilot": 0,
+   "sort": 3
+  },
+  {
+   "key": "europe",
+   "name_ar": "أوروبا",
+   "name_en": "Europe",
+   "pilot": 0,
+   "sort": 4
+  },
+  {
+   "key": "americas",
+   "name_ar": "الأمريكتان",
+   "name_en": "Americas",
+   "pilot": 0,
+   "sort": 5
+  }
+ ],
+ "countries": [
+  {
+   "code": "AE",
+   "name_en": "United Arab Emirates",
+   "name_ar": "الإمارات",
+   "gcc": 1,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "BH",
+   "name_en": "Bahrain",
+   "name_ar": "البحرين",
+   "gcc": 1,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "IL",
+   "name_en": "Israel",
+   "name_ar": "إسرائيل",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "IQ",
+   "name_en": "Iraq",
+   "name_ar": "العراق",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "IR",
+   "name_en": "Iran",
+   "name_ar": "إيران",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "JO",
+   "name_en": "Jordan",
+   "name_ar": "الأردن",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "KW",
+   "name_en": "Kuwait",
+   "name_ar": "الكويت",
+   "gcc": 1,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "LB",
+   "name_en": "Lebanon",
+   "name_ar": "لبنان",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "OM",
+   "name_en": "Oman",
+   "name_ar": "عُمان",
+   "gcc": 1,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "PS",
+   "name_en": "Palestine",
+   "name_ar": "فلسطين",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "QA",
+   "name_en": "Qatar",
+   "name_ar": "قطر",
+   "gcc": 1,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "SA",
+   "name_en": "Saudi Arabia",
+   "name_ar": "السعودية",
+   "gcc": 1,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "SY",
+   "name_en": "Syria",
+   "name_ar": "سوريا",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "YE",
+   "name_en": "Yemen",
+   "name_ar": "اليمن",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "AO",
+   "name_en": "Angola",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BF",
+   "name_en": "Burkina Faso",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BJ",
+   "name_en": "Benin",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BW",
+   "name_en": "Botswana",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CD",
+   "name_en": "DR Congo",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CF",
+   "name_en": "Central African Republic",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CG",
+   "name_en": "Republic of Congo",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CI",
+   "name_en": "Côte d’Ivoire",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CM",
+   "name_en": "Cameroon",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CV",
+   "name_en": "Cabo Verde",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "DJ",
+   "name_en": "Djibouti",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "DZ",
+   "name_en": "Algeria",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "EG",
+   "name_en": "Egypt",
+   "name_ar": "مصر",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "first"
+    },
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "ER",
+   "name_en": "Eritrea",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "ET",
+   "name_en": "Ethiopia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "GA",
+   "name_en": "Gabon",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "GH",
+   "name_en": "Ghana",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "GM",
+   "name_en": "The Gambia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "GN",
+   "name_en": "Guinea",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "GQ",
+   "name_en": "Equatorial Guinea",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "GW",
+   "name_en": "Guinea-Bissau",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "KE",
+   "name_en": "Kenya",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "KM",
+   "name_en": "Comoros",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "LR",
+   "name_en": "Liberia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "LS",
+   "name_en": "Lesotho",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "LY",
+   "name_en": "Libya",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "MA",
+   "name_en": "Morocco",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "MG",
+   "name_en": "Madagascar",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "ML",
+   "name_en": "Mali",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "MU",
+   "name_en": "Mauritius",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "MW",
+   "name_en": "Malawi",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "MZ",
+   "name_en": "Mozambique",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "NA",
+   "name_en": "Namibia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "NE",
+   "name_en": "Niger",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "NG",
+   "name_en": "Nigeria",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "RW",
+   "name_en": "Rwanda",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SC",
+   "name_en": "Seychelles",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SD",
+   "name_en": "Sudan",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SL",
+   "name_en": "Sierra Leone",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SN",
+   "name_en": "Senegal",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SO",
+   "name_en": "Somalia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SS",
+   "name_en": "South Sudan",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "ST",
+   "name_en": "São Tomé and Príncipe",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SZ",
+   "name_en": "Eswatini",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "TD",
+   "name_en": "Chad",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "TG",
+   "name_en": "Togo",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "TN",
+   "name_en": "Tunisia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "TZ",
+   "name_en": "Tanzania",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "UG",
+   "name_en": "Uganda",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "ZA",
+   "name_en": "South Africa",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "ZM",
+   "name_en": "Zambia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "ZW",
+   "name_en": "Zimbabwe",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "africa",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "AZ",
+   "name_en": "Azerbaijan",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BD",
+   "name_en": "Bangladesh",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BN",
+   "name_en": "Brunei",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CN",
+   "name_en": "China",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "GE",
+   "name_en": "Georgia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "HK",
+   "name_en": "Hong Kong",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "ID",
+   "name_en": "Indonesia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "IN",
+   "name_en": "India",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "JP",
+   "name_en": "Japan",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "KH",
+   "name_en": "Cambodia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "KR",
+   "name_en": "South Korea",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "KZ",
+   "name_en": "Kazakhstan",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "LA",
+   "name_en": "Laos",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "LK",
+   "name_en": "Sri Lanka",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "MM",
+   "name_en": "Myanmar",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "MN",
+   "name_en": "Mongolia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "MY",
+   "name_en": "Malaysia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "NP",
+   "name_en": "Nepal",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "PH",
+   "name_en": "Philippines",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "PK",
+   "name_en": "Pakistan",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SG",
+   "name_en": "Singapore",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "TH",
+   "name_en": "Thailand",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "TW",
+   "name_en": "Taiwan",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "UZ",
+   "name_en": "Uzbekistan",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "VN",
+   "name_en": "Vietnam",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "asia",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "AT",
+   "name_en": "Austria",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BE",
+   "name_en": "Belgium",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "BG",
+   "name_en": "Bulgaria",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CH",
+   "name_en": "Switzerland",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CZ",
+   "name_en": "Czechia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "DE",
+   "name_en": "Germany",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "DK",
+   "name_en": "Denmark",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "EE",
+   "name_en": "Estonia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "ES",
+   "name_en": "Spain",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "FI",
+   "name_en": "Finland",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "FR",
+   "name_en": "France",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "GB",
+   "name_en": "United Kingdom",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "GR",
+   "name_en": "Greece",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "HR",
+   "name_en": "Croatia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "HU",
+   "name_en": "Hungary",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "IE",
+   "name_en": "Ireland",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "IS",
+   "name_en": "Iceland",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "IT",
+   "name_en": "Italy",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "LT",
+   "name_en": "Lithuania",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "LU",
+   "name_en": "Luxembourg",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "LV",
+   "name_en": "Latvia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "NL",
+   "name_en": "Netherlands",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "NO",
+   "name_en": "Norway",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "PL",
+   "name_en": "Poland",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "PT",
+   "name_en": "Portugal",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "RO",
+   "name_en": "Romania",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "RS",
+   "name_en": "Serbia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SE",
+   "name_en": "Sweden",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "SK",
+   "name_en": "Slovakia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "TR",
+   "name_en": "Türkiye",
+   "name_ar": "تركيا",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "middle_east",
+     "priority": "expansion"
+    },
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "UA",
+   "name_en": "Ukraine",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "europe",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "AR",
+   "name_en": "Argentina",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BB",
+   "name_en": "Barbados",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BO",
+   "name_en": "Bolivia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BR",
+   "name_en": "Brazil",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BS",
+   "name_en": "Bahamas",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "BZ",
+   "name_en": "Belize",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "CA",
+   "name_en": "Canada",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "CL",
+   "name_en": "Chile",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CO",
+   "name_en": "Colombia",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "CR",
+   "name_en": "Costa Rica",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "CU",
+   "name_en": "Cuba",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "DO",
+   "name_en": "Dominican Republic",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "EC",
+   "name_en": "Ecuador",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "GT",
+   "name_en": "Guatemala",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "GY",
+   "name_en": "Guyana",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "HN",
+   "name_en": "Honduras",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "HT",
+   "name_en": "Haiti",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "JM",
+   "name_en": "Jamaica",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "MX",
+   "name_en": "Mexico",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "NI",
+   "name_en": "Nicaragua",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "PA",
+   "name_en": "Panama",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "PE",
+   "name_en": "Peru",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "PY",
+   "name_en": "Paraguay",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SR",
+   "name_en": "Suriname",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "SV",
+   "name_en": "El Salvador",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "TT",
+   "name_en": "Trinidad and Tobago",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "US",
+   "name_en": "United States",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "first"
+    }
+   ]
+  },
+  {
+   "code": "UY",
+   "name_en": "Uruguay",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  },
+  {
+   "code": "VE",
+   "name_en": "Venezuela",
+   "name_ar": "",
+   "gcc": 0,
+   "regions": [
+    {
+     "region": "americas",
+     "priority": "expansion"
+    }
+   ]
+  }
+ ],
+ "region_sources": [
+  {
+   "source_id": "sa-etimad",
+   "region": "middle_east",
+   "sheet_name": "Etimad",
+   "sheet_url": "https://etimad.sa/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "uae-ministry-of-finance-digital-procurement-plat",
+   "region": "middle_east",
+   "sheet_name": "Federal Digital Procurement Platform",
+   "sheet_url": "https://mof.gov.ae/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "dubai-esupply",
+   "region": "middle_east",
+   "sheet_name": "Dubai eSupply",
+   "sheet_url": "https://www.esupply.dubai.gov.ae/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "eg-etenders",
+   "region": "middle_east",
+   "sheet_name": "Egyptian Government Procurement Portal",
+   "sheet_url": "https://etenders.gov.eg/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "qa-monaqasat",
+   "region": "middle_east",
+   "sheet_name": "Monaqasat",
+   "sheet_url": "https://monaqasat.mof.gov.qa/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "kw-capt",
+   "region": "middle_east",
+   "sheet_name": "CAPT",
+   "sheet_url": "https://capt.gov.kw/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "om-esnad",
+   "region": "middle_east",
+   "sheet_name": "Esnad",
+   "sheet_url": "https://etendering.tenderboard.gov.om/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "bh-tender-board",
+   "region": "middle_east",
+   "sheet_name": "Tender Board",
+   "sheet_url": "https://www.tenderboard.gov.bh/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "jo-joneps",
+   "region": "middle_east",
+   "sheet_name": "JONEPS",
+   "sheet_url": "https://joneps.gov.jo/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "iq-mop-notices",
+   "region": "middle_east",
+   "sheet_name": "Ministry/agency procurement notices",
+   "sheet_url": "https://mop.gov.iq/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "tr-ekap",
+   "region": "middle_east",
+   "sheet_name": "EKAP",
+   "sheet_url": "https://ekap.kik.gov.tr/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "ungm",
+   "region": "middle_east",
+   "sheet_name": "UN Global Marketplace",
+   "sheet_url": "https://www.ungm.org/",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  },
+  {
+   "source_id": "world-bank-procurement-notices",
+   "region": "middle_east",
+   "sheet_name": "World Bank Procurement",
+   "sheet_url": "https://www.worldbank.org/en/projects-operations/products-and-services/brief/procurement-new-framework",
+   "sheet_status": "مصدر معروف؛ يلزم اختبار الرابط والوظائف قبل الربط"
+  }
+ ]
+}

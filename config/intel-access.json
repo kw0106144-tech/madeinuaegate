@@ -1,0 +1,11 @@
+{
+ "_note": "Who sees the Industrial Intelligence Center (owner 2026-12-12, his own words: «this is closed just for members who have username and password and based on their package: premium all GCC, basic partner GCC and Africa, strategic partner all the world»). Visitors see nothing. A plan sees a record when its country is in one of the plan's scopes: gcc = the six GCC countries (config/regions.json gcc=1), a region key = every country of that region, world = every country. Checked on the server before any record, search result, alert or report reaches a member (functions/_lib/intel-access.js). This is separate from config/plans.json markets, which still drive the existing pages unchanged. Open owner decisions (report section 11), so no access until he decides: profile and basic; the Middle East outside the GCC, Asia, Europe and the Americas for premium and partner; Egypt follows the rule as the sheets place it (Africa), so partner sees it and premium does not.",
+ "plans": {
+  "visitor":   { "scopes": [], "open": false },
+  "profile":   { "scopes": [], "open": true },
+  "basic":     { "scopes": [], "open": true },
+  "premium":   { "scopes": ["gcc"], "open": false },
+  "partner":   { "scopes": ["gcc", "africa"], "open": false },
+  "strategic": { "scopes": ["world"], "open": false }
+ }
+}
