@@ -27,11 +27,16 @@ import { PLAN_LV, PLAN_MARKETS, oppsData, NEED } from "./opps.js";
 import { registeredMembers, closingDate } from "./rfq-route.js";
 import { SITE, uaeDay, uaeHour, isStopped, stopParts } from "./mail-center.js";
 import { firstName, SULTAN_PLANS } from "./sultan.js";
+import { canSee } from "./intel-access.js";
+import { sectorsOf } from "./taxonomy.js";
+import { CREDIT } from "./intel-opps.js";
+import REGIONS from "./regions-data.js";
 
 export const MDAILY = Object.freeze({ hourUae: 10, batch: 25, maxBatch: 60, tickSec: 300, tickMembers: 3, videoDays: 14,
-  perSection: { tenders: 5, semigov: 3, rfqs: 3, projects: 3, procurement: 3, awards: 3, news: 3, media: 3, offers: 3 }, maxKeywords: 8 });
+  intelScan: 400, perSection: { intel: 5, tenders: 5, semigov: 3, rfqs: 3, projects: 3, procurement: 3, awards: 3, news: 3, media: 3, offers: 3 }, maxKeywords: 8 });
 export const SECTIONS = { tenders: ["مناقصات جديدة تطابق نشاطك", "New tenders that match your activity"],
-  semigov: ["مناقصات شبه حكومية (الشركات الحكومية والمرافق)", "Semi-government tenders (state-owned companies and utilities)"], rfqs: ["طلبات عروض أسعار", "Requests for quotation"],
+  semigov: ["مناقصات شبه حكومية (الشركات الحكومية والمرافق)", "Semi-government tenders (state-owned companies and utilities)"],
+  intel: ["فرص دولية من مركز المعلومات الصناعية", "International opportunities from the Industrial Intelligence Center"], rfqs: ["طلبات عروض أسعار", "Requests for quotation"],
   projects: ["مشاريع تحتاج منتجاتك", "Projects that need your products"], procurement: ["أخبار المشتريات", "Procurement news"], awards: ["ترسيات العقود", "Contract awards"],
   news: ["أخبار القطاع والمشتريات", "Industry and procurement news"], media: ["معارض وفعاليات وفيديوهات", "Exhibitions, events and videos"],
   offers: ["عروض التجزئة السارية اليوم", "Retail offers in force today"] };
@@ -97,12 +102,49 @@ export function offerRows(pub, day) {
   }).filter(x => x.title);
 }
 
+/* the Industrial Intelligence Center's opportunities (owner 2026-12-12: «الفرص في الإيميل اليومي»): only what the team published and did
+   not hide, still open (no closing date, or closing today or later; never awarded or cancelled), awards excluded (their own section).
+   A record from a country his plan includes (config/intel-access.json) comes with its issuer, summary and value; any other is the
+   public teaser only (title, country, closing date), locked, with the upgrade link. The link is the platform's own page, never the
+   source. Each says whether it is verified yet and whether it is an estimate, and carries the source's credit. A record matches his
+   products by its words (any language) or, failing that, by sector (config/taxonomy.json, Arabic and English words), since the
+   international notices are in English. */
+const CNAME = new Map(REGIONS.countries.map(c => [c.code, c]));
+const IDAY = /^\d{4}-\d\d-\d\d$/;
+export const SECTOR_MATCH = Object.freeze({ ar: "مطابقة لقطاع نشاطك", en: "Matches your sector", rank: 1 });
+export async function intelRows(env, nowMs) {
+  if (!env || !env.DB || typeof env.DB.prepare !== "function") return [];
+  const day = new Date(nowMs).toISOString().slice(0, 10);
+  try {
+    return (await env.DB.prepare("SELECT o.id, o.kind, o.basis, o.title_ar, o.title_en, o.entity_ar, o.entity_en, o.country, o.sectors, o.summary_ar, o.summary_en, o.closing, o.value, o.currency, o.source_id, d.verify_state"
+      + " FROM intel_opps o LEFT JOIN intel_opp_detail d ON d.opp_id = o.id WHERE o.review = 'published' AND o.hidden = 0 AND o.kind <> 'award'"
+      + " AND (o.closing = '' OR o.closing >= ?) AND COALESCE(d.outcome, '') NOT IN ('awarded', 'cancelled') ORDER BY o.created_at DESC LIMIT ?").bind(day, MDAILY.intelScan).all()).results || [];
+  } catch (e) { if (/no such table/i.test(String(e && e.message))) return []; throw e; }
+}
+/* one record as a report row for a member on this plan; the flags are not enumerable, so the matching reads only what the e-mail shows */
+export function intelItem(r, plan) {
+  const c = CNAME.get(r.country) || {}, open = canSee(plan, r.country), t = r.title_ar || r.title_en || "";
+  const it = { id: "io:" + r.id, title: t, place: c.name_ar || c.name_en || r.country, deadline: IDAY.test(String(r.closing || "")) ? r.closing : "", open_url: "/intel.html" };
+  if (open) {
+    Object.assign(it, { buyer: r.entity_ar || r.entity_en || "", summary: String(r.summary_ar || r.summary_en || "").slice(0, 300) });
+    if (r.value != null && Number(r.value) > 0) it.value = Number(r.value).toLocaleString("en-US") + (r.currency ? " " + r.currency : "");
+  } else it.members_only = true;
+  const hide = { intel: true, locked_plan: !open, unverified: r.verify_state !== "verified", estimated: r.basis !== "source", credit: CREDIT[r.source_id] || "",
+    sec: String(r.sectors || "") ? String(r.sectors).split(",").filter(Boolean) : sectorsOf([r.title_ar, r.title_en, r.summary_ar, r.summary_en].join(" ")) };
+  for (const [k, v] of Object.entries(hide)) Object.defineProperty(it, k, { value: v, enumerable: false });
+  return it;
+}
+
 /* the member's new matches, section by section ({section: [{s, it, g, k, d}]}) */
 export async function memberPicks(env, origin, m, nowMs, seen) {
   const lv = PLAN_LV[m.plan] || 0, full = lv >= PLAN_LV[NEED], words = m.words.slice(0, MDAILY.maxKeywords), q = words.join(" "), picked = {};
-  const take = (s, rows, n) => { picked[s] = rows.map(it => ({ s, it, g: grade(it, words), k: itemKey(s, it), k0: oldKey(s, it), d: daysLeft(it.deadline, nowMs) }))
+  const take = (s, rows, n, gr = it => grade(it, words)) => { picked[s] = rows.map(it => ({ s, it, g: gr(it), k: itemKey(s, it), k0: oldKey(s, it), d: daysLeft(it.deadline, nowMs) }))
     .filter(x => x.g && !seen.has(x.k) && !seen.has(x.k0) && openOrUndated(x.it.deadline, nowMs)).sort((a, b) => b.g.rank - a.g.rank).slice(0, n); };
   const place = EM[m.emirate] || "";
+  /* the intelligence center's opportunities: by his plan's countries, matched by his words or his sector */
+  const mine = new Set(sectorsOf(words.join(" ")));
+  take("intel", (await intelRows(env, nowMs)).map(r => intelItem(r, m.plan)), MDAILY.perSection.intel,
+    it => grade(it, words) || (it.sec.some(k => mine.has(k)) ? SECTOR_MATCH : null));
   /* tenders: only the markets of his plan; a «company data only» member: the UAE teaser */
   const mks = full ? (PLAN_MARKETS[m.plan] || []).map(x => MK[x]).filter(Boolean) : ["ae"];
   let tenders = [];
@@ -156,9 +198,13 @@ export function memberDailyLines(m, picked, act, hide) {
       const t = it.title || it.name, url = abs(it.open_url), lock = it.members_only;
       const who = it.buyer || it.owner || it.store || (it.winner ? "الفائز: " + it.winner + (it.entity ? "، الجهة: " + it.entity : "") : ""), whoEn = it.buyer || it.owner || it.store || (it.winner ? "winner: " + it.winner + (it.entity ? ", entity: " + it.entity : "") : "");
       const left = leftText(d, false), leftEn = leftText(d, true);
+      /* an intelligence center row: its value, whether it is verified or an estimate, its source's credit, and its own lock (a higher plan) */
+      const tag = it.intel ? `${it.value ? " · القيمة " + it.value : ""}${it.estimated ? " · تقديرية" : ""}${it.unverified ? " · لم يتم التحقق منها بعد" : ""}${it.credit ? " · المصدر: " + it.credit : ""}` : "";
+      const tagEn = it.intel ? `${it.value ? " · value " + it.value : ""}${it.estimated ? " · estimated" : ""}${it.unverified ? " · not verified yet" : ""}${it.credit ? " · source: " + it.credit : ""}` : "";
+      const lockAr = it.locked_plan ? " · 🔒 التفاصيل في باقة تشمل هذه الدولة" : " · 🔒 التفاصيل للأعضاء", lockEn = it.locked_plan ? " · 🔒 details in a plan that includes this country" : " · 🔒 details for members";
       const where = it.place ? " · " + it.place : "";
-      A.push(`• ${t}${who ? " — " + who : ""}${where}${it.deadline ? " · آخر موعد " + it.deadline : it.date ? " · " + it.date : ""}${left} · ${g.ar}${lock ? " · 🔒 التفاصيل للأعضاء" : ""}\n  ${url}`);
-      E.push(`• ${t}${whoEn ? " — " + whoEn : ""}${where}${it.deadline ? " · deadline " + it.deadline : it.date ? " · " + it.date : ""}${leftEn} · ${g.en}${lock ? " · 🔒 details for members" : ""}\n  ${url}`);
+      A.push(`• ${t}${who ? " — " + who : ""}${where}${it.deadline ? " · آخر موعد " + it.deadline : it.date ? " · " + it.date : ""}${left}${tag} · ${g.ar}${lock ? lockAr : ""}\n  ${url}`);
+      E.push(`• ${t}${whoEn ? " — " + whoEn : ""}${where}${it.deadline ? " · deadline " + it.deadline : it.date ? " · " + it.date : ""}${leftEn}${tagEn} · ${g.en}${lock ? lockEn : ""}\n  ${url}`);
     }
   }
   if (act.fresh || act.pending.length) {
@@ -169,6 +215,10 @@ export function memberDailyLines(m, picked, act, hide) {
       for (const p of act.pending) { A.push(`  - ${p.ref}: ${p.title}`); E.push(`  - ${p.ref}: ${p.title}`); }
       A.push(`  ردّوا من لوحة المصنع: ${SITE}/dashboard.html#myrfq`); E.push(`  Answer from your dashboard: ${SITE}/dashboard.html#myrfq`);
     }
+  }
+  if ((picked.intel || []).some(x => x.it.locked_plan && !(hide && hide.has(x.it.title)))) {
+    A.push("\nفرص مركز المعلومات الصناعية بتفاصيلها حسب دول باقتك: بريميوم دول الخليج، الشريك الأساسي الخليج وأفريقيا، الشريك الاستراتيجي كل العالم: " + SITE + "/register.html#plans");
+    E.push("\nThe Industrial Intelligence Center's opportunities in full, by your plan's countries: Premium the GCC, Partner the GCC and Africa, Strategic the whole world: " + SITE + "/register.html#plans");
   }
   if (!full && n) { A.push("\nتفاصيل الفرص (الجهة الطارحة والمستندات والقيمة) لمشتركي الباقة الأساسية فأعلى: " + SITE + "/register.html#basic"); E.push("\nThe details of the opportunities (issuing entity, documents, value) are for the Basic plan or above: " + SITE + "/register.html#basic"); }
   return { n, ar: A, en: E, groups };

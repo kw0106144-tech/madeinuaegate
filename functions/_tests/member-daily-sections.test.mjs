@@ -112,3 +112,36 @@ test("the page gate's daily tick: from 10:00 UAE, a few members a call, once per
     await Promise.all(waits);
   } finally { n.restore(); }
 });
+
+// The Industrial Intelligence Center's opportunities in the daily e-mail (owner 2026-12-12: «الفرص في الإيميل اليومي»): only published,
+// not hidden, still open records; matched by words or, for an English notice, by sector; the plan's countries in full, any other
+// country as a locked teaser with the upgrade link; never the source's link; each says it is not verified yet and credits its source.
+test("the daily e-mail carries the intelligence center's opportunities by the plan's countries", async () => {
+  const env = envOf({ RESEND_API_KEY: "re_test_dummy" }), n = net();
+  const opp = (id, country, title, closing, review = "published", hidden = 0) => env.DB.prepare("INSERT INTO intel_opps (id, kind, basis, source_id, title_ar, title_en, entity_ar, entity_en, country, closing, value, currency, source_url, review, hidden, dedup_key, created_at, updated_at) VALUES (?, 'intl', 'source', 'world-bank-procurement-notices', '', ?, '', ?, ?, ?, ?, 'USD', 'https://projects.worldbank.org/x', ?, ?, ?, '2026-12-04T00:00:00Z', '2026-12-04T00:00:00Z')")
+    .bind(id, title, "Ministry of " + id, country, closing, 250000, review, hidden, "k-" + id).run();
+  try {
+    await opp("SA1", "SA", "Supply of aluminium window profiles", "2099-12-31");
+    await opp("KE1", "KE", "Supply of aluminium profiles for school buildings", "");
+    await opp("LB1", "LB", "Supply of medical gloves", "2099-12-31");
+    await opp("OLD", "SA", "Supply of aluminium doors", "2020-01-01");
+    await opp("PEND", "SA", "Supply of aluminium sheets", "2099-12-31", "pending");
+    await opp("HID", "SA", "Supply of aluminium bars", "2099-12-31", "published", 1);
+    await member(env, "premium@alu-intel.ae", "premium", "ألمنيوم");
+    await member(env, "basic@alu-intel2.ae", "basic", "ألمنيوم");
+    const r = await memberDailyRun(env, ORIGIN, D10);
+    assert.equal(r.body.sent, 2);
+    const pr = n.to("premium@alu-intel.ae").pop().text, b = n.to("basic@alu-intel2.ae").pop().text;
+    assert.match(pr, /فرص دولية من مركز المعلومات الصناعية:/);
+    assert.match(pr, /• Supply of aluminium window profiles — Ministry of SA1 · السعودية · آخر موعد 2099-12-31/, "his plan's country (the GCC) in full");
+    assert.match(pr, /القيمة 250,000 USD · لم يتم التحقق منها بعد · المصدر: The World Bank: Procurement Notice · مطابقة لقطاع نشاطك/);
+    assert.match(pr, /Supply of aluminium profiles for school buildings · Kenya · لم يتم التحقق منها بعد · المصدر: The World Bank: Procurement Notice · مطابقة لقطاع نشاطك · 🔒 التفاصيل في باقة تشمل هذه الدولة/, "a country outside his plan: the teaser, locked");
+    assert.doesNotMatch(pr, /Ministry of KE1/);
+    assert.match(pr, /register\.html#plans/); assert.match(pr, /intel\.html/);
+    assert.doesNotMatch(pr + b, /medical gloves|aluminium doors|aluminium sheets|aluminium bars|projects\.worldbank\.org/, "only matching, open, published, shown records; never the source link");
+    assert.match(b, /Supply of aluminium window profiles · السعودية/); assert.doesNotMatch(b, /Ministry of SA1|250,000/, "the basic plan has no country of the center: teasers only");
+    assert.match(b, /International opportunities from the Industrial Intelligence Center:/);
+    const next = await memberDailyRun(env, ORIGIN, D10 + 864e5);
+    assert.equal(next.body.sent, 0, "never twice");
+  } finally { n.restore(); }
+});
