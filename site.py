@@ -31,6 +31,8 @@ exec(open(B + 'media2.part.py', encoding='utf-8').read())
 exec(open(B + 'owner-admin.part.py', encoding='utf-8').read())
 exec(open(B + 'intel.part.py', encoding='utf-8').read())  # intel.html: the Industrial Intelligence Center's members-only opportunities (functions/api/intel)
 exec(open(B + 'intel-center.part.py', encoding='utf-8').read())  # intel-center.html: the Business & Procurement Intelligence Center (functions/_lib/intel-center.js)
+exec(open(B + 'master-taxonomy.part.py', encoding='utf-8').read())  # master-taxonomy.html: the master taxonomy v0.3, staging and live (khaled 2026-12-12 23:39) (functions/_lib/master-taxonomy.js)
+exec(open(B + 'e2e.part.py', encoding='utf-8').read())  # e2e.html: the end-to-end staging test report, staging only (functions/_lib/e2e.js)
 # exec(open(B + 'admin.part.py', encoding='utf-8').read())
 exec(open(B + 'legal.part.py', encoding='utf-8').read())
 exec(open(B + 'oldlists.part.py', encoding='utf-8').read())
@@ -148,7 +150,7 @@ main#top { scroll-margin-top: 400px; }
 NAV = [
  ('home', 'الرئيسية', 'home.html', [('الصفحة الرئيسية', 'home.html'), ('من نحن', 'about.html'), ('شيخة: مساعدة المنصة', 'sheikha.html'), ('سلطان: مستشار الشركاء', 'sultan.html'), ('الرؤية والرسالة', 'about.html#vision'), ('الباقات والتسجيل', 'register.html#plans'), ('المنصات الدولية', 'intl.html'), ('البورصة الصناعية', 'bourse.html'), ('المركز القانوني', 'legal.html'), ('المراجع الرسمية ومواقع تهمك', 'useful-links.html')]),
  ('market', 'المنتجات', 'market.html', []),
- ('rfq', 'طلبات الأسعار', 'dashboard.html#rfq', [('سوق طلبات الأسعار (RFQs)', 'rfqs.html'), ('المناقصات الحكومية', 'tenders.html'), ('الشركات الفائزة', 'winners.html'), ('الجهات الحكومية', 'agencies.html'), ('كل الفرص المفتوحة', 'opportunity.html'), ('دليل التمويل والشحن والتأمين', 'deal.html#finance'), ('تتبع حالة الطلب', 'track.html')]),
+ ('rfq', 'طلبات الأسعار', 'dashboard.html#rfq', [('سوق طلبات الأسعار (RFQs)', 'rfqs.html'), ('المناقصات الحكومية', 'tenders.html'), ('الشركات الفائزة', 'winners.html'), ('الجهات الحكومية', 'agencies.html'), ('كل الفرص المفتوحة', 'opportunity.html'), ('مركز الفرص والمشتريات', 'intel-center.html'), ('التصنيف الموحد للقطاعات', 'master-taxonomy.html'), ('دليل التمويل والشحن والتأمين', 'deal.html#finance'), ('تتبع حالة الطلب', 'track.html')]),
  ('projects', 'المشاريع', 'projects.html', [('مشاريع الإمارات', 'projects.html'), ('طلبات المواد من المقاولين', 'contractor-leads.html'), ('طلبات الاستشاريين', 'consultant-leads.html'), ('دليل المقاولين والموردين', 'contractors.html'), ('أخبار المشاريع', 'project-news.html')]),
  ('factories', 'المصانع', 'factories.html', [('دليل المصانع', 'factories.html'), ('فروع المصانع الخليجية', 'gcc-branches.html'), ('الموردون', 'suppliers.html')]),
  ('cities', 'الإمارات والمدن', 'region.html', [('🗺️ الإمارات السبع', 'region.html'), ('📍 خريطة الفرص في المدن', 'map.html')] + [(n, 'region.html#' + c) for c, n in [('AUH', 'أبوظبي'), ('DXB', 'دبي'), ('SHJ', 'الشارقة'), ('AJM', 'عجمان'), ('UAQ', 'أم القيوين'), ('RAK', 'رأس الخيمة'), ('FUJ', 'الفجيرة')]] + [('🏭 المناطق الصناعية والحرة', 'cities.html')]),

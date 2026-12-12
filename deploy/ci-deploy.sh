@@ -84,6 +84,27 @@ if printf '%s' "$DBID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
       echo "schema $f: FAILED"; tail -8 "$TMP/exec.log"; echo "- schema \`$f\`: **failed** (see the log; the APIs answer 503 db_off until it is applied)" >> "$SUM"
     fi
   done
+  # schema-taxonomy/*.sql (the master taxonomy v0.3 with the owner's decisions): staging and, since khaled's approval of 2026-12-12 23:39
+  # Cairo («كده نفذ وارفع كل حاجه علي المواقع حية»), live too. Applied after schema/ and after the backup above; additive only.
+  for f in schema-taxonomy/*.sql; do
+    [ -f "$f" ] || continue
+    if $WR d1 execute "$D1_NAME" --remote --yes --file "$f" > "$TMP/exec.log" 2>&1; then
+      echo "taxonomy schema $f: applied"; echo "- taxonomy schema \`$f\`: applied" >> "$SUM"
+    else
+      echo "taxonomy schema $f: FAILED"; tail -8 "$TMP/exec.log"; echo "- taxonomy schema \`$f\`: **failed**" >> "$SUM"
+    fi
+  done
+  # schema-staging/*.sql (the synthetic end-to-end test tables): applied on the staging copy only, never by the production workflow
+  if [ "${STAGING:-}" = "1" ] && printf '%s' "$D1_NAME" | grep -q -- '-staging$'; then
+    for f in schema-staging/*.sql; do
+      [ -f "$f" ] || continue
+      if $WR d1 execute "$D1_NAME" --remote --yes --file "$f" > "$TMP/exec.log" 2>&1; then
+        echo "staging schema $f: applied"; echo "- staging schema \`$f\`: applied" >> "$SUM"
+      else
+        echo "staging schema $f: FAILED"; tail -8 "$TMP/exec.log"; echo "- staging schema \`$f\`: **failed**" >> "$SUM"
+      fi
+    done
+  fi
 else
   strip_d1
   echo "- **not reachable**: the site deploys without the binding DB; the APIs answer 503 \`db_off\` (does the API token have D1 edit rights?)" >> "$SUM"
@@ -100,6 +121,15 @@ echo "- N-Genius mode: $MODE" >> "$SUM"
 HAVE="$($WR pages secret list --project-name "$PAGES_PROJECT" 2>/dev/null || true)"
 if [ -z "${AUTH_SECRET:-}" ] && ! printf '%s' "$HAVE" | grep -qw AUTH_SECRET; then
   if openssl rand -hex 32 | tr -d '\n' | $WR pages secret put AUTH_SECRET --project-name "$PAGES_PROJECT" >/dev/null 2>&1; then echo "- AUTH_SECRET: generated once (kept on Cloudflare)" >> "$SUM"; fi
+fi
+#   E2E_KEY (staging only): a fresh key at every staging deploy for the synthetic end-to-end test (functions/_lib/e2e.js), so the
+#   workflow can run it and read its report; never on the live project (the test answers 404 there anyway).
+if [ "${STAGING:-}" = "1" ] && printf '%s' "$PAGES_PROJECT" | grep -q -- '-staging$'; then
+  E2E_KEY="$(openssl rand -hex 24)"; echo "::add-mask::$E2E_KEY"
+  if printf '%s' "$E2E_KEY" | $WR pages secret put E2E_KEY --project-name "$PAGES_PROJECT" >/dev/null 2>&1; then
+    echo "- E2E_KEY: fresh for this staging deploy" >> "$SUM"
+    if [ -n "${GITHUB_ENV:-}" ]; then echo "E2E_KEY=$E2E_KEY" >> "$GITHUB_ENV"; fi
+  else echo "- E2E_KEY: **could not be set**" >> "$SUM"; fi
 fi
 if [ "${STAGING:-}" != "1" ]; then   # a staging copy never connects Sheikha's tools (no Anam key there)
 if [ -z "${SHEIKHA_CONNECT_CODE:-}" ]; then SHEIKHA_CONNECT_CODE="$(openssl rand -hex 24)"; export SHEIKHA_CONNECT_CODE; fi

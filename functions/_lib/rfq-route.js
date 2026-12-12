@@ -50,8 +50,10 @@ const nowIso = () => new Date().toISOString();
 const noTable = e => /no such table|no such column/i.test(String((e && e.message) || e || ""));
 
 /* every registered member whose plan is in force, with the words of his activity (his saved company profile, else his registration) */
-export async function registeredMembers(env, nowMs = Date.now(), extraSql = "", extraArgs = [], limit = 2000) {
+/* the end-to-end test's synthetic members (functions/_lib/e2e.js, staging, @synthetic.invalid) are left out unless the test asks for them */
+export async function registeredMembers(env, nowMs = Date.now(), extraSql = "", extraArgs = [], limit = 2000, { synthetic = false } = {}) {
   const t = new Date(nowMs).toISOString();
+  if (!synthetic) extraSql = " AND m.email NOT LIKE '%@synthetic.invalid'" + extraSql;
   const base = "SELECT m.id, m.email, m.name, m.company, m.plan, m.plan_until, (SELECT payload_json FROM inquiries i WHERE i.kind = 'signup' AND i.email_key = m.email ORDER BY i.created_at DESC LIMIT 1) AS reg";
   const where = " FROM members m WHERE m.plan IN ('profile', 'basic', 'premium', 'partner', 'strategic') AND (m.plan_until = '' OR m.plan_until > ?)" + extraSql + " ORDER BY m.id LIMIT " + (limit | 0);
   let rows;
