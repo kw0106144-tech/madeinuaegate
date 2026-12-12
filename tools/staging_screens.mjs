@@ -57,7 +57,7 @@ for (const [name, ctxOpts] of tt) {
   await shot("2-expanded");
   await pick("S023.05.01.01.03");
   await shot("3-details");
-  if (name !== "desktop") { await page.locator("#ttClose").click(); await page.waitForTimeout(300); }
+  if (await page.locator("#ttClose").isVisible()) { await page.locator("#ttClose").click(); await page.waitForTimeout(300); }
   if (name === "desktop") {
     await pick("S023"); await page.locator("#ttE").click(); await page.waitForTimeout(1200); await shot("4-expand-all-S023");
     await page.locator("#ttC").click(); await page.waitForTimeout(300);
