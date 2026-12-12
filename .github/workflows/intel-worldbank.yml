@@ -32,7 +32,7 @@ jobs:
       - name: Fetch the notices
         run: |
           set -o pipefail
-          node tools/intel_worldbank.mjs 200 > wb.sql 2> wb.log
+          node tools/intel_worldbank.mjs 60 > wb.sql 2> wb.log
           cat wb.log
           { echo "### World Bank procurement notices (Middle East)"; echo '```'; tail -1 wb.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Add them to D1 for review

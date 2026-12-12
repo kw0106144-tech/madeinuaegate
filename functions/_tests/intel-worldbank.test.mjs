@@ -106,3 +106,18 @@ test("review: admin only; publish shows it to the plan's members with the credit
     assert.equal(j.items[0].reviewed_by, "boss@platform.ae");
   } finally { n.restore(); }
 });
+
+test("the job reads the dataset from its newest end", async () => {
+  const { countOf, skipsFromEnd, allOlder, PAGE } = await import("../_lib/intel-worldbank.js");
+  assert.equal(countOf({ count: 429485, data: [] }), 429485);
+  assert.equal(countOf({ data: [] }), 0);
+  assert.equal(countOf([]), 0);
+  assert.deepEqual(skipsFromEnd(429485, 3), [428485, 427485, 426485]);
+  assert.deepEqual(skipsFromEnd(2500, 10), [1500, 500, 0]);
+  assert.deepEqual(skipsFromEnd(PAGE, 5), [0]);
+  assert.deepEqual(skipsFromEnd(0, 5), []);
+  const today = "2026-12-12";
+  assert.equal(allOlder([{ publication_date: "16-Sep-2005" }, { publication_date: "01-Jan-2020" }], today, 730), true);
+  assert.equal(allOlder([{ publication_date: "16-Sep-2005" }, { publication_date: "01-Dec-2026" }], today, 730), false);
+  assert.equal(allOlder([{}], today, 730), false);
+});
