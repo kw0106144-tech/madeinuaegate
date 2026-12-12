@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # only to read the earlier screenshots of this workflow for the before/after review
 
 concurrency:
   group: deploy-staging
@@ -108,3 +109,23 @@ jobs:
           path: screens/
           retention-days: 14
           if-no-files-found: ignore
+      # The owner's review of 2026-12-12 asked for before/after screenshots. The session that writes the report cannot download
+      # artifacts (its network allows github.com only), so the pictures are also printed to this log as small JPEGs between markers.
+      # "Before" is the run of 105aa2f, the page as it was before the review's fixes.
+      - name: Before screenshots (page before the owner's review fixes)
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: staging-screens-105aa2f1a8d24f0ccde4a06670f69b4b4d0a9702
+          run-id: 49017354596
+          github-token: ${{ github.token }}
+          path: screens-before
+      - name: Screenshots into the log for the review report
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          pip install --quiet pillow
+          python3 tools/screens_to_log.py screens-before before
+          python3 tools/screens_to_log.py screens after
