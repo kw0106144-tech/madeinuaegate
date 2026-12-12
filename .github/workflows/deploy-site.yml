@@ -64,7 +64,16 @@ jobs:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
           SHEIKHA_CONNECT_CODE: ${{ secrets.SHEIKHA_CONNECT_CODE }}
           NGENIUS_ENV: ${{ vars.NGENIUS_ENV || 'live' }}  # owner 2026-11-26: the keys are live; a repository variable NGENIUS_ENV=sandbox switches back
+          D1_BACKUP_DIR: ${{ runner.temp }}/d1-backup  # owner 2026-12-12: a full export before every schema step; the deploy stops if it fails
         run: bash deploy/ci-deploy.sh
+      - name: Keep the database backup (private artifact, 14 days)
+        if: always() && github.ref == 'refs/heads/main' && inputs.dry_run != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: d1-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/d1-backup
+          retention-days: 14
+          if-no-files-found: warn
       - name: Smoke test
         if: github.ref == 'refs/heads/main' && inputs.dry_run != true
         run: |

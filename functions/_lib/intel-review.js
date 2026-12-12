@@ -13,8 +13,8 @@ const ID = /^[A-Za-z0-9._-]{1,80}$/;
 
 export async function reviewList(env, url) {
   const review = REVIEWS.includes(url.searchParams.get("review")) ? url.searchParams.get("review") : "pending";
-  const rows = (await env.DB.prepare("SELECT o.id, o.kind, o.source_id, o.ref, o.title_ar, o.title_en, o.entity_ar, o.entity_en, o.country, o.published, o.closing, o.source_url, o.summary_ar, o.summary_en, o.review, o.reviewed_by, o.created_at, o.updated_at, d.verify_state, d.verified_on FROM intel_opps o LEFT JOIN intel_opp_detail d ON d.opp_id = o.id WHERE o.review = ? AND o.hidden = 0 ORDER BY o.created_at DESC, o.id LIMIT 200").bind(review).all()).results || [];
-  const n = await env.DB.prepare("SELECT review, COUNT(*) AS n FROM intel_opps WHERE hidden = 0 GROUP BY review").all();
+  const rows = (await env.DB.prepare("SELECT o.id, o.kind, o.source_id, o.ref, o.title_ar, o.title_en, o.entity_ar, o.entity_en, o.country, o.published, o.closing, o.source_url, o.summary_ar, o.summary_en, o.review, o.reviewed_by, o.created_at, o.updated_at, d.verify_state, d.verified_on FROM intel_opps o LEFT JOIN intel_opp_detail d ON d.opp_id = o.id WHERE o.review = ? AND o.hidden = 0 AND o.dedup_key NOT LIKE 'center|%' ORDER BY o.created_at DESC, o.id LIMIT 200").bind(review).all()).results || [];
+  const n = await env.DB.prepare("SELECT review, COUNT(*) AS n FROM intel_opps WHERE hidden = 0 AND dedup_key NOT LIKE 'center|%' GROUP BY review").all();
   const counts = { pending: 0, published: 0, refused: 0 };
   for (const r of n.results || []) if (counts[r.review] !== undefined) counts[r.review] = Number(r.n) || 0;
   return { ok: true, review, counts, items: rows.map((r) => ({ ...r, credit: CREDIT[r.source_id] || "" })) };

@@ -1,0 +1,758 @@
+[
+ {
+  "id": "plt-sap-business-network-sap-ariba-incl-disc",
+  "name": "SAP Business Network / SAP Ariba (incl. Discovery)",
+  "url": "https://www.sap.com/products/business-network/suppliers/overview.html",
+  "countries": "SA, AE, QA, OM (evidenced by buyers' own supplier pages naming Ariba or linking to ariba.com: Aramco, Marafiq, SASREF in SA; Al-Futtaim, ADNOC in AE; QAFCO, Ooredoo Qatar in QA; Vodafone Oman in OM). EG, KW: no buyer evidenced in this run.",
+  "request_types": "RFQ (Aramco page), sourcing events / RFx (Ooredoo Qatar guide, SASREF), PO and invoices (Al-Futtaim page: 'purchase orders, order confirmations, invoices'), supplier invitation (Ooredoo Qatar, Aramco), e-auction (Al-Futtaim runs a separate E-Auction Tool, not Ariba). SAP's own page: 'Electronic order management and e-invoicing'; Discovery: free accounts may answer unlimited public-sector RFIs and ",
+  "real_rfqs": "invite_only",
+  "registration": "open",
+  "registration_url": "https://supplier.ariba.com",
+  "access_conditions": "Supplier must be registered with the specific buyer (buyer's own self-registration link or email invitation) and invited to each sourcing event; ADNOC limits tender invitations/RFx tool to ADNOC HQ suppliers.",
+  "fee": "Standard account free; enterprise account fees 'may apply according to the volume of documents and transactions' (amount not published on page read).",
+  "integration": "Not stated on SAP supplier page read (cXML/EDI not confirmed this run).",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "SABIC removed from buyers list: its Ariba guide was seen only in search results (not opened). Registration with a buyer is not qualification and does not guarantee RFQs.",
+  "users": [
+   {
+    "company": "Al-Futtaim Group",
+    "country": "AE",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://www.alfuttaim.com/en/suppliers/",
+    "note": "Page: suppliers 'must complete their registration on the Ariba Procurement Module'; one-time registration for all Al-Futtaim entities. Family group per first pass; ownership not verified by a document."
+   },
+   {
+    "company": "Vodafone Oman",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://www.vodafone.om/supply-chain-management",
+    "note": "Page links to 745833326.sourcing-eu.ariba.com self-registration; does not name Ariba in text."
+   },
+   {
+    "company": "Saudi Aramco",
+    "country": "SA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://aramco.com/en/what-we-do/suppliers/existing-suppliers",
+    "note": "Page: SAP Ariba e-Marketplace; functions include 'Displaying/acknowledging/outputting requests for quotations (RFQs)'."
+   },
+   {
+    "company": "Marafiq",
+    "country": "SA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.marafiq.com.sa/en/partnering-with-us/suppliers/supplier-engagement-via-sap-ariba/",
+    "note": "'must self-register online using the SAP Ariba'."
+   },
+   {
+    "company": "SASREF",
+    "country": "SA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.sasref.com.sa/ar/FAQs_Userguide.pdf",
+    "note": "Opened in first pass only (sourcing events, POs, invitation by email)."
+   },
+   {
+    "company": "ADNOC",
+    "country": "AE",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://adnoc.ae/suppliers/procurement-services",
+    "note": "Page lists an 'Ariba Support Number ... For Ariba network ID request'; registration is on ADNOC Commercial Directory; tender invitations and RFx tool 'only for ADNOC HQ suppliers'."
+   },
+   {
+    "company": "QAFCO (Qatar Fertiliser Company)",
+    "country": "QA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://qafco.qa/content/vendor-registration",
+    "note": "'we have transitioned to SAP Ariba'; self-registration link qafco.sourcing-eu.ariba.com."
+   },
+   {
+    "company": "Ooredoo Qatar",
+    "country": "QA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.ooredoo.qa/web/wp-content/uploads/2025/10/Supplier-User-Guide_OoredooUpdate.pdf",
+    "note": "Guide: registration by email invitation; 'invitation email to participate in sourcing events'."
+   }
+  ]
+ },
+ {
+  "id": "plt-coupa-supplier-portal-csp",
+  "name": "Coupa Supplier Portal (CSP)",
+  "url": "https://www.coupa.com/supplier/faq/",
+  "countries": "QA (QNB Group page). Others: no buyer evidenced in this run.",
+  "request_types": "RFQ, RFP, sourcing events by invitation, PO, invoices (QNB page). Coupa FAQ mentions orders/invoices; RFQs not named there.",
+  "real_rfqs": "invite_only",
+  "registration": "invite_only",
+  "registration_url": "https://supplier.coupahost.com/",
+  "access_conditions": "Buyer email invitation; accept event terms per sourcing event; separate registration per buying organisation (QNB page).",
+  "fee": "CSP free; optional paid: Verified USD 549/yr, Advanced USD 4,800/yr, Premium Support Essential USD 499/yr, Growth USD 1,499/yr, Strategic USD 50,000/yr (Coupa FAQ).",
+  "integration": "cXML, PunchOut and SFTP connections (Premium Support scope); SSO; one-way sync to QuickBooks Online/NetSuite (Advanced). API/EDI not mentioned. https://www.coupa.com/supplier/faq/",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "No private-sector Coupa buyer found in the six countries.",
+  "users": [
+   {
+    "company": "QNB Group",
+    "country": "QA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.qnb.com.eg/sites/qnb/qnbqatar/page/en/encoupasupplierportal.html",
+    "note": "'You will only be able to join after receiving an email invitation from QNB'; 'Receive invites to bid ... for all RFQs and RFPs through Coupa'."
+   }
+  ]
+ },
+ {
+  "id": "plt-oracle-fusion-cloud-supplier-portal-isup",
+  "name": "Oracle Fusion Cloud Supplier Portal / iSupplier (buyer-run instances)",
+  "url": "",
+  "countries": "QA, SA, AE, OM (buyers' registration links point to oraclecloud.com hosts: Milaha, QTerminals, Barwa in QA; El Seif, Bahri in SA; Emaar, Emirates Group in AE; OMRAN in OM). Most buyer pages do not name Oracle in text.",
+  "request_types": "Tenders, RFQs, RFPs, ITTs (Milaha page); POs and invoices (Emirates iSupplier guide, first pass).",
+  "real_rfqs": "invite_only",
+  "registration": "open",
+  "registration_url": "",
+  "access_conditions": "Register separately on each buyer's instance; buyer approval; RFQs only by buyer invitation.",
+  "fee": "",
+  "integration": "Not checked: Oracle's own documentation could not be read (search and fetch budget exhausted).",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "No single Oracle supplier network; listed as a technology used by buyers. 'Oracle' attribution comes from link hosts, not page text, for most buyers.",
+  "users": [
+   {
+    "company": "Milaha (Qatar Navigation Q.P.S.C.)",
+    "country": "QA",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://www.milaha.com/vendor-portal",
+    "note": "Registration/login links on oraclecloud.com; page says registration lets vendors take part in tenders, RFQs, RFPs, ITTs; 'does not signify ... qualification'. Listed company, shareholders not checked."
+   },
+   {
+    "company": "QTerminals",
+    "country": "QA",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://qterminals.com/procurement/",
+    "note": "Registration link elus.fa.em2.oraclecloud.com; RFQs not mentioned. Reportedly a state/Milaha JV - verify."
+   },
+   {
+    "company": "El Seif Engineering Contracting",
+    "country": "SA",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://el-seif.com.sa/en/supplier-portal",
+    "note": "Page does not name Oracle; Oracle Cloud link was seen via its terms page in the first pass. RFQs not mentioned."
+   },
+   {
+    "company": "Barwa Real Estate",
+    "country": "QA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.barwa.com.qa/supplierregistration",
+    "note": "Opened in first pass."
+   },
+   {
+    "company": "Bahri",
+    "country": "SA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.bahri.sa/en/isupplier/",
+    "note": "First pass: registration does not guarantee LPOs or RFQs."
+   },
+   {
+    "company": "Emaar Properties",
+    "country": "AE",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.emaar.com/supplier-registration",
+    "note": "First pass: 'secure Oracle portal'. RFIs/RFQs run on a separate Emaar E-Tendering portal (tendering.emaar.ae), vendor not named."
+   },
+   {
+    "company": "The Emirates Group",
+    "country": "AE",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.theemiratesgroup.com/assets/pdf/iSupplier_Introduction_User_Guide.pdf",
+    "note": "First pass; guide does not name Oracle."
+   },
+   {
+    "company": "OMRAN Group",
+    "country": "OM",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://omran.om/suppliers-gateway",
+    "note": "First pass; links to an oraclecloud host."
+   }
+  ]
+ },
+ {
+  "id": "plt-gep-smart-gep-nexxe-gep-business-network",
+  "name": "GEP SMART / GEP NEXXE (GEP Business Network)",
+  "url": "https://www.gep.com/",
+  "countries": "SA (NEOM), QA (QatarEnergy LNG public RFx on eu.smart.gep.com).",
+  "request_types": "RFQ, RFP, PQQ, tender invitations, contracts, POs (NEOM page); public open tenders (QatarEnergy LNG).",
+  "real_rfqs": "yes",
+  "registration": "open",
+  "registration_url": "https://businessnetwork.gep.com/Registration/DirectRegistrationV2?bpc=NzAwMjI0OTQ1&culture=en-US#/bn-registration-v2",
+  "access_conditions": "NEOM: register and be approved, then invited per event by email. QatarEnergy LNG open tenders: no prior registration required.",
+  "fee": "NEOM page: 'Zero Fees' (buyer's page, not GEP's).",
+  "integration": "Not stated on pages read.",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "registration_url is NEOM's buyer-specific GEP registration link (from NEOM's page). eu.smart.gep.com public RFx page: robots_disallowed on fetch, not read. Only state-owned buyers evidenced.",
+  "users": [
+   {
+    "company": "NEOM",
+    "country": "SA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.neom.com/en-us/suppliers",
+    "note": "Registration on GEP Business Network required to be invited; 'registering does not guarantee invitations'; invites to RFPs, RFQs, PQQs."
+   },
+   {
+    "company": "QatarEnergy LNG",
+    "country": "QA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://www.qatarenergylng.qa/Suppliers/New-Contractors-and-Suppliers",
+    "note": "Open tenders listed at eu.smart.gep.com/publicrfx/qatargas; 'No prior registration required to participate in QatarEnergy LNG Open Tenders'."
+   }
+  ]
+ },
+ {
+  "id": "plt-jaggaer-jaggaer-one",
+  "name": "JAGGAER (JAGGAER One)",
+  "url": "https://www.jaggaer.com/",
+  "countries": "EG/AE (ORA Developers press release, issued from Dubai; ORA operates in Egypt and UAE among others), OM (Ooredoo Oman supplier registration on oo.oma.app.jaggaer.com, first pass).",
+  "request_types": "Bid and tender management, sourcing, supplier onboarding (ORA press release). RFQ not named.",
+  "real_rfqs": "not_stated",
+  "registration": "not_stated",
+  "registration_url": "",
+  "access_conditions": "Per buyer instance; not stated.",
+  "fee": "",
+  "integration": "Partner Portal exists for partners (not read).",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "tejari.com redirects to jaggaer.com (see Tejari row).",
+  "users": [
+   {
+    "company": "ORA Developers",
+    "country": "EG",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://www.jaggaer.com/press-release/ora-developers-jaggaer-deployment-sourcing-supplier-onboarding",
+    "note": "Press release 14 Jan 2026: sourcing and supplier management, onboarding, bid and tender management. No ORA supplier portal link published."
+   },
+   {
+    "company": "Ooredoo Oman",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://oo.oma.app.jaggaer.com",
+    "note": "First pass only; this run the host refused by robots.txt. Parent Ooredoo Group (Qatar) may be state-linked - review."
+   }
+  ]
+ },
+ {
+  "id": "plt-ivalua",
+  "name": "Ivalua",
+  "url": "https://www.ivalua.com/",
+  "countries": "Not evidenced in the six countries.",
+  "request_types": "",
+  "real_rfqs": "not_stated",
+  "registration": "not_stated",
+  "registration_url": "",
+  "access_conditions": "Only via an individual buyer's portal.",
+  "fee": "",
+  "integration": "",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "Homepage logos (IKEA, Volkswagen, etc.), none from the six countries. First-pass reading; not re-opened this run.",
+  "users": []
+ },
+ {
+  "id": "plt-zycus",
+  "name": "Zycus",
+  "url": "https://www.zycus.com/",
+  "countries": "Not evidenced in the six countries.",
+  "request_types": "",
+  "real_rfqs": "not_stated",
+  "registration": "not_stated",
+  "registration_url": "",
+  "access_conditions": "Only via an individual buyer's portal.",
+  "fee": "",
+  "integration": "",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "'Supplier Network' listed as a product; no customers in the six countries named on homepage. First-pass reading; not re-opened this run.",
+  "users": []
+ },
+ {
+  "id": "plt-achilles-mea-network",
+  "name": "Achilles MEA Network",
+  "url": "https://achilles.com/MEA",
+  "countries": "SA (Tasnee partnership; Saudi Aramco logo); page targets Middle East & Africa, names Saudi Arabia and UAE in text.",
+  "request_types": "Prequalification and buyer visibility only; RFQs/tenders not mentioned.",
+  "real_rfqs": "no",
+  "registration": "paid",
+  "registration_url": "https://share.hsforms.com/2gWYl1vPRSuCjdy-nCXPksQ37h82",
+  "access_conditions": "Paid membership and verification; buyers search the network.",
+  "fee": "From ﷼820 (SAR); billing period not stated.",
+  "integration": "",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "registration_url is an enquiry form ('Join the MEA Network' button), not a self-service sign-up. Page also shows TotalEnergies, Xlinks, Elkem logos (not tied to a country).",
+  "users": [
+   {
+    "company": "Tasnee (National Industrialization Company)",
+    "country": "SA",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://www.achilles.com/about-us/media-centre/tasnee-partners-with-achilles-information-for-supplier-prequalification",
+    "note": "Article dated 13 Dec 2018: Tasnee's Supplier Prequalification System run with Achilles. Listed company; shareholders not checked."
+   },
+   {
+    "company": "Saudi Aramco",
+    "country": "SA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://achilles.com/MEA",
+    "note": "Logo only in 'Trusted by Industry Leaders Across MEA'."
+   }
+  ]
+ },
+ {
+  "id": "plt-jsrs-joint-supplier-registration-system-",
+  "name": "JSRS - Joint Supplier Registration System (Business Gateways International, Oman)",
+  "url": "https://businessgateways.com/jsrs/jsrs-certification/",
+  "countries": "OM (all 29 named buyers are in Oman, per JSRS buyers page); GCC Open Tender notification service covers all 6 GCC countries (SA, AE, QA, OM, KW + Bahrain) per JSRS FAQs. EG: not covered.",
+  "request_types": "Tenders sent to certified suppliers' registered email; 'direct tenders and other business opportunities from JSRS Buyers'; GCC open-tender notifications (paid subscription); mobile app 'Tender Enquiries'. RFQ not named.",
+  "real_rfqs": "yes",
+  "registration": "paid",
+  "registration_url": "https://jsrs.businessgateways.com/app/admin/registration",
+  "access_conditions": "Valid paid JSRS certificate (Tier 1 validation) to receive buyer tenders; separate paid subscription for GCC open-tender notifications; national and international suppliers may apply.",
+  "fee": "International: USD 1,000 (1 yr) or USD 2,250 (3 yrs), no VAT, excl. payment processing charges. Omani (3 yrs, +5% VAT): SME Micro OMR 50; SME Small OMR 100; SME Medium OMR 100; SME Non-SMEDA certified OMR 250; Non-SME/Large OMR 900. GCC Open Tender notification packs from about USD 14 (OMR 2)/month ",
+  "integration": "None published (mobile apps only).",
+  "terms_on_reuse": "Restrictive: users may not reproduce or distribute Material 'for public or commercial purposes'; 'The use of the Material on any other website for any purpose is prohibited'; 'Any automated use of system' and 'Unauthorized access to or use of data hosted on the Portal' listed as violations. https://businessgateways.com/jsrs/terms-and-conditions",
+  "verified_on": "2026-12-12",
+  "notes": "Initiated by Oman Ministry of Energy and Minerals with O&G operators; operator Business Gateways is private as far as seen (not verified). Strongest evidence of real tenders to private/foreign operators in Oman.",
+  "users": [
+   {
+    "company": "ARA Petroleum Group",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "BP Exploration (EPSILON) - (BP)",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "CC Energy Development S.A.L. (Oman Branch)",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Daleel Petroleum L.L.C.",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Eni Oman B.V. - Oman Branch",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Masar Petroleum SAOC",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Possibly state-linked; verify before treating as private."
+   },
+   {
+    "company": "Maha Energy (Oman) Ltd",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Masirah Oil Limited",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Mazoon Petrogas (BVI) Ltd.",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Medco L.L.C.",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Occidental Oman Incorporated (OXY)",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "OQ SAOC",
+    "country": "OM",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": ""
+   },
+   {
+    "company": "Oman LNG L.L.C. (OLNG)",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Possibly state-linked; verify before treating as private."
+   },
+   {
+    "company": "Oman-Lasso Exploration and Production Karawan Ltd.",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Petrogas Rima LLC",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Petroleb Oman",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Petroleum Development Oman L.L.C. (PDO)",
+    "country": "OM",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": ""
+   },
+   {
+    "company": "Petrotel Oman L.L.C.",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Shell Development Oman",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Shell EP Oman B.V (Oman Branch)",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Shell Oman Exploration and Production B.V (Oman Branch)",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Tethys Oil Oman Onshore Limited",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Total Energies EP Oman Block 12 B.V",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Abraj Energy Services SAOC",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Possibly state-linked; verify before treating as private."
+   },
+   {
+    "company": "Oman Investment Authority (OIA)",
+    "country": "OM",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": ""
+   },
+   {
+    "company": "Oman India Fertiliser Company (OMIFCO)",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Possibly state-linked; verify before treating as private."
+   },
+   {
+    "company": "Oman Tourism Development Company SAOC (OMRAN Group)",
+    "country": "OM",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": ""
+   },
+   {
+    "company": "Schlumberger Oman & Co. LLC",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Vale Oman Pelletizing Company LLC",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://support.businessgateways.com/portal/en/kb/articles/jsrs-buyers",
+    "note": "Foreign or private operator; ownership not checked this run."
+   },
+   {
+    "company": "Gulf Energy SAOC",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://businessgateways.com/jsrs/november-newsletter-2025/",
+    "note": "First pass (newsletter)."
+   },
+   {
+    "company": "Manah Power Company LLC",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://businessgateways.com/jsrs/november-newsletter-2025/",
+    "note": "First pass (newsletter)."
+   }
+  ]
+ },
+ {
+  "id": "plt-bidproc-business-gateways-oman",
+  "name": "bidproc (Business Gateways, Oman)",
+  "url": "https://www.bidproc.com/",
+  "countries": "OM (Muscat office; Oman hosts). One event concerned transport to Saudi Arabia.",
+  "request_types": "eTender, reverse eAuction (procurement), forward eAuction (disposal/scrap). A 'Request for Quote' form exists for hosts.",
+  "real_rfqs": "yes",
+  "registration": "not_stated",
+  "registration_url": "https://bgi.bidproc.com/common/user/bidderRegistration",
+  "access_conditions": "Register as bidder; participation per event set by host.",
+  "fee": "",
+  "integration": "none stated",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "Case studies list Carillion Allawi, Daleel Petroleum, MBPS, OOMCO (not opened).",
+  "users": [
+   {
+    "company": "Al Jazeera Steel Products Co SAOG",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://www.bidproc.com/",
+    "note": "Reverse eAuction: road transport rates Sohar to Saudi Arabia."
+   },
+   {
+    "company": "Rukun Al-Yaqeen International Oil and Gas LLC",
+    "country": "OM",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://www.bidproc.com/",
+    "note": "Forward eAuction (scrap disposal), not a purchase."
+   }
+  ]
+ },
+ {
+  "id": "plt-protenders",
+  "name": "ProTenders",
+  "url": "https://www.protenders.com/",
+  "countries": "AE evidenced via DAMAC Properties named as customer (DAMAC is a Dubai developer; the page itself does not state countries).",
+  "request_types": "Tender packages/RFQs on the developer's BoQ, sealed bids, committee evaluation, awards.",
+  "real_rfqs": "invite_only",
+  "registration": "open",
+  "registration_url": "https://www.protenders.com/signup",
+  "access_conditions": "Supplier must be prequalified and invited by the developer per package.",
+  "fee": "Bidding free for suppliers. Buyers: from USD 2,200/month for 5 projects (Pro, billed yearly); developer bundle USD 2,295/month.",
+  "integration": "Buyer-side API (read tenders, bids, awards, evaluations; Pro), webhooks (Enterprise), read-only MCP server (Enterprise) - buyer's own data only. https://www.protenders.com/",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "Other named customers (country not stated on page): ADCE, REEM Readymix, Al Firas, CSCEC, Arco Group, Konzi General Contracting, Zenith Smart Contracting, Dhafir Development & Contracting, Al Fara'a General Contracting.",
+  "users": [
+   {
+    "company": "DAMAC Properties",
+    "country": "AE",
+    "ownership": "UNKNOWN",
+    "evidence_url": "https://www.protenders.com/",
+    "note": "Named among customers on ProTenders homepage; DAMAC's own site does not mention ProTenders (first pass)."
+   }
+  ]
+ },
+ {
+  "id": "plt-birchstreet-esourcing-portals-for-hospit",
+  "name": "BirchStreet (eSourcing portals for hospitality buyers)",
+  "url": "https://app08.birchstreetsystems.com/j4/KatIndex.jsp",
+  "countries": "QA (Katara Hospitality's eSourcing and tenders portal hosted on birchstreetsystems.com).",
+  "request_types": "Tenders (with tender fee and bond); e-sourcing.",
+  "real_rfqs": "yes",
+  "registration": "open",
+  "registration_url": "https://app08.birchstreetsystems.com/j4/KatIndex.jsp",
+  "access_conditions": "Sign up; buy tender documents/pay tender fee and bond per tender (Katara).",
+  "fee": "Per-tender fees shown on Katara portal (amounts not recorded); no platform registration fee stated.",
+  "integration": "",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "New this run. BirchStreet's own site not read. Only a state-owned buyer evidenced.",
+  "users": [
+   {
+    "company": "Katara Hospitality",
+    "country": "QA",
+    "ownership": "STATE_OWNED_REVIEW",
+    "evidence_url": "https://app08.birchstreetsystems.com/j4/KatIndex.jsp",
+    "note": "Portal lists open tenders with tender numbers, fees, bond amounts and closing dates."
+   }
+  ]
+ },
+ {
+  "id": "plt-tejari",
+  "name": "Tejari",
+  "url": "https://www.tejari.com/",
+  "countries": "Not live.",
+  "request_types": "",
+  "real_rfqs": "no",
+  "registration": "not_stated",
+  "registration_url": "",
+  "access_conditions": "",
+  "fee": "",
+  "integration": "",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "Observed 302 redirect from tejari.com to jaggaer.com (first pass, 2026-12-12).",
+  "users": []
+ },
+ {
+  "id": "plt-tradeling",
+  "name": "Tradeling",
+  "url": "https://www.tradeling.com/",
+  "countries": "Not verified.",
+  "request_types": "not verified",
+  "real_rfqs": "not_stated",
+  "registration": "not_stated",
+  "registration_url": "",
+  "access_conditions": "",
+  "fee": "",
+  "integration": "",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "Homepage failed to load again (client error on www; non-www attempt blocked by the shared fetch limit). Nothing verified; do not rely on this row.",
+  "users": []
+ },
+ {
+  "id": "plt-brkz",
+  "name": "BRKZ",
+  "url": "https://brkz.com/",
+  "countries": "SA (only country named in page metadata).",
+  "request_types": "Buyers 'request a price quote' (قم بطلب عرض سعر); whether suppliers receive these as RFQs is not stated.",
+  "real_rfqs": "not_stated",
+  "registration": "not_stated",
+  "registration_url": "",
+  "access_conditions": "",
+  "fee": "",
+  "integration": "",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "Construction materials marketplace with deferred payment; buyer apps on iOS/Android. Acts as seller/merchant to buyers; supplier side not published.",
+  "users": []
+ },
+ {
+  "id": "plt-sary",
+  "name": "Sary",
+  "url": "https://sary.com/",
+  "countries": "SA, EG (page meta description: 'في السعودية ومصر').",
+  "request_types": "Wholesale marketplace orders (buyers compare sellers' offers); RFQs not mentioned.",
+  "real_rfqs": "no",
+  "registration": "open",
+  "registration_url": "https://supplier.sary.com/signup",
+  "access_conditions": "Seller sign-up; approval terms not read. Buyers are shops, restaurants, cafés, hotels, offices (unnamed).",
+  "fee": "",
+  "integration": "not mentioned",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "New this run. B2B marketplace for retailers/HoReCa, not a corporate RFQ platform. FAQ mentions registration fees but answer not in page text.",
+  "users": []
+ },
+ {
+  "id": "plt-supy",
+  "name": "Supy",
+  "url": "https://supy.io/",
+  "countries": "Not stated (page: '5,000+ restaurants in 50+ countries'; Arabic version exists).",
+  "request_types": "Buyer-side requisitions, purchase orders, approval workflows (https://supy.io/platform/restaurant-procurement-software). No RFQs.",
+  "real_rfqs": "no",
+  "registration": "not_stated",
+  "registration_url": "",
+  "access_conditions": "Not applicable to new suppliers.",
+  "fee": "",
+  "integration": "Open API (https://supy.io/product-features/open-api-integrations), Delta Sharing, Supy MCP, Supy Connect; integrations with Foodics, Square, Lightspeed, Xero, QuickBooks (https://supy.io/integrations).",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "New this run; low relevance as a supplier-lead source.",
+  "users": []
+ },
+ {
+  "id": "plt-supplyon",
+  "name": "SupplyOn",
+  "url": "https://www.supplyon.com/",
+  "countries": "Not evidenced in the six countries.",
+  "request_types": "Orders/call-offs, confirmations, shipping notices, invoices; RFQs only as part of sourcing.",
+  "real_rfqs": "not_stated",
+  "registration": "not_stated",
+  "registration_url": "",
+  "access_conditions": "",
+  "fee": "",
+  "integration": "EDI (EDIFACT, VDA), SAP S/4HANA integration. https://www.supplyon.com/",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "Automotive/aerospace network. First-pass reading; not re-opened.",
+  "users": []
+ },
+ {
+  "id": "plt-avetta",
+  "name": "Avetta",
+  "url": "https://www.avetta.com/",
+  "countries": "Not evidenced in the six countries.",
+  "request_types": "Prequalification; Avetta Directory visibility.",
+  "real_rfqs": "no",
+  "registration": "paid",
+  "registration_url": "",
+  "access_conditions": "",
+  "fee": "",
+  "integration": "",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "First-pass reading; not re-opened.",
+  "users": []
+ },
+ {
+  "id": "plt-isnetworld-isn",
+  "name": "ISNetworld (ISN)",
+  "url": "https://www.isnetworld.com/",
+  "countries": "Not evidenced: no Gulf/Egypt office or client named (offices in Dallas, Calgary, Toronto, London, Sydney).",
+  "request_types": "Contractor/supplier prequalification and monitoring (HSE, insurance, financial, training).",
+  "real_rfqs": "no",
+  "registration": "paid",
+  "registration_url": "https://www.isnetworld.com/en/signup",
+  "access_conditions": "Subscription; requested by hiring clients.",
+  "fee": "",
+  "integration": "not mentioned",
+  "terms_on_reuse": "",
+  "verified_on": "2026-12-12",
+  "notes": "A news headline mentions 'Gulf Companies' without detail.",
+  "users": []
+ }
+]

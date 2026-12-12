@@ -61,6 +61,21 @@ if printf '%s' "$DBID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
   set_id "$DBID"
   echo "D1 $D1_NAME database id: $DBID"; echo "- database id: \`$DBID\`" >> "$SUM"
   D1_OK=1
+  # a backup before any schema or seed is applied (owner 2026-12-12): D1 Time Travel's restore point is printed in the summary, and when
+  # D1_BACKUP_DIR is set (the production workflow) a full SQL export is written there for the workflow to keep as a private artifact
+  if $WR d1 time-travel info "$D1_NAME" > "$TMP/tt.log" 2>&1; then
+    BM="$(grep -Eo '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{5}-[0-9a-f]{32}' "$TMP/tt.log" | head -1)"
+    echo "- restore point before this deploy (D1 Time Travel bookmark): \`${BM:-see the log}\`" >> "$SUM"
+  else echo "- D1 Time Travel info failed (the export below is the backup)" >> "$SUM"; fi
+  if [ -n "${D1_BACKUP_DIR:-}" ]; then
+    mkdir -p "$D1_BACKUP_DIR"
+    if $WR d1 export "$D1_NAME" --remote --output "$D1_BACKUP_DIR/$D1_NAME-$(date -u +%Y%m%dT%H%M%SZ).sql" > "$TMP/export.log" 2>&1; then
+      echo "- full SQL backup exported before the schema step" >> "$SUM"
+    else
+      echo "D1 export FAILED: stopping before the schema step"; tail -8 "$TMP/export.log"
+      echo "- **backup failed**: nothing was applied or uploaded" >> "$SUM"; exit 1
+    fi
+  fi
   for f in schema/*.sql; do
     [ -f "$f" ] || continue
     if $WR d1 execute "$D1_NAME" --remote --yes --file "$f" > "$TMP/exec.log" 2>&1; then
@@ -86,9 +101,11 @@ HAVE="$($WR pages secret list --project-name "$PAGES_PROJECT" 2>/dev/null || tru
 if [ -z "${AUTH_SECRET:-}" ] && ! printf '%s' "$HAVE" | grep -qw AUTH_SECRET; then
   if openssl rand -hex 32 | tr -d '\n' | $WR pages secret put AUTH_SECRET --project-name "$PAGES_PROJECT" >/dev/null 2>&1; then echo "- AUTH_SECRET: generated once (kept on Cloudflare)" >> "$SUM"; fi
 fi
+if [ "${STAGING:-}" != "1" ]; then   # a staging copy never connects Sheikha's tools (no Anam key there)
 if [ -z "${SHEIKHA_CONNECT_CODE:-}" ]; then SHEIKHA_CONNECT_CODE="$(openssl rand -hex 24)"; export SHEIKHA_CONNECT_CODE; fi
 echo "::add-mask::$SHEIKHA_CONNECT_CODE"
 printf '%s' "$SHEIKHA_CONNECT_CODE" | $WR pages secret put SHEIKHA_CONNECT_CODE --project-name "$PAGES_PROJECT" >/dev/null 2>&1 || true
+fi
 unset HAVE
 
 # ---- Pages secrets kept in this repository's GitHub secrets (never printed; set before the upload so this deployment uses them) ----

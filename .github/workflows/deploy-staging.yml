@@ -1,0 +1,86 @@
+name: deploy-staging
+
+# The STAGING copy of the site (owner 2026-12-12: «اعمل نسخ الـStaging»): its own Cloudflare Pages project «madeinuaegate-staging» and its
+# own D1 database «muae-db-staging», never the live ones. It runs on a push to a staging branch (claude/intel-center*, staging) or by
+# hand, and deploys that branch's code there for the owner's preview before anything reaches main.
+#   - no e-mail leaves the team: STAGING=1 makes functions/_lib/mail.js drop every message that is not for an admin mailbox
+#     (ADMIN_EMAILS) or an address of the repository variable STAGING_MAIL_TO;
+#   - no payment, Anam or web-search key is copied (those features answer «off»); its own sign-in secret (generated once), so a live
+#     session never opens it and a staging session never opens the live site;
+#   - noindex like every *.pages.dev address (deploy/build.sh);
+#   - the live project «madeinuaegate» and the live database «muae-db» are never named here (the guard step stops the job if they are).
+on:
+  push:
+    branches: ["claude/intel-center*", "staging"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: true
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 88c77c2b7595dd0ce510270175f69143
+  PAGES_PROJECT: madeinuaegate-staging
+  D1_NAME: muae-db-staging
+  STAGING: "1"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Guard (staging names only)
+        run: |
+          case "$PAGES_PROJECT" in *-staging) ;; *) echo "not a staging project"; exit 1 ;; esac
+          case "$D1_NAME" in *-staging) ;; *) echo "not a staging database"; exit 1 ;; esac
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Tests (Functions)
+        run: node --test functions/_tests/*.test.mjs
+      - name: Check the schema files (additive and idempotent only)
+        run: python3 deploy/check_schema.py schema
+      - name: Build and check
+        run: bash deploy/build.sh _stage
+      - name: Point wrangler.toml at the staging project and database
+        env:
+          ADMINS: ${{ vars.STAGING_ADMIN_EMAILS }}
+          MAILTO: ${{ vars.STAGING_MAIL_TO }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          s = open('wrangler.toml', encoding='utf-8').read()
+          s = re.sub(r'(?m)^name = "[^"]*"', 'name = "%s"' % os.environ['PAGES_PROJECT'], s, count=1)
+          s = re.sub(r'(?m)^database_name = "[^"]*"', 'database_name = "%s"' % os.environ['D1_NAME'], s, count=1)
+          s = re.sub(r'(?m)^database_id = "[^"]*"', 'database_id = "00000000-0000-0000-0000-000000000000"', s, count=1)
+          q = lambda v: '"' + v.replace('\\', '').replace('"', '') + '"'
+          s += '\n[vars]\nSTAGING = "1"\nMAIL_ONLY_TO = %s\n' % q(os.environ.get('MAILTO', ''))
+          if os.environ.get('ADMINS', '').strip():
+              s += 'ADMIN_EMAILS = %s\n' % q(os.environ['ADMINS'])
+          open('wrangler.toml', 'w', encoding='utf-8').write(s)
+          PY
+          grep -n "^name\|^database_name\|^STAGING" wrangler.toml
+          ! grep -q '"muae-db"\|^name = "madeinuaegate"$' wrangler.toml
+      - name: D1, sign-in secret, upload to the staging project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: bash deploy/ci-deploy.sh
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          sleep 20
+          for p in / /intel-center.html /api/inquiries/health; do
+            code=$(curl -sL -H "Accept-Language: ar,en;q=0.8" -o /dev/null -w '%{http_code}' "https://$PAGES_PROJECT.pages.dev$p")
+            echo "$p -> $code"
+          done
+          echo "Staging: https://$PAGES_PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"

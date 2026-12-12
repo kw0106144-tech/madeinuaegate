@@ -30,6 +30,7 @@ exec(open(B + 'media2.part.py', encoding='utf-8').read())
 # (a design copy with another operator's name) is never exec'd.
 exec(open(B + 'owner-admin.part.py', encoding='utf-8').read())
 exec(open(B + 'intel.part.py', encoding='utf-8').read())  # intel.html: the Industrial Intelligence Center's members-only opportunities (functions/api/intel)
+exec(open(B + 'intel-center.part.py', encoding='utf-8').read())  # intel-center.html: the Business & Procurement Intelligence Center (functions/_lib/intel-center.js)
 # exec(open(B + 'admin.part.py', encoding='utf-8').read())
 exec(open(B + 'legal.part.py', encoding='utf-8').read())
 exec(open(B + 'oldlists.part.py', encoding='utf-8').read())
