@@ -42,6 +42,7 @@ exec(open(B + 'gccbranches.part.py', encoding='utf-8').read())  # gcc-branches.h
 exec(open(B + 'assistants.part.py', encoding='utf-8').read())  # sheikha.html, sultan.html: the assistants' public information pages
 exec(open(B + 'seo.part.py', encoding='utf-8').read())
 exec(open(B + 'profiles.part.py', encoding='utf-8').read())  # company-<slug>.html: one static page per directory company (build_profiles below)
+exec(open(B + 'records-index.part.py', encoding='utf-8').read())  # /tax-records.js: the published records by master-taxonomy node (build_tax_records below)
 
 prof = open(B + 'factory-profile.html').read()
 BASE_CSS = re.search(r'<style>(.*?)</style>', prof, re.S).group(1)
@@ -541,6 +542,7 @@ _404 = ('<main class="wrap" id="top" style="padding:56px 16px 72px;min-height:52
 _html = page('الصفحة غير موجودة – صنع في الإمارات', '', '', _404, '', main=False, key='404')
 open(OUT + '404.html', 'w').write(_html.replace('<head>', '<head><base href="/">', 1))
 build_profiles(OUT)
+build_tax_records(OUT)  # after build_profiles: it reads fac-paths.js
 build_gcc_profiles(OUT)  # company-gcc-<slug>: one page per «فروع المصانع الخليجية» row (gccbranches.part.py)
 seo_files(OUT, [k for k in pages.keys() if k != 'factory'])
 _json.dump(dict(COUNTS, today=_td), open(OUT + '_counts.json', 'w'))  # read by deploy/check.py, never uploaded (deploy/build.sh)
