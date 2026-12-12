@@ -6,7 +6,10 @@ const [base, out = "screens"] = process.argv.slice(2);
 if (!/^https:\/\/[a-z0-9-]+-staging\.pages\.dev$/.test(base || "")) { console.error("staging address only"); process.exit(1); }
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
-const views = [["iphone", { ...devices["iPhone 13"], locale: "ar" }], ["desktop", { viewport: { width: 1440, height: 900 }, locale: "ar" }]];
+// pictures only: the site's fixed header, assistant bubble and chat buttons sit over the content, so they are hidden in the picture
+// (the page itself is not changed)
+const clear = page => page.evaluate(() => { for (const el of document.querySelectorAll("body *")) { const p = getComputedStyle(el).position; if (p === "fixed" || p === "sticky") el.style.setProperty("visibility", "hidden", "important"); } });
+const views = [["iphone", { ...devices["iPhone 13"], locale: "ar" }], ["desktop", { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, locale: "ar" }]];
 for (const [name, ctxOpts] of views) {
   const ctx = await browser.newContext(ctxOpts), page = await ctx.newPage();
   await page.goto(base + "/master-taxonomy.html", { waitUntil: "networkidle" });
@@ -14,12 +17,14 @@ for (const [name, ctxOpts] of views) {
   for (const tab of ["tree", "review", "legacy"]) {
     const b = page.locator('[data-tab="' + tab + '"]');
     if (await b.count()) { await b.first().click(); await page.waitForTimeout(1800); }
+    await clear(page);
     await page.screenshot({ path: `${out}/${name}-${tab}.png`, fullPage: tab !== "legacy" });
     if (tab === "legacy") await page.screenshot({ path: `${out}/${name}-legacy-full.png`, fullPage: true });
   }
   const r = page.locator('[data-id="S023"]');
   await page.locator('[data-tab="review"]').first().click(); await page.waitForTimeout(1500);
   const rec = page.locator('[data-rfq="013781"], [data-rfq-row="013781"]').filter({ visible: true });
+  await clear(page);
   if (await rec.count()) { await rec.first().scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await rec.first().screenshot({ path: `${out}/${name}-013781.png` }); }
   await ctx.close();
 }
