@@ -84,7 +84,17 @@ if printf '%s' "$DBID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
       echo "schema $f: FAILED"; tail -8 "$TMP/exec.log"; echo "- schema \`$f\`: **failed** (see the log; the APIs answer 503 db_off until it is applied)" >> "$SUM"
     fi
   done
-  # schema-staging/*.sql (the master taxonomy v0.3, owner 2026-12-12): applied on the staging copy only, never by the production workflow
+  # schema-taxonomy/*.sql (the master taxonomy v0.3 with the owner's decisions): staging and, since khaled's approval of 2026-12-12 23:39
+  # Cairo («كده نفذ وارفع كل حاجه علي المواقع حية»), live too. Applied after schema/ and after the backup above; additive only.
+  for f in schema-taxonomy/*.sql; do
+    [ -f "$f" ] || continue
+    if $WR d1 execute "$D1_NAME" --remote --yes --file "$f" > "$TMP/exec.log" 2>&1; then
+      echo "taxonomy schema $f: applied"; echo "- taxonomy schema \`$f\`: applied" >> "$SUM"
+    else
+      echo "taxonomy schema $f: FAILED"; tail -8 "$TMP/exec.log"; echo "- taxonomy schema \`$f\`: **failed**" >> "$SUM"
+    fi
+  done
+  # schema-staging/*.sql (the synthetic end-to-end test tables): applied on the staging copy only, never by the production workflow
   if [ "${STAGING:-}" = "1" ] && printf '%s' "$D1_NAME" | grep -q -- '-staging$'; then
     for f in schema-staging/*.sql; do
       [ -f "$f" ] || continue

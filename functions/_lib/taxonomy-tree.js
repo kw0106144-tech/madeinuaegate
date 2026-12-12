@@ -48,8 +48,12 @@ async function rollup(db, sectors) {
   }
   for (const r of await soft(() => all(db, "SELECT primary_sector_id AS id FROM rfq_classification WHERE primary_sector_id IS NOT NULL" + inS("primary_sector_id")), []))
     if (NODE_ID.test(r.id)) bump(r.id, "rfqs");
-  for (const r of await soft(() => all(db, `SELECT x.node_id AS id FROM tax_duplicate_review_nodes x JOIN tax_duplicate_review d ON d.n = x.n
-      WHERE d.status NOT IN ('APPROVED', 'REJECTED')` + inS("x.node_id")), [])) if (NODE_ID.test(r.id)) bump(r.id, "pending");
+  /* a name still waiting: khaled's decision (tax_duplicate_review_decisions) wins over the review's own status */
+  const waiting = await soft(() => all(db, `SELECT x.node_id AS id FROM tax_duplicate_review_nodes x JOIN tax_duplicate_review d ON d.n = x.n
+      LEFT JOIN tax_duplicate_review_decisions k ON k.n = d.n WHERE COALESCE(k.status, d.status) NOT IN ('APPROVED', 'REJECTED', 'KEPT_SEPARATE')` + inS("x.node_id")), null)
+    || await soft(() => all(db, `SELECT x.node_id AS id FROM tax_duplicate_review_nodes x JOIN tax_duplicate_review d ON d.n = x.n
+      WHERE d.status NOT IN ('APPROVED', 'REJECTED')` + inS("x.node_id")), []);
+  for (const r of waiting) if (NODE_ID.test(r.id)) bump(r.id, "pending");
   return m;
 }
 const ZERO = Object.freeze({ products: 0, linked: 0, rfqs: 0, pending: 0 });
@@ -120,8 +124,10 @@ export async function nodeExtra(db, id, admin) {
   const linkedBy = await soft(() => all(db, `SELECT entity_type, COUNT(DISTINCT entity_id) AS n, SUM(is_primary) AS primary_rows FROM tax_assignments
     WHERE node_id = ? OR node_id LIKE ? GROUP BY entity_type ORDER BY entity_type`, id, below), []);
   const roles = await soft(() => all(db, `SELECT r.node_id, r.canonical_node_id, r.sector_id, r.role, r.basis_ar FROM tax_product_roles r WHERE r.node_id = ? OR r.canonical_node_id = ?`, id, id), []);
-  const review = await soft(() => all(db, `SELECT d.n, d.name_en, d.name_ar, d.status, d.recommended_node_id, d.recommended_sector_id, d.rationale_ar, x.node_id, x.recommended_role
-    FROM tax_duplicate_review_nodes x JOIN tax_duplicate_review d ON d.n = x.n WHERE x.node_id = ? OR x.node_id LIKE ? ORDER BY d.n, x.node_id LIMIT 60`, id, below), []);
+  const review = await soft(() => all(db, `SELECT d.n, d.name_en, d.name_ar, COALESCE(k.status, d.status) AS status, CASE WHEN k.n IS NULL THEN d.recommended_node_id ELSE k.primary_node_id END AS recommended_node_id,
+    CASE WHEN k.n IS NULL THEN d.recommended_sector_id ELSE k.primary_sector_id END AS recommended_sector_id, COALESCE(k.basis_ar, d.rationale_ar) AS rationale_ar, x.node_id, x.recommended_role
+    FROM tax_duplicate_review_nodes x JOIN tax_duplicate_review d ON d.n = x.n LEFT JOIN tax_duplicate_review_decisions k ON k.n = d.n
+    WHERE x.node_id = ? OR x.node_id LIKE ? ORDER BY d.n, x.node_id LIMIT 60`, id, below), []);
   const sector = id.slice(0, 4);
   const procurement = {
     rfqs_primary: (m.get(id) || ZERO).rfqs,

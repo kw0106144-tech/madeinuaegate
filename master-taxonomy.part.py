@@ -1,7 +1,7 @@
-# master-taxonomy.html: the Made in master taxonomy v0.3 (owner 2026-12-12, Command 4), STAGING ONLY. Approved by the owner for the
-# staging environment (2026-12-12 21:18 Cairo), not for the live platforms. data/master-taxonomy.js reads /api/taxonomy/*
-# (functions/_lib/master-taxonomy.js), which answers 404 on any copy that is not staging. noindex, not in the menu.
-PAGES['master-taxonomy'] = ('التصنيف الموحد لمنصات Made in – نسخة تجريبية', '', COMMON_CSS + '''
+# master-taxonomy.html: the Made in master taxonomy v0.3 (owner 2026-12-12, Command 4). Approved for staging (21:18 Cairo) and, with
+# khaled's «كده نفذ وارفع كل حاجه علي المواقع حية» (23:39 Cairo), for the live platform. data/master-taxonomy.js reads /api/taxonomy/*
+# (functions/_lib/master-taxonomy.js) and words itself by stats.env. noindex; linked from the site menu.
+PAGES['master-taxonomy'] = ('التصنيف الموحد لمنصات Made in', '', COMMON_CSS + '''
 .tx { padding-block: 22px 70px; display: flex; flex-direction: column; gap: 14px; }
 .tx-top { background: linear-gradient(135deg, #005A2B, #00843D); color: #fff; border-radius: 18px; padding: 16px 18px; }
 .tx-top h1 { margin: 0 0 4px; font-size: 1.3rem; } .tx-top p { margin: 0; opacity: .92; font-size: .9rem; }
@@ -105,7 +105,7 @@ html.tt-lock, html.tt-lock body { overflow: hidden; }
 }
 ''', '''
 <main class="wrap tx" id="top" translate="no"><div class="tx-top"><h1>التصنيف الموحد لمنصات Made in</h1><p>المرجع الواحد للقطاعات والأنشطة والمنتجات والخدمات، وربط تصنيفات المنصات الست القديمة به.</p></div>
-<div class="tx-warn" id="txVer">نسخة تجريبية للمراجعة على بيئة التجربة فقط. كل البنود بحالة «مقترح» حتى الاعتماد النهائي للمنصات الحية.</div>
+<div class="tx-warn" id="txVer">التصنيف الموحد، النسخة 0.3.</div>
 <div id="txBox" aria-live="polite"><p class="tx-m">…</p></div></main>
 <script src="data/master-taxonomy.js" defer></script>
 ''', '')

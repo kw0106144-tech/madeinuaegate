@@ -1,5 +1,5 @@
 /* The words the rule-based classification engine (functions/_lib/rfq-engine.js) looks for, per sector of the master taxonomy v0.3
-   (schema-staging/master-taxonomy.sql, tax_nodes level 1). Owner review 2026-12-12 22:07 (Cairo): «يجب أن تكون هناك معايير ثابتة، وأن
+   (schema-taxonomy/master-taxonomy.sql, tax_nodes level 1). Owner review 2026-12-12 22:07 (Cairo): «يجب أن تكون هناك معايير ثابتة، وأن
    يوضح النظام ما الذي جعله يختار S023 تحديداً». A sector is chosen only by words that NAME a product or a material of that sector; a
    word that only says where or for what the goods are used is an application (APPLICATION below), never a reason to choose a sector.
    Written by hand from the sectors' own names and descriptions (config/master-taxonomy/master-taxonomy-v0.3.json); a phrase wins over the

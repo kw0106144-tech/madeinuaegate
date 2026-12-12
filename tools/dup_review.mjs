@@ -1,4 +1,4 @@
-// Builds schema-staging/rules-review.sql from tools/dup_review_decisions.tsv (owner request 2026-12-12 22:43 Cairo).
+// Builds schema-taxonomy/rules-review.sql from tools/dup_review_decisions.tsv (owner request 2026-12-12 22:43 Cairo).
 // Writes: the two disputed-record decisions khaled approved for staging, and the review of the product names that sit under more than
 // one sector (one row per name, one row per node with its recommended role). Nothing is applied to tax_product_roles or to any node:
 // every review row is a recommendation waiting for the owner. Run:  node tools/dup_review.mjs [--check]
@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { D1 } from "../functions/_tests/pay-helpers.mjs";
 import { duplicateProducts } from "../functions/_lib/product-rules.js";
 
-const ROOT = new URL("..", import.meta.url).pathname, SD = ROOT + "schema-staging/", OUT = SD + "rules-review.sql";
+const ROOT = new URL("..", import.meta.url).pathname, SD = ROOT + "schema-taxonomy/", OUT = SD + "rules-review.sql";
 const d = new D1();
 d.db.exec(readdirSync(SD).filter(f => f.endsWith(".sql") && f !== "rules-review.sql").sort().map(f => readFileSync(SD + f, "utf8")).join("\n"));
 const groups = (await duplicateProducts(d, 10000)).groups.filter(g => !g.decided);

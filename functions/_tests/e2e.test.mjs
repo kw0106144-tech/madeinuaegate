@@ -11,8 +11,8 @@ import { followUpRun } from "../_lib/rfq-followup.js";
 import { sendMail } from "../_lib/mail.js";
 import { onRequest as route } from "../api/e2e/[[path]].js";
 
-const SDIR = new URL("../../schema-staging/", import.meta.url);
-const STAGING_SQL = readdirSync(SDIR).filter(f => f.endsWith(".sql")).sort().map(f => readFileSync(new URL(f, SDIR), "utf8")).join("\n");
+const SDIRS = ["../../schema-taxonomy/", "../../schema-staging/"].map(u => new URL(u, import.meta.url));
+const STAGING_SQL = SDIRS.flatMap(D => readdirSync(D).filter(f => f.endsWith(".sql")).sort().map(f => readFileSync(new URL(f, D), "utf8"))).join("\n");
 const KEY = "k".repeat(40);
 function freshEnv(over = {}) {
   const d = new D1(); d.db.exec(STAGING_SQL); d.db.exec(STAGING_SQL);

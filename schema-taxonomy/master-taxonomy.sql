@@ -1,6 +1,6 @@
--- Made in master taxonomy (owner 2026-12-12, Command 4), schema v0.3. STAGING ONLY: deploy/ci-deploy.sh applies schema-staging/*.sql
--- only when STAGING = "1" (the madeinuaegate-staging project and the muae-db-staging database); the production workflow never reads
--- this folder. The owner approved v0.3 at 2026-12-12 21:18 (Cairo) for the staging environment only, not for the live platforms.
+-- Made in master taxonomy (owner 2026-12-12, Command 4), schema v0.3. deploy/ci-deploy.sh applies schema-taxonomy/*.sql on the staging copy
+-- and, since khaled's approval of 2026-12-12 23:39 (Cairo) «كده نفذ وارفع كل حاجه علي المواقع حية», on the live database too, after
+-- the full backup it takes before any schema step. v0.3 was approved for staging at 21:18 (Cairo) the same day.
 -- Additive only: CREATE ... IF NOT EXISTS and INSERT OR IGNORE (deploy/check_schema.py). Nothing here changes an existing table.
 CREATE TABLE IF NOT EXISTS tax_groups (id TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'proposed', sort_order INTEGER);
 CREATE TABLE IF NOT EXISTS tax_nodes (

@@ -1,4 +1,4 @@
-/* master-taxonomy.html: the Made in master taxonomy v0.3, staging only (ES5, no dependencies). Reads GET /api/taxonomy/* and writes nothing.
+/* master-taxonomy.html: the Made in master taxonomy v0.3, staging and, since khaled's approval of 2026-12-12 23:39 Cairo, live (ES5, no dependencies). Reads GET /api/taxonomy/* and writes nothing.
    Six tabs: the tree (owner 2026-12-12 22:45: a lazy, keyboard-navigable tree with search and a details panel, a bottom sheet on a
    phone; groups -> sectors -> ... -> items), search, the six platforms' old categories and where each maps, the RFQ
    proposals waiting for the team with their procurement source category, the classification rules (khaled 2026-12-12 22:31: one primary
@@ -10,6 +10,9 @@
   if (!box) return;
   var EN = function () { return (document.documentElement.getAttribute("lang") || "").indexOf("en") === 0; };
   var T = function (ar, en) { return EN() ? en : ar; };
+  /* live since khaled's approval of 2026-12-12 23:39 Cairo; the API says where it runs (stats.env), and the wording follows it */
+  var LIVE = false;
+  function ET(sAr, sEn, lAr, lEn) { return LIVE ? T(lAr, lEn) : T(sAr, sEn); }
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var NM = function (o) { return o ? esc(T(o.ar || o.en || o.id, o.en || o.ar || o.id)) : ""; };
   var LEVEL = { 0: ["مجموعة", "Group"], 1: ["قطاع رئيسي", "Sector"], 2: ["قطاع فرعي", "Subsector"], 3: ["نشاط", "Activity"], 4: ["فئة", "Category"], 5: ["منتج / خدمة", "Product / service"] };
@@ -54,7 +57,9 @@
       for (i = 0; i < j.levels.length; i++) { if (j.levels[i].status === "deprecated") dep += j.levels[i].n; else c[j.levels[i].level] += j.levels[i].n; }
       for (i = 0; i < j.legacy.length; i++) leg += j.legacy[i].n;
       var v = j.version || {};
-      document.getElementById("txVer").textContent = T("النسخة ", "Version ") + (v.version || "?") + T(": معتمدة لبيئة التجربة فقط، وكل البنود «مقترح» حتى الاعتماد النهائي للمنصات الحية.", ": approved for staging only; every item stays proposed until final approval for the live platforms.") +
+      LIVE = j.env === "live";
+      document.getElementById("txVer").textContent = T("النسخة ", "Version ") + (v.version || "?") + ET(": معتمدة لبيئة التجربة فقط، وكل البنود «مقترح» حتى الاعتماد النهائي للمنصات الحية.", ": approved for staging only; every item stays proposed until final approval for the live platforms.",
+        ": منشورة على المنصة الحية بموافقة خالد (12 ديسمبر 2026)، مع قراراته على الأسماء المكررة والقطاع الجديد S120. الأكواد والتصنيفات القديمة محفوظة كما هي.", ": published on the live platform with khaled's approval (12 December 2026), with his decisions on the repeated names and the new sector S120. Old codes and classifications are kept as they were.") +
         (j.revision ? T(" تصحيحات المراجعة (" + j.revision.version + ") على بيئة التجربة وتنتظر مراجعتك.", " Review fixes (" + j.revision.version + ") are on staging and await your review.") : "");
       var tiles = [[c[1], T("قطاع رئيسي", "sectors")], [c[2], T("قطاع فرعي", "subsectors")], [c[3], T("نشاط", "activities")], [c[4], T("فئة", "categories")],
         [c[5], T("منتج وخدمة", "products & services")], [dep, T("كود موقوف محفوظ", "deprecated codes kept")], [leg, T("ربط تصنيف قديم", "legacy mappings")], [j.awarding_authority, T("جهة ترسية (بُعد منفصل)", "awarding authorities")]];
@@ -214,7 +219,7 @@
       var n = j.node, c = j.counts || {}, h = "", i, a, x, lvl = n.level;
       x = { id: n.id, level: n.level, ar: n.ar, en: n.en }; if (n.group_id) x.group_id = n.group_id; put(x);
       h += '<div class="tt-dh"><p class="tt-lv">' + L(LEVEL, lvl) + '</p><h2 class="tt-dt">' + esc(T(n.ar || n.en, n.en || n.ar)) + '</h2><p class="tt-de" dir="' + (EN() ? "rtl" : "ltr") + '">' + esc(T(n.en || "", n.ar || "")) + "</p>" +
-        '<div class="tx-bs"><code class="tt-code" dir="ltr">' + esc(n.id) + "</code>" + (lvl === 0 ? "" : n.status === "deprecated" ? kb(T("موقوف", "Deprecated"), "") : kb(T("مقترح، معتمد للتجربة فقط", "Proposed, approved for staging only"), "")) + (c.pending ? kb(esc(c.pending) + " " + T("بانتظار المراجعة", "pending review"), "w") : "") + "</div></div>";
+        '<div class="tx-bs"><code class="tt-code" dir="ltr">' + esc(n.id) + "</code>" + (lvl === 0 ? "" : n.status === "deprecated" ? kb(T("موقوف", "Deprecated"), "") : kb(ET("مقترح، معتمد للتجربة فقط", "Proposed, approved for staging only", "منشور", "Published"), LIVE ? "ok" : "")) + (c.pending ? kb(esc(c.pending) + " " + T("بانتظار المراجعة", "pending review"), "w") : "") + "</div></div>";
       h += '<div class="tt-tiles">' + tile(j.children.length, T("بند فرعي", "children")) + (lvl < 3 && j.activities ? tile(j.activities.length, T("نشاط", "activities")) : "") +
         (lvl < 5 ? tile(lvl === 0 ? c.products : j.products_total, T("منتج وخدمة", "products & services")) : "") + tile(c.linked || 0, T("سجل مرتبط", "linked records"), c.linked ? "g" : "") + tile(c.rfqs || 0, T("طلب شراء أساسي", "RFQs (primary)")) + "</div>";
       x = T(n.description_ar, n.description_en); if (x) h += secn(T("الوصف", "Description"), "<p>" + esc(x) + "</p>");
@@ -235,10 +240,11 @@
       h += secn(T("فئات المشتريات والقطاعات المرتبطة", "Related procurement categories and sectors"), a.length ? li(a) : '<p class="tx-m">' + T("لا يوجد", "None") + "</p>");
       a = [];
       for (i = 0; i < (j.product_roles || []).length; i++) { x = j.product_roles[i]; a.push("<li>" + T("دور المنتج: ", "Product role: ") + "<b>" + L(PROLE, x.role) + "</b> · " + T("يُصنف المنتج في ", "filed under ") + '<code dir="ltr">' + esc(x.canonical_node_id) + "</code><span class=\"tx-sub\">" + esc(x.basis_ar) + "</span></li>"); }
-      for (i = 0; i < (j.decisions || []).length; i++) { x = j.decisions[i]; a.push("<li>" + kb(T("قرار خالد للتجربة", "khaled's staging decision"), "ok") + " " + T("السجل ", "Record ") + '<code dir="ltr">' + esc(x.entity_id) + "</code>: " + T("القطاع الأساسي ", "primary ") + esc(x.primary_sector_id) + (x.related_sector_id ? T("، علاقة مرتبطة ", ", related ") + esc(x.related_sector_id) : "") + "</li>"); }
+      for (i = 0; i < (j.decisions || []).length; i++) { x = j.decisions[i]; a.push("<li>" + kb(ET("قرار خالد للتجربة", "khaled's staging decision", "قرار خالد", "khaled's decision"), "ok") + " " + T("السجل ", "Record ") + '<code dir="ltr">' + esc(x.entity_id) + "</code>: " + T("القطاع الأساسي ", "primary ") + esc(x.primary_sector_id) + (x.related_sector_id ? T("، علاقة مرتبطة ", ", related ") + esc(x.related_sector_id) : "") + "</li>"); }
       for (i = 0; i < (j.review_items || []).length && i < 20; i++) { x = j.review_items[i]; a.push("<li>" + kb(esc(x.status === "PENDING_HUMAN_REVIEW" ? T("يحتاج مراجعة بشرية", "Needs human review") : x.status === "SEPARATE_PRODUCTS_RECOMMENDED" ? T("منتجان مختلفان", "Separate products") : T("توصية بانتظار الاعتماد", "Recommendation pending approval")), "w") + " " + esc(T(x.name_ar || x.name_en, x.name_en)) + ' <code dir="ltr">' + esc(x.node_id) + "</code> · " + L(RROLE, x.recommended_role) + (x.recommended_sector_id ? T(" · المقترح ", " · recommended ") + esc(x.recommended_sector_id) : "") + "</li>"); }
       h += secn(T("حالة التصنيف", "Classification status"), a.length ? li(a) : '<p class="tx-m">' + T("لا توجد قرارات أو مراجعات معلقة على هذا البند.", "No decisions or pending reviews on this item.") + "</p>",
-        T("كل البنود «مقترح» ومعتمدة لبيئة التجربة فقط. لا يُطبق أي تعديل تلقائياً.", "Every item is proposed and approved for staging only. Nothing is applied automatically."));
+        ET("كل البنود «مقترح» ومعتمدة لبيئة التجربة فقط. لا يُطبق أي تعديل تلقائياً.", "Every item is proposed and approved for staging only. Nothing is applied automatically.",
+          "النسخة منشورة بموافقة خالد. أي تعديل جديد يُسجل كطلب بانتظار المراجعة ولا يُطبق تلقائياً.", "This version is published with khaled's approval. Any new change is recorded as a request pending review and is never applied automatically."));
       a = []; for (i = 0; i < j.legacy.length && i < 40; i++) { x = j.legacy[i]; a.push("<li><b>" + esc(x.platform) + "</b> · " + esc(x.legacy_key) + (x.legacy_label_en ? " / " + esc(x.legacy_label_en) : "") + ' <span class="tx-m">· ' + L(MATCH, x.match) + "</span><span class=\"tx-sub\">" + src(x) + "</span></li>"); }
       if (a.length) h += secn(T("التصنيفات القديمة المربوطة", "Legacy categories mapped here") + " (" + j.legacy.length + ")", li(a), j.legacy.length > 40 ? T("يُعرض أول 40.", "First 40 shown.") : "");
       if (j.admin) h += adminPanel(j);
@@ -473,7 +479,7 @@
     for (i = 0; i < r.related.length; i++) { x = r.related[i]; o.related += '<li>' + code(x.sector_id, x.ar, x.en) + '<span class="tx-sub">' + T("السبب: ", "Basis: ") + esc(x.basis) + "</span></li>"; }
     o.related = o.related ? '<ul class="tx-l">' + o.related + "</ul>" : '<span class="tx-m">' + T("لا يوجد", "None") + "</span>";
     o.cls = '<span class="tx-bs">' + kb(esc(STATUS[r.classification_status] ? T(STATUS[r.classification_status][0], STATUS[r.classification_status][1]) : r.classification_status), (STATUS[r.classification_status] || [])[2]) + "</span>";
-    if (r.owner_decision) o.cls += '<span class="tx-bs">' + kb(T("قرار خالد: معتمد للتجربة", "khaled's decision: approved for staging"), "ok") + '</span><span class="tx-sub">' + T("القطاع الأساسي ", "Primary sector ") + esc(r.owner_decision.primary_sector) + (r.owner_decision.related_sector ? T("، وعلاقة مرتبطة ", ", related ") + esc(r.owner_decision.related_sector) : "") + (r.owner_decision.not_primary_sector ? T("، وليس ", ", not ") + esc(r.owner_decision.not_primary_sector) + T(" قطاعاً أساسياً", " as primary") : "") + T(". التفاصيل في تبويب القواعد.", ". Details in the rules tab.") + "</span>";
+    if (r.owner_decision) o.cls += '<span class="tx-bs">' + kb(ET("قرار خالد: معتمد للتجربة", "khaled's decision: approved for staging", "قرار خالد: معتمد", "khaled's decision: approved"), "ok") + '</span><span class="tx-sub">' + T("القطاع الأساسي ", "Primary sector ") + esc(r.owner_decision.primary_sector) + (r.owner_decision.related_sector ? T("، وعلاقة مرتبطة ", ", related ") + esc(r.owner_decision.related_sector) : "") + (r.owner_decision.not_primary_sector ? T("، وليس ", ", not ") + esc(r.owner_decision.not_primary_sector) + T(" قطاعاً أساسياً", " as primary") : "") + T(". التفاصيل في تبويب القواعد.", ". Details in the rules tab.") + "</span>";
     else if (r.dispute) o.cls += '<span class="tx-bs">' + kb(T("مختلف عليه: بانتظار الموافقة البشرية", "Disputed: pending human approval"), "w") + '</span><span class="tx-sub">' + T("المحرك ", "Engine ") + esc(r.dispute.engine_sector) + T("، المراجع ", ", reviewer ") + esc(r.dispute.reviewer_sector) + T(". التفاصيل في تبويب القواعد.", ". Details in the rules tab.") + "</span>";
     o.conf = '<span class="tx-bs">' + lab(BAND, c.band) + ' <b class="tx-sc">' + esc(c.score) + "/100</b></span>" +
       '<span class="tx-sub">' + (c.proposed_terms && c.proposed_terms.length ? T("الكلمات التي اختارت القطاع: ", "Words naming the sector: ") + esc(c.proposed_terms.map(function (t) { return "«" + t.term + "»"; }).join("، ")) : T("لا كلمة في النص تدعم القطاع المقترح", "No word in the text supports the proposed sector")) + "</span>" +
@@ -579,15 +585,16 @@
       for (i = 0; i < j.roles.length; i++) { r = j.roles[i]; h += "<tr><td>" + sec(r.node_id, r.ar) + "</td><td>" + esc(r.role_ar) + "</td><td><code>" + esc(r.canonical_node_id) + "</code></td><td>" + esc(r.basis_ar) + "</td></tr>"; }
       h += "</table></div>";
       h += "<h3>" + T("السجلان المختلف عليهما وقرار خالد", "The two disputed records and khaled's decision") + "</h3>" +
-        '<p class="tx-sub">' + T("المحرك والمراجع معروضان جنباً إلى جنب مع النص الأصلي. القرار من خالد ومعتمد لبيئة التجربة فقط، وسجل الخلاف نفسه محفوظ كما هو.", "Engine and reviewer side by side with the original text. The decision is khaled's, approved for staging only; the dispute record itself is kept as it was.") + "</p>";
+        '<p class="tx-sub">' + ET("المحرك والمراجع معروضان جنباً إلى جنب مع النص الأصلي. القرار من خالد ومعتمد لبيئة التجربة فقط، وسجل الخلاف نفسه محفوظ كما هو.", "Engine and reviewer side by side with the original text. The decision is khaled's, approved for staging only; the dispute record itself is kept as it was.",
+          "المحرك والمراجع معروضان جنباً إلى جنب مع النص الأصلي. القرار من خالد ومنشور، وسجل الخلاف نفسه محفوظ كما هو.", "Engine and reviewer side by side with the original text. The decision is khaled's and published; the dispute record itself is kept as it was.") + "</p>";
       for (i = 0; i < j.disputes.length; i++) {
         d = j.disputes[i];
-        h += '<div class="tx-n"><p><b>' + T("السجل ", "Record ") + "<code>" + esc(d.entity_id) + "</code></b> " + (d.owner_decision ? kb(T("قرار خالد: معتمد للتجربة", "khaled's decision: approved for staging"), "ok") : kb(esc(d.status === "PENDING_HUMAN_APPROVAL" ? T("بانتظار الموافقة البشرية", "Pending human approval") : T("تقرر", "Decided")), d.status === "PENDING_HUMAN_APPROVAL" ? "w" : "")) + "</p>";
+        h += '<div class="tx-n"><p><b>' + T("السجل ", "Record ") + "<code>" + esc(d.entity_id) + "</code></b> " + (d.owner_decision ? kb(ET("قرار خالد: معتمد للتجربة", "khaled's decision: approved for staging", "قرار خالد: معتمد", "khaled's decision: approved"), "ok") : kb(esc(d.status === "PENDING_HUMAN_APPROVAL" ? T("بانتظار الموافقة البشرية", "Pending human approval") : T("تقرر", "Decided")), d.status === "PENDING_HUMAN_APPROVAL" ? "w" : "")) + "</p>";
         if (d.owner_decision) { x = d.owner_decision;
           h += '<div class="tx-rc"><b>' + T("القرار", "Decision") + "</b><dl class=\"tx-dl\"><dt>" + T("القطاع الأساسي", "Primary sector") + "</dt><dd>" + sec(x.primary_sector, x.primary_ar) + "</dd>" +
             (x.related_sector ? "<dt>" + T("علاقة مرتبطة (ليست قطاعاً أساسياً)", "Related (not a primary sector)") + "</dt><dd>" + sec(x.related_sector, x.related_ar) + "</dd>" : "") +
             (x.not_primary_sector && x.not_primary_sector !== x.related_sector ? "<dt>" + T("ليس قطاعاً أساسياً", "Not the primary sector") + "</dt><dd>" + sec(x.not_primary_sector, x.not_primary_ar) + "</dd>" : "") +
-            "<dt>" + T("الأساس", "Basis") + "</dt><dd>" + esc(x.basis_ar) + "</dd><dt>" + T("صاحب القرار والوقت", "Decided by and when") + "</dt><dd>" + esc(x.by) + " · " + esc(x.at) + " · " + T("نطاقه: بيئة التجربة", "scope: staging") + "</dd></dl></div>"; }
+            "<dt>" + T("الأساس", "Basis") + "</dt><dd>" + esc(x.basis_ar) + "</dd><dt>" + T("صاحب القرار والوقت", "Decided by and when") + "</dt><dd>" + esc(x.by) + " · " + esc(x.at) + " · " + ET("نطاقه: بيئة التجربة", "scope: staging", "نطاقه: المنصة الحية", "scope: live") + "</dd></dl></div>"; }
         h += "<p><b>" + T("السؤال: ", "Question: ") + "</b>" + esc(d.question_ar) + "</p><p><b>" + T("قاعدة خالد: ", "khaled's rule: ") + "</b>" + esc(d.owner_rule_ar) + "</p>";
         row = function (label, a) { return "<tr><th>" + label + "</th><td>" + a + "</td></tr>"; };
         h += '<div class="tx-tw"><table class="tx-tb"><tr><th colspan="2">' + T("النص الأصلي كما في السجل", "Original text as recorded") + "</th></tr>" +
@@ -626,12 +633,14 @@
   }
   /* the review of the names in more than one sector (owner 22:43): original sectors, recommendation, rationale, status; nothing applied */
   var RVF = "";
+  function RVC(k) { return k === "PENDING_HUMAN_REVIEW" || k === "PENDING_RULE" ? "w" : (k === "APPROVED" || k === "KEPT_SEPARATE" ? "ok" : ""); }
   function review167(v) {
     if (!v || !v.available) return '<p class="tx-m">' + T("مراجعة الأسماء المكررة غير متاحة على هذه النسخة.", "The duplicate-name review is not available on this copy.") + "</p>";
-    var h = "<h3>" + T("مراجعة الأسماء الموجودة في أكثر من قطاع: توصيات بانتظار اعتمادك", "Review of names in more than one sector: recommendations pending your approval") + "</h3>", k, i, r, n;
-    h += '<p class="tx-sub">' + T("لكل اسم: القطاعات الأصلية، والقطاع الأساسي المقترح، والسبب، والحالة. لم يُطبق أي شيء على الشجرة: لا حذف ولا دمج ولا نقل، والأسماء العامة باقية للمراجعة البشرية.", "For each name: the original sectors, the recommended primary sector, the rationale and the status. Nothing is applied to the tree: no deletion, merge or move; generic names stay for human review.") + "</p>";
+    var dd = v.decisions > 0, h = "<h3>" + (dd ? T("الأسماء الموجودة في أكثر من قطاع: قرارات خالد", "Names in more than one sector: khaled's decisions") : T("مراجعة الأسماء الموجودة في أكثر من قطاع: توصيات بانتظار اعتمادك", "Review of names in more than one sector: recommendations pending your approval")) + "</h3>", k, i, r, n;
+    h += '<p class="tx-sub">' + (dd ? T("لكل اسم: القطاعات الأصلية، وقرار خالد، والقطاع الأساسي إن وُجد، وسببه. لا حذف ولا دمج ولا نقل لأي بند: البند الأصلي يبقى في مكانه ويظهر دوره بجانبه. ما ينتظر قاعدة عامة أو مراجعة يظهر بحالته.", "For each name: the original sectors, khaled's decision, the primary sector if any, and why. No item is deleted, merged or moved: each original item stays where it is with its role beside it. What waits on a general rule or a review shows with its status.") :
+      T("لكل اسم: القطاعات الأصلية، والقطاع الأساسي المقترح، والسبب، والحالة. لم يُطبق أي شيء على الشجرة: لا حذف ولا دمج ولا نقل، والأسماء العامة باقية للمراجعة البشرية.", "For each name: the original sectors, the recommended primary sector, the rationale and the status. Nothing is applied to the tree: no deletion, merge or move; generic names stay for human review.")) + "</p>";
     h += '<div class="tx-bs">' + kb(T("الإجمالي ", "Total ") + esc(v.total), "");
-    for (k in v.counts) if (v.counts.hasOwnProperty(k)) h += kb(esc(T((v.statuses[k] || {}).ar || k, (v.statuses[k] || {}).en || k)) + " " + esc(v.counts[k]), k === "PENDING_HUMAN_REVIEW" ? "w" : (k === "APPROVED" ? "ok" : ""));
+    for (k in v.counts) if (v.counts.hasOwnProperty(k)) h += kb(esc(T((v.statuses[k] || {}).ar || k, (v.statuses[k] || {}).en || k)) + " " + esc(v.counts[k]), RVC(k));
     h += '</div><div class="tx-filt"><label class="tx-fl">' + T("الحالة", "Status") + '<select id="txRvS"><option value="">' + T("الكل", "All") + "</option>";
     for (k in v.statuses) if (v.statuses.hasOwnProperty(k) && v.counts[k]) h += '<option value="' + esc(k) + '"' + (RVF === k ? " selected" : "") + ">" + esc(T(v.statuses[k].ar, v.statuses[k].en)) + "</option>";
     h += '</select></label></div><div class="tx-cards" id="txRvL" style="display:flex">';
@@ -639,10 +648,11 @@
       r = v.rows[i];
       if (RVF && r.status !== RVF) continue;
       h += '<div class="tx-rc"><div class="tx-rh"><h3>' + esc(r.n) + ". " + esc(T(r.name_ar || r.name_en, r.name_en)) + (r.name_ar ? '<span class="tx-sub">' + esc(r.name_en) + "</span>" : "") + "</h3>" +
-        kb(esc(T(r.status_ar, (v.statuses[r.status] || {}).en || r.status)), r.status === "PENDING_HUMAN_REVIEW" ? "w" : (r.status === "APPROVED" ? "ok" : "")) + '</div><dl class="tx-dl">' +
+        kb(esc(T(r.status_ar, (v.statuses[r.status] || {}).en || r.status)), RVC(r.status)) + '</div><dl class="tx-dl">' +
         "<dt>" + T("القطاعات الأصلية", "Original sectors") + "</dt><dd>" + esc(r.original_sectors.join("، ")) + "</dd>" +
-        "<dt>" + T("القطاع الأساسي المقترح", "Recommended primary sector") + "</dt><dd>" + (r.recommended_sector_id ? sec(r.recommended_sector_id, r.sector_ar) + (r.recommended_node_id ? '<span class="tx-sub">' + T("البند: ", "Item: ") + "<code>" + esc(r.recommended_node_id) + "</code></span>" : "") : '<span class="tx-m">' + T("لا توصية: ", "No recommendation: ") + esc(T(r.status_ar, r.status)) + "</span>") + "</dd>" +
-        "<dt>" + T("السبب", "Rationale") + "</dt><dd>" + esc(r.rationale_ar) + (r.policy ? '<span class="tx-sub tx-wn">' + T("سؤال سياسة: ", "Policy question: ") + esc(r.policy) + "</span>" : "") + "</dd>" +
+        "<dt>" + (r.decision ? T("القطاع الأساسي", "Primary sector") : T("القطاع الأساسي المقترح", "Recommended primary sector")) + "</dt><dd>" + (r.recommended_sector_id ? sec(r.recommended_sector_id, r.sector_ar) + (r.recommended_node_id ? '<span class="tx-sub">' + T("البند: ", "Item: ") + "<code>" + esc(r.recommended_node_id) + "</code></span>" : "") : '<span class="tx-m">' + T("لا توصية: ", "No recommendation: ") + esc(T(r.status_ar, r.status)) + "</span>") + "</dd>" +
+        (r.decision ? "<dt>" + T("قرار خالد", "khaled's decision") + "</dt><dd>" + esc(r.decision.basis_ar) + (r.decision.at ? '<span class="tx-sub">' + esc(r.decision.by) + " · " + esc(r.decision.at) + "</span>" : "") + "</dd>" : "") +
+        "<dt>" + (r.decision ? T("التوصية الأصلية وسببها", "Original recommendation and rationale") : T("السبب", "Rationale")) + "</dt><dd>" + (r.decision && r.recommendation && r.recommendation.node_id ? "<code>" + esc(r.recommendation.node_id) + "</code> " : "") + esc(r.rationale_ar) + (r.policy ? '<span class="tx-sub tx-wn">' + T("سؤال سياسة: ", "Policy question: ") + esc(r.policy) + "</span>" : "") + "</dd>" +
         "<dt>" + T("دور كل بند", "Role of each item") + "</dt><dd><ul class=\"tx-l\">";
       for (k = 0; k < r.nodes.length; k++) { n = r.nodes[k]; h += "<li><code>" + esc(n.node_id) + "</code> " + esc(n.sector_ar || n.sector_id) + " · " + esc(n.role_ar) + "</li>"; }
       h += "</ul></dd></dl></div>";

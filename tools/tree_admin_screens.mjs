@@ -1,7 +1,7 @@
 // The admin view of the redesigned sector tree (owner 2026-12-12 22:45, point 5), pictured on this runner only:
 //   node tools/tree_admin_screens.mjs <built site dir> <outdir>
 // It serves the built site from 127.0.0.1 and answers /api/taxonomy/* with the real handler over an in-memory copy of the staging schema
-// (schema/*.sql + schema-staging/*.sql, the same files the tests use). The admin session is made in that in-memory copy with the
+// (schema/*.sql + schema-taxonomy/*.sql, the same files the tests use). The admin session is made in that in-memory copy with the
 // platform's own sign-in (the code e-mail is caught in memory, nothing is sent). Nothing touches the staging or live database.
 import { createServer } from "node:http";
 import { readFileSync, readdirSync, existsSync, statSync, mkdirSync } from "node:fs";
@@ -14,7 +14,7 @@ import { handleAuth } from "../functions/_lib/auth.js";
 const [site, out = "screens"] = process.argv.slice(2);
 if (!site || !existsSync(join(site, "master-taxonomy.html"))) { console.error("built site directory needed"); process.exit(1); }
 mkdirSync(out, { recursive: true });
-const SD = new URL("../schema-staging/", import.meta.url);
+const SD = new URL("../schema-taxonomy/", import.meta.url);
 const db = new D1(); db.db.exec(readdirSync(SD).filter(f => f.endsWith(".sql")).sort().map(f => readFileSync(new URL(f, SD), "utf8")).join("\n"));
 const env = { DB: db, STAGING: "1", AUTH_SECRET: "local-render-secret-not-real-0123456789", RESEND_API_KEY: "re_local_dummy" };
 const ADMIN = "info@madeinuaegate.ae";

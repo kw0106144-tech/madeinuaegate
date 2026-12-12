@@ -1,4 +1,4 @@
-/* The permanent classification rule (owner 2026-12-12 22:31 Cairo), staging only (tables in schema-staging/rules-product-roles.sql):
+/* The permanent classification rule (owner 2026-12-12 22:31 Cairo), tables in schema-taxonomy/rules-product-roles.sql:
      1. a PRODUCT has exactly one primary sector, the sector that manufactures it (tax_assignments entity_type 'product', is_primary 1);
      2. a SUPPLIER / FACTORY may have several verified activities (tax_assignments entity_type 'member');
      3. an APPLICATION / END USE is a separate link (tax_application_links) and never becomes the product's primary sector by itself.
@@ -106,14 +106,16 @@ export async function disputes(db) {
   return out;
 }
 
-/* the review of the product names that sit under more than one sector (tools/dup_review.mjs, schema-staging/rules-review.sql):
+/* the review of the product names that sit under more than one sector (tools/dup_review.mjs, schema-taxonomy/rules-review.sql):
    a recommendation per name with the original sectors, the recommended primary node and sector, the rationale and the status.
    Nothing here is applied to the tree or to tax_product_roles. */
 export const REVIEW_STATUS = Object.freeze({
   RECOMMENDED_PENDING_APPROVAL: { ar: "توصية بانتظار الاعتماد", en: "Recommended, pending approval" },
   SEPARATE_PRODUCTS_RECOMMENDED: { ar: "منتجان مختلفان بنفس الاسم", en: "Separate products recommended" },
   PENDING_HUMAN_REVIEW: { ar: "يحتاج مراجعة بشرية", en: "Pending human review" },
-  APPROVED: { ar: "معتمد", en: "Approved" }, REJECTED: { ar: "مرفوض", en: "Rejected" },
+  APPROVED: { ar: "معتمد: قطاع أساسي واحد", en: "Approved: one primary sector" }, REJECTED: { ar: "مرفوض", en: "Rejected" },
+  KEPT_SEPARATE: { ar: "معتمد: يبقى منفصلاً في كل قطاع", en: "Approved: kept separate in each sector" },
+  PENDING_RULE: { ar: "بانتظار قاعدة عامة", en: "Pending a general rule" },
 });
 export const REVIEW_ROLES = Object.freeze({
   PRIMARY_PRODUCT: { ar: "القطاع الأساسي المقترح", en: "Recommended primary" },
@@ -123,16 +125,43 @@ export const REVIEW_ROLES = Object.freeze({
   SEPARATE_PRODUCT: { ar: "منتج مستقل", en: "Separate product" },
   PENDING_HUMAN_REVIEW: { ar: "بانتظار المراجعة", en: "Pending review" },
 });
+/* khaled's decisions (schema-taxonomy/tree-decisions-r5.sql) are read over the review, which itself stays as it was written:
+   the decided status and primary node show, the original recommendation stays visible under "recommendation". */
 export async function duplicateReview(db) {
-  let rows = [], nodes = [];
+  let rows = [], nodes = [], decided = [];
   try {
     rows = await all(db, `SELECT r.*, ${NAME("r.recommended_node_id", "ar")} AS node_ar, ${NAME("r.recommended_sector_id", "ar")} AS sector_ar FROM tax_duplicate_review r ORDER BY r.n`);
     nodes = await all(db, `SELECT x.n, x.node_id, x.sector_id, x.recommended_role, ${NAME("x.sector_id", "ar")} AS sector_ar FROM tax_duplicate_review_nodes x ORDER BY x.n, x.node_id`);
   } catch (e) { return { available: false, total: 0, counts: {}, rows: [] }; }
-  const by = new Map(); for (const x of nodes) { if (!by.has(x.n)) by.set(x.n, []); by.get(x.n).push({ ...x, role_ar: (REVIEW_ROLES[x.recommended_role] || {}).ar || x.recommended_role }); }
-  const counts = {}; for (const r of rows) counts[r.status] = (counts[r.status] || 0) + 1;
-  return { available: true, total: rows.length, counts, statuses: REVIEW_STATUS, roles: REVIEW_ROLES,
-    rows: rows.map(r => ({ ...r, status_ar: (REVIEW_STATUS[r.status] || {}).ar || r.status, original_sectors: r.original_sectors.split(" "), nodes: by.get(r.n) || [] })) };
+  try {
+    decided = await all(db, `SELECT d.*, ${NAME("d.primary_node_id", "ar")} AS node_ar, ${NAME("d.primary_sector_id", "ar")} AS sector_ar FROM tax_duplicate_review_decisions d`);
+  } catch (e) { decided = []; }
+  const dec = new Map(decided.map(d => [d.n, d]));
+  const role = (d, x) => {
+    if (!d) return x.recommended_role;
+    if (d.status === "APPROVED") return x.node_id === d.primary_node_id ? "PRIMARY_PRODUCT" : (x.recommended_role === "PRIMARY_PRODUCT" || x.recommended_role === "PENDING_HUMAN_REVIEW" ? "RELATED_PROCUREMENT" : x.recommended_role);
+    if (d.status === "KEPT_SEPARATE") return "SEPARATE_PRODUCT";
+    return x.recommended_role;
+  };
+  const by = new Map();
+  for (const x of nodes) {
+    if (!by.has(x.n)) by.set(x.n, []);
+    const r = role(dec.get(x.n), x);
+    by.get(x.n).push({ ...x, recommended_role: r, role_ar: (REVIEW_ROLES[r] || {}).ar || r });
+  }
+  const out = rows.map(r => {
+    const d = dec.get(r.n), o = { ...r, original_sectors: r.original_sectors.split(" "), nodes: by.get(r.n) || [], decision: null };
+    if (d) {
+      o.recommendation = { status: r.status, node_id: r.recommended_node_id, sector_id: r.recommended_sector_id, node_ar: r.node_ar, sector_ar: r.sector_ar };
+      o.decision = { status: d.status, basis_ar: d.basis_ar, by: d.decided_by, at: d.decided_at, version: d.version };
+      o.status = d.status; o.recommended_node_id = d.primary_node_id; o.recommended_sector_id = d.primary_sector_id; o.node_ar = d.node_ar; o.sector_ar = d.sector_ar;
+      if (d.decided_by) { o.approved_by = d.decided_by; o.approved_at = d.decided_at; }
+    }
+    o.status_ar = (REVIEW_STATUS[o.status] || {}).ar || o.status;
+    return o;
+  });
+  const counts = {}; for (const r of out) counts[r.status] = (counts[r.status] || 0) + 1;
+  return { available: true, total: out.length, counts, statuses: REVIEW_STATUS, roles: REVIEW_ROLES, decisions: decided.length, rows: out };
 }
 
 export async function rulesView(db) {

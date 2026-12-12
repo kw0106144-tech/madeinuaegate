@@ -92,7 +92,8 @@ const tech = (rows, admin, key = "list") => rows.map(r => {
 
 async function stats(db) {
   const version = await one(db, "SELECT version, status, approved_for, approved_by, approved_at, note FROM tax_versions WHERE approved_by IS NOT NULL ORDER BY version DESC LIMIT 1");
-  const revision = await one(db, "SELECT version, status, approved_for, approved_by, approved_at, note FROM tax_versions WHERE approved_by IS NULL ORDER BY version DESC LIMIT 1");
+  /* a revision still waiting is one newer than the latest approved version (khaled's «نفذ» of 23:39 covers 0.3-r1 to r4) */
+  const revision = await one(db, "SELECT version, status, approved_for, approved_by, approved_at, note FROM tax_versions WHERE approved_by IS NULL AND version > ? ORDER BY version DESC LIMIT 1", version ? version.version : "");
   const levels = await all(db, "SELECT level, status, COUNT(*) AS n FROM tax_nodes GROUP BY level, status ORDER BY level, status");
   const legacy = await all(db, "SELECT platform, match, COUNT(*) AS n FROM tax_legacy_map GROUP BY platform, match ORDER BY platform, match");
   const review = await all(db, "SELECT status, COUNT(*) AS n FROM tax_assignment_review GROUP BY status");
@@ -217,7 +218,8 @@ async function review(db, admin) {
 
 export async function handleMasterTaxonomy(request, env) {
   try {
-    if (!isStaging(env)) return json(404, { error: "not found", code: "not_found" });
+    /* live since khaled's approval of 2026-12-12 23:39 Cairo («كده نفذ وارفع كل حاجه علي المواقع حية»); the synthetic E2E stays staging-only (e2e.js) */
+    const where = isStaging(env) ? "staging" : "live";
     const db = needDb(env), url = new URL(request.url), p = url.pathname.replace(/\/+$/, "").replace(/^\/api\/taxonomy/, "") || "/stats";
     /* the one write: an admin's change REQUEST, stored pending approval and never applied here (owner 22:45, point 5) */
     if (p === "/proposals") {
@@ -230,7 +232,7 @@ export async function handleMasterTaxonomy(request, env) {
     }
     if (request.method !== "GET") return json(405, { error: "GET only", code: "method" });
     const admin = (p === "/node" || p === "/legacy" || p === "/review") && await isAdmin(request, env);
-    if (p === "/stats") return json(200, await stats(db));
+    if (p === "/stats") return json(200, { ...(await stats(db)), env: where });
     if (p === "/groups") return json(200, await groups(db));
     if (p === "/node") return json(200, await node(db, String(url.searchParams.get("id") || ""), admin));
     if (p === "/search") return json(200, await search(db, url));

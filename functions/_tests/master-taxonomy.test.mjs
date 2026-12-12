@@ -1,5 +1,5 @@
-// The master taxonomy v0.3 (owner 2026-12-12, Command 4): staging only, read only, nothing approved, nothing pending lost.
-// D1 = node:sqlite with every schema/*.sql (pay-helpers.mjs) + schema-staging/*.sql applied twice (idempotent).
+// The master taxonomy v0.3 (owner 2026-12-12, Command 4): staging and, since khaled's approval of 23:39 Cairo, live; read only, nothing pending lost.
+// D1 = node:sqlite with every schema/*.sql (pay-helpers.mjs) + schema-taxonomy/*.sql + schema-staging/*.sql applied twice (idempotent).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -12,8 +12,8 @@ import { setProductPrimary, canonicalOf, primaryViolations } from "../_lib/produ
 import { onRequest as route } from "../api/taxonomy/[[path]].js";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
-const SDIR = new URL("../../schema-staging/", import.meta.url);
-const STAGING_SQL = readdirSync(SDIR).filter(f => f.endsWith(".sql")).sort().map(f => readFileSync(new URL(f, SDIR), "utf8")).join("\n");
+const SDIRS = ["../../schema-taxonomy/", "../../schema-staging/"].map(u => new URL(u, import.meta.url));
+const STAGING_SQL = SDIRS.flatMap(D => readdirSync(D).filter(f => f.endsWith(".sql")).sort().map(f => readFileSync(new URL(f, D), "utf8"))).join("\n");
 function stagingDb() { const d = new D1(); d.db.exec(STAGING_SQL); d.db.exec(STAGING_SQL); return d; }
 let DB = null;
 const env = (over = {}) => ({ DB: DB || (DB = stagingDb()), STAGING: "1", ...over });
@@ -22,17 +22,19 @@ const one = sql => env().DB.rows(sql)[0];
 
 test("the committed seed is what the approved v0.3 JSON makes, and it only adds", () => {
   execFileSync("python3", ["tools/master_taxonomy.py", "--check"], { cwd: ROOT });
-  execFileSync("python3", ["deploy/check_schema.py", "schema-staging"], { cwd: ROOT });
+  execFileSync("python3", ["deploy/check_schema.py", "schema-taxonomy"], { cwd: ROOT });
 });
 
 test("every node, name, legacy mapping and log entry is loaded, none approved, nothing lost", () => {
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes").n, 6850);
+  /* 6850 original nodes plus S120 and S120.01 (khaled 23:42: «مش منتج مصنع اعمل قطاع باسم منتجات غير مصنعه») */
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes").n, 6852);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE version = '0.3'").n, 6850);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE status = 'approved'").n, 0, "v0.3 is approved for staging, no node is approved");
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE status = 'deprecated'").n, 12);
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE level = 1 AND status = 'proposed'").n, 119);
-  assert.deepEqual(env().DB.rows("SELECT level, COUNT(*) AS n FROM tax_nodes WHERE status = 'proposed' GROUP BY level ORDER BY level").map(r => r.n), [119, 578, 795, 1147, 4199]);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE level = 1 AND status = 'proposed'").n, 120);
+  assert.deepEqual(env().DB.rows("SELECT level, COUNT(*) AS n FROM tax_nodes WHERE status = 'proposed' GROUP BY level ORDER BY level").map(r => r.n), [120, 579, 795, 1147, 4199]);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_groups").n, 20);
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_names").n, 2 * 6850 + 2 * 20);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_names").n, 2 * 6852 + 2 * 20);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_legacy_map").n, 3108, "every legacy value of the six platforms is kept");
   assert.deepEqual(env().DB.rows("SELECT platform, COUNT(*) AS n FROM tax_legacy_map GROUP BY platform ORDER BY platform").map(r => r.platform + ":" + r.n), ["EG:901", "KW:204", "OM:220", "QA:350", "SA:660", "UAE:773"]);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_legacy_map WHERE legacy_ref IS NOT NULL").n, 52, "the four 13-item lists keep their legacy codes");
@@ -42,7 +44,8 @@ test("every node, name, legacy mapping and log entry is loaded, none approved, n
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE status = 'deprecated' AND (replaced_by IS NULL OR replaced_by NOT IN (SELECT id FROM tax_nodes))").n, 0, "every retired code points to a live one");
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_awarding_authority").n, 13);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3'").n, 28);
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog").n, 45, "the owner reviews add five, three, six (product rules, 22:31) and three (decisions and review, 22:43) entries");
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog").n, 50, "the owner reviews add five, three, six (product rules, 22:31), three (decisions and review, 22:43) and five (go-live decisions, 23:42) entries");
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3-r5'").n, 5);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3-r4'").n, 3);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3-r3'").n, 6);
   const v = one("SELECT * FROM tax_versions WHERE version = '0.3'");
@@ -62,15 +65,19 @@ test("pending items stay pending; the two management decisions are kept apart fr
   assert.equal(one("SELECT ownership FROM buyer_ownership WHERE buyer_id = 'ae-adnoc'").ownership, "STATE_OWNED");
 });
 
-test("the API answers on staging only, reads only, and validates its input", async () => {
-  assert.equal((await G("/stats", env({ STAGING: "" }))).status, 404, "not on the live site");
-  assert.equal((await G("/stats", env({ STAGING: undefined }))).status, 404);
+test("the API answers on staging and live (khaled 23:39), reads only, and validates its input", async () => {
+  const live = await G("/stats", env({ STAGING: "" }));
+  assert.equal(live.status, 200, "live since khaled's approval"); assert.equal(live.j.env, "live");
+  assert.equal((await G("/stats", env({ STAGING: undefined }))).j.env, "live");
+  assert.equal((await G("/stats")).j.env, "staging");
+  assert.equal(live.j.version.version, "0.3-r5"); assert.equal(live.j.version.approved_for, "live");
+  assert.equal(live.j.revision, null, "the review fixes r1 to r4 are covered by «نفذ»: nothing older waits");
   const post = await handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/stats", { method: "POST", body: "{}" }), env());
   assert.equal(post.status, 405);
   const s = await G("/stats");
-  assert.equal(s.status, 200); assert.equal(s.j.version.approved_for, "staging"); assert.equal(s.j.awarding_authority, 13);
+  assert.equal(s.status, 200); assert.equal(s.j.version.approved_for, "live"); assert.equal(s.j.awarding_authority, 13);
   const g = await G("/groups");
-  assert.equal(g.j.groups.length, 20); assert.equal(g.j.groups.reduce((a, x) => a + x.sectors.length, 0), 119);
+  assert.equal(g.j.groups.length, 20); assert.equal(g.j.groups.reduce((a, x) => a + x.sectors.length, 0), 120);
   const n = await G("/node?id=S119");
   assert.equal(n.status, 200); assert.equal(n.j.node.id, "S119"); assert.equal(n.j.children.length, 7);
   assert.ok(n.j.replaces.some(x => x.id === "S113.05"), "the retired handicrafts subsector points here");
@@ -89,7 +96,7 @@ test("the API answers on staging only, reads only, and validates its input", asy
   assert.equal(ex.j.total, 13);
   const r = await G("/review");
   assert.equal(r.j.rows.length, 36); assert.equal(r.j.categories.length, 5);
-  assert.equal((await G("/changes")).j.rows.length, 45);
+  assert.equal((await G("/changes")).j.rows.length, 50);
   const viaRoute = await route({ request: new Request(ORIGIN + "/api/taxonomy/stats"), env: env() });
   assert.equal(viaRoute.status, 200);
   const before = one("SELECT COUNT(*) AS n FROM tax_nodes").n;
@@ -238,29 +245,67 @@ test("khaled 2026-12-12 22:31: one primary sector per product, activities and en
   assert.equal(one("SELECT approved_by FROM tax_versions WHERE version = '0.3-r3'").approved_by, null);
 });
 
-test("khaled 2026-12-12 22:43: the 167 names in several sectors reviewed one by one, nothing applied", async () => {
+test("khaled 2026-12-12 22:43: the 167 names in several sectors reviewed one by one; the review itself is kept as written", async () => {
   const V = (await G("/rules")).j.review;
   assert.equal(V.available, true); assert.equal(V.total, 167);
-  assert.deepEqual(V.counts, { RECOMMENDED_PENDING_APPROVAL: 120, SEPARATE_PRODUCTS_RECOMMENDED: 16, PENDING_HUMAN_REVIEW: 31 });
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_duplicate_review WHERE approved_by IS NOT NULL OR status IN ('APPROVED','REJECTED')").n, 0, "nothing approved automatically");
+  assert.deepEqual(env().DB.rows("SELECT status, COUNT(*) AS n FROM tax_duplicate_review GROUP BY status ORDER BY status").map(r => r.status + ":" + r.n),
+    ["PENDING_HUMAN_REVIEW:31", "RECOMMENDED_PENDING_APPROVAL:120", "SEPARATE_PRODUCTS_RECOMMENDED:16"], "the review rows are not rewritten");
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_duplicate_review WHERE approved_by IS NOT NULL OR status IN ('APPROVED','REJECTED')").n, 0, "the decisions live in their own table");
   for (const r of V.rows) {
     assert.ok(r.original_sectors.length >= 2 && r.rationale_ar && r.nodes.length >= 2, "row " + r.n);
     const prim = r.nodes.filter(x => x.recommended_role === "PRIMARY_PRODUCT");
-    if (r.status === "RECOMMENDED_PENDING_APPROVAL") {
-      assert.ok(r.recommended_node_id && r.recommended_sector_id, "row " + r.n);
-      assert.ok(prim.length <= 1, "at most one recommended primary node, row " + r.n);
-      assert.equal(one(`SELECT level FROM tax_nodes WHERE id = '${r.recommended_node_id}'`).level, 5);
-    } else { assert.equal(prim.length, 0, "no primary for row " + r.n); assert.equal(r.recommended_node_id, null); }
+    assert.ok(prim.length <= 1, "at most one primary node, row " + r.n);
+    if (r.status === "APPROVED") assert.ok(r.recommended_node_id && r.recommended_sector_id && one(`SELECT id FROM tax_nodes WHERE id = '${r.recommended_node_id}'`), "row " + r.n);
+    else if (r.status !== "PENDING_RULE") { assert.equal(prim.length, 0, "no primary for row " + r.n); assert.equal(r.recommended_node_id, null); }
   }
   /* the review names the same 167 the live check still lists as pending */
   const pend = new Set((await G("/rules")).j.duplicates.groups.filter(g => !g.decided).map(g => g.name_en.toLowerCase().trim()));
   assert.deepEqual([...pend].sort(), V.rows.map(r => r.name_key).sort());
   assert.deepEqual(V.rows.filter(r => r.n === 57).map(r => [r.recommended_node_id, r.recommended_sector_id]), [["S106.03.01.01.05", "S029"]]);
-  /* nothing applied: no node moved or added, no product role written, no primary assignment made */
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes").n, 6850);
+  /* no original node moved, merged or deleted; no product role written, no primary assignment made */
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE version = '0.3'").n, 6850);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_product_roles").n, 3);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_duplicate_review_nodes WHERE node_id NOT IN (SELECT id FROM tax_nodes)").n, 0);
   assert.equal(one("SELECT approved_by FROM tax_versions WHERE version = '0.3-r4'").approved_by, null);
+});
+
+test("khaled 2026-12-12 23:39 and 23:42: his decisions on the 167 names, the new sector S120, nothing deleted or moved", async () => {
+  const V = (await G("/rules", env({ STAGING: "" }))).j.review;
+  assert.equal(V.decisions, 167);
+  assert.deepEqual(V.counts, { APPROVED: 116, KEPT_SEPARATE: 29, PENDING_RULE: 19, PENDING_HUMAN_REVIEW: 3 });
+  const row = n => V.rows.find(r => r.n === n);
+  /* «الكاميرات في القطاع المدني الامن والحراسه» */
+  for (const n of [30, 95, 156]) assert.equal(row(n).recommended_sector_id, "S084", "row " + n);
+  assert.ok(row(30).nodes.some(x => x.node_id === "S084.04.01.01.01" && x.recommended_role === "PRIMARY_PRODUCT"));
+  /* «مش منتج مصنع اعمل قطاع باسم منتجات غير مصنعه» */
+  for (const n of [97, 107, 128, 133, 163, 164]) {
+    assert.equal(row(n).recommended_node_id, "S120.01", "row " + n);
+    assert.ok(row(n).nodes.every(x => x.recommended_role !== "PRIMARY_PRODUCT"), "the original items become relations, row " + n);
+  }
+  /* «القطاع الطبيعي»: existing sectors reused, no duplicate food or gases sector */
+  assert.deepEqual([32, 62, 69, 73, 96, 130].map(n => row(n).recommended_node_id), ["S027.04.01.01.01", "S027.05.01.01.05", "S004.05.01.01", "S101.03.01.01.01", "S033.04.01.01.03", "S014.03"]);
+  /* «عادي الاسم العام»: kept as it is in each sector */
+  for (const n of [9, 11, 15, 22, 61, 64, 65, 66, 72, 78, 103, 110, 143]) { assert.equal(row(n).status, "KEPT_SEPARATE"); assert.ok(row(n).nodes.every(x => x.recommended_role === "SEPARATE_PRODUCT")); }
+  for (const n of [47, 122, 126]) assert.equal(row(n).status, "PENDING_HUMAN_REVIEW", "no answer covers row " + n);
+  assert.ok(V.rows.filter(r => r.status === "PENDING_RULE").every(r => r.policy === "MATERIAL_VS_PACKAGING" || r.policy === "MATERIAL_VS_PRODUCT"));
+  assert.equal(row(57).recommended_node_id, "S106.03.01.01.05", "an approved recommendation keeps its node");
+  /* every primary node exists, and each decision names the review it answers */
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_duplicate_review_decisions WHERE primary_node_id IS NOT NULL AND primary_node_id NOT IN (SELECT id FROM tax_nodes)").n, 0);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_duplicate_review_decisions WHERE n NOT IN (SELECT n FROM tax_duplicate_review)").n, 0);
+  /* the new sector: in group G19 beside real estate, two nodes, both names */
+  const s = (await G("/node?id=S120", env({ STAGING: "" }))).j;
+  assert.equal(s.node.group_id, "G19"); assert.equal(s.children.length, 1); assert.equal(s.children[0].id, "S120.01");
+  assert.equal(one("SELECT name FROM tax_names WHERE node_id = 'S120' AND lang = 'ar'").name, "منتجات غير مصنّعة");
+  const t = (await G("/tree", env({ STAGING: "" }))).j;
+  assert.ok(t.groups.find(g => g.id === "G19").sectors.some(x => x.id === "S120"));
+  /* pending counts in the tree follow the decisions: 3 names and 19 rules still wait */
+  const waiting = env().DB.rows(`SELECT COUNT(DISTINCT d.n) AS n FROM tax_duplicate_review d JOIN tax_duplicate_review_decisions k ON k.n = d.n WHERE k.status IN ('PENDING_RULE','PENDING_HUMAN_REVIEW')`)[0].n;
+  assert.equal(waiting, 22);
+  /* the 13 legacy lists and codes stay exactly as they were */
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_legacy_map").n, 3108);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_product_roles").n, 3);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_assignments").n, 0);
+  execFileSync(process.execPath, ["tools/owner_decisions_r5.mjs", "--check"], { cwd: ROOT });
 });
 
 test("khaled 2026-12-12 22:45: the redesigned tree reads the same taxonomy, lazily, with rolled-up counts", async () => {
@@ -269,7 +314,7 @@ test("khaled 2026-12-12 22:45: the redesigned tree reads the same taxonomy, lazi
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE level = 1 AND parent_id != group_id").n, 0);
   const t = (await G("/tree")).j;
   assert.equal(t.groups.length, 20);
-  assert.equal(t.groups.reduce((a, g) => a + g.sectors.length, 0), 119);
+  assert.equal(t.groups.reduce((a, g) => a + g.sectors.length, 0), 120);
   assert.equal(t.totals.products, one("SELECT COUNT(*) AS n FROM tax_nodes WHERE level = 5 AND status != 'deprecated'").n);
   const s23 = t.groups.flatMap(g => g.sectors).find(s => s.id === "S023");
   assert.equal(s23.kids, one("SELECT COUNT(*) AS n FROM tax_nodes WHERE parent_id = 'S023'").n);
@@ -298,7 +343,7 @@ test("khaled 2026-12-12 22:45: the redesigned tree reads the same taxonomy, lazi
   assert.equal(n.admin, false); assert.equal(n.admin_view, undefined);
   assert.equal((await G("/node?id=S023.05.01.01.03")).j.product_roles.length, 3, "HDPE: the canonical item and its two relations");
   assert.ok((await G("/node?id=G01")).j.counts.products > 0);
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes").n, 6850);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes").n, 6852);
 });
 
 test("khaled 2026-12-12 22:45: an admin's change is a request pending approval; the tree itself never changes", async () => {
