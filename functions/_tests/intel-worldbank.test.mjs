@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { envOf, ORIGIN } from "./pay-helpers.mjs";
 import { handleAuth, activatePlan } from "../_lib/auth.js";
-import { countryOf, day, kindOf, toRecord, rowsOf, toSql, SOURCE_ID, CREDIT } from "../_lib/intel-worldbank.js";
+import { countryOf, day, kindOf, toRecord, rowsOf, toSql, marketOf, SOURCE_ID, CREDIT } from "../_lib/intel-worldbank.js";
 import { handleIntelOpps } from "../_lib/intel-opps.js";
 import { handleAdmin } from "../_lib/admin.js";
 
@@ -22,7 +22,11 @@ test("World Bank mapping: countries, dates, kinds", () => {
   assert.equal(countryOf({ country_name: "Yemen, Republic of" }), "YE");
   assert.equal(countryOf({ country_name: "Türkiye" }), "TR");
   assert.equal(countryOf({ country_name: "West Bank and Gaza" }), "PS");
-  assert.equal(countryOf({ country_code: "KE", country_name: "Kenya" }), "");   // the pilot is the Middle East only
+  assert.equal(countryOf({ country_code: "KE", country_name: "Kenya" }), "KE");  // widened 2026-12-12 to every country of ours
+  assert.equal(countryOf({ country_code: "NGA" }), "NG");
+  assert.equal(countryOf({ country_name: "Congo, Democratic Republic of" }), "CD");
+  assert.equal(countryOf({ country_name: "Côte d'Ivoire" }), "CI");
+  assert.equal(countryOf({ country_code: "RU", country_name: "Russian Federation" }), "");   // not one of ours
   assert.equal(countryOf({}), "");
   assert.equal(day("2026-12-05T10:00:00Z"), "2026-12-05"); assert.equal(day("05-Dec-2026"), "2026-12-05"); assert.equal(day("Dec 5, 2026"), "2026-12-05");
   assert.equal(day("12/05/2026"), "2026-12-05"); assert.equal(day("soon"), ""); assert.equal(day(""), ""); assert.equal(day("2026-13-40"), "");
@@ -43,7 +47,8 @@ test("World Bank mapping: what is kept, and nothing invented", () => {
   assert.equal(toRecord(N({ deadline_date: "", publication_date: "2026-08-01" }), T0), null);             // old, no deadline
   assert.ok(toRecord(N({ deadline_date: "", publication_date: "2026-11-20" }), T0));
   assert.equal(toRecord(N({ notice_type: "Contract Award", deadline_date: "" }), T0).detail.outcome, "awarded");
-  assert.equal(toRecord(N({ country_code: "KE", country_name: "Kenya" }), T0), null);
+  assert.equal(toRecord(N({ country_code: "KE", country_name: "Kenya" }), T0).opp.market, "africa");
+  assert.equal(toRecord(N({ country_code: "XX", country_name: "Nowhere" }), T0), null);
   assert.equal(toRecord(N({ bid_description: " " }), T0), null);
   assert.equal(toRecord(N({ id: "x'; DROP" }), T0), null);
   assert.equal(toRecord(N({ url: "https://evil.example/x" }), T0).opp.source_url, "");
@@ -138,4 +143,9 @@ test("the owner's bulk publish of pending World Bank records", async () => {
   assert.deepEqual(rows.map((r) => [r.id, r.review, r.verify_state]), [["wb-9001", "published", "new"], ["wb-9002", "pending", "new"]]);
   const audit = await env.DB.prepare("SELECT action, before_json FROM admin_audit WHERE action = 'intel_publish_bulk'").first();
   assert.equal(JSON.parse(audit.before_json).pending, 1);
+});
+
+test("world bank: markets outside the Middle East follow the country's region", () => {
+  assert.equal(marketOf("AE"), "local"); assert.equal(marketOf("QA"), "gulf"); assert.equal(marketOf("EG"), "arab"); assert.equal(marketOf("TR"), "world");
+  assert.equal(marketOf("KE"), "africa"); assert.equal(marketOf("IN"), "asia"); assert.equal(marketOf("DE"), "europe"); assert.equal(marketOf("BR"), "world");
 });

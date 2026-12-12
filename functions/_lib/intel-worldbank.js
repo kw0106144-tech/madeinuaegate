@@ -1,11 +1,13 @@
 /* The World Bank's procurement notices for the Industrial Intelligence Center (owner 2026-12-12: «Yes, start World Bank»).
    Source: the World Bank "Procurement Notice" dataset (Finances One DS00979, resource RS00909), licensed CC BY 4.0 by the World Bank's
    data catalog; the credit "The World Bank: Procurement Notice" goes with every record a member sees (intel-opps.js CREDIT).
-   Middle East pilot: only the countries of config/regions.json's middle_east region. Pure functions: tools/intel_worldbank.mjs fetches
+   Countries: the Middle East pilot first, widened on 2026-12-12 (owner: data from Africa, Asia, the Middle East and Europe) to every
+   country of config/regions.json; a member still sees only the countries of their plan (intel-access.js). Pure functions: tools/intel_worldbank.mjs fetches
    the pages and writes the SQL that .github/workflows/intel-worldbank.yml runs on D1. Every record goes in as review = 'pending': no
    member sees it until the team checks it with its source and publishes it (functions/_lib/intel-review.js). Nothing is invented: a
    field the notice does not give stays empty. */
 import DATA from "./regions-data.js";
+import { ISO3 } from "./iso3.js";
 
 export const SOURCE_ID = "world-bank-procurement-notices";
 export const CREDIT = "The World Bank: Procurement Notice";
@@ -13,20 +15,22 @@ export const API = "https://datacatalogapi.worldbank.org/dexapps/fone/api/apiser
 export const PAGE = 1000;
 export const KEEP_DAYS = 90; // a notice without a deadline, or an award, is kept this long after its publication
 
-const ME = DATA.countries.filter((c) => c.regions.includes("middle_east"));
-const ISO2 = new Set(ME.map((c) => c.code));
+const BY = new Map(DATA.countries.map((c) => [c.code, c]));
 const GCC = new Set(DATA.countries.filter((c) => c.gcc).map((c) => c.code));
-const ISO3 = { ARE: "AE", BHR: "BH", ISR: "IL", IRQ: "IQ", IRN: "IR", JOR: "JO", KWT: "KW", LBN: "LB", OMN: "OM", PSE: "PS", QAT: "QA", SAU: "SA", SYR: "SY", YEM: "YE", EGY: "EG", TUR: "TR" };
-const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z]+/g, " ").trim();
-const NAMES = new Map(ME.map((c) => [norm(c.name_en), c.code]));
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]+/g, " ").trim();
+const NAMES = new Map(DATA.countries.map((c) => [norm(c.name_en), c.code]));
 for (const [n, c] of [["egypt arab republic of", "EG"], ["yemen republic of", "YE"], ["iran islamic republic of", "IR"], ["syrian arab republic", "SY"],
   ["west bank and gaza", "PS"], ["turkiye", "TR"], ["turkey", "TR"], ["lebanese republic", "LB"], ["hashemite kingdom of jordan", "JO"], ["republic of iraq", "IQ"],
-  ["kingdom of saudi arabia", "SA"], ["united arab emirates", "AE"], ["sultanate of oman", "OM"], ["kingdom of bahrain", "BH"], ["state of kuwait", "KW"], ["state of qatar", "QA"]]) NAMES.set(n, c);
+  ["kingdom of saudi arabia", "SA"], ["united arab emirates", "AE"], ["sultanate of oman", "OM"], ["kingdom of bahrain", "BH"], ["state of kuwait", "KW"], ["state of qatar", "QA"],
+  ["congo democratic republic of", "CD"], ["democratic republic of the congo", "CD"], ["congo republic of", "CG"], ["republic of congo", "CG"], ["cote d ivoire", "CI"],
+  ["gambia the", "GM"], ["the gambia", "GM"], ["lao people s democratic republic", "LA"], ["korea republic of", "KR"], ["viet nam", "VN"], ["eswatini", "SZ"],
+  ["cabo verde", "CV"], ["sao tome and principe", "ST"], ["bahamas the", "BS"], ["venezuela republica bolivariana de", "VE"], ["slovak republic", "SK"],
+  ["china people s republic of", "CN"], ["russian federation", ""], ["somalia federal republic of", "SO"], ["egypt", "EG"]]) if (c) NAMES.set(n, c);
 
-/* the ISO alpha-2 code of a notice's country when it is in the Middle East, else '' */
+/* the ISO alpha-2 code of a notice's country when it is one of config/regions.json's countries, else '' */
 export function countryOf(r) {
   const code = String((r && r.country_code) || "").trim().toUpperCase();
-  if (ISO2.has(code)) return code;
+  if (BY.has(code)) return code;
   if (ISO3[code]) return ISO3[code];
   return NAMES.get(norm(r && r.country_name)) || "";
 }
@@ -57,12 +61,20 @@ export function kindOf(type) {
   if (/general procurement notice/.test(t)) return "project";
   return "gov-tender";
 }
-const marketOf = (c) => (c === "AE" ? "local" : GCC.has(c) ? "gulf" : ["IL", "IR", "TR"].includes(c) ? "world" : "arab");
+/* the Middle East keeps the pilot's markets; elsewhere the market is the country's region (the schema's africa | asia | europe), or world */
+export function marketOf(c) {
+  if (c === "AE") return "local";
+  if (GCC.has(c)) return "gulf";
+  const regions = (BY.get(c) || { regions: [] }).regions;
+  if (regions.includes("middle_east")) return ["IL", "IR", "TR"].includes(c) ? "world" : "arab";
+  for (const r of ["africa", "asia", "europe"]) if (regions.includes(r)) return r;
+  return "world";
+}
 const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const txt = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
 const okUrl = (u) => (/^https:\/\/[a-z0-9.-]*worldbank\.org\//i.test(String(u || "")) ? String(u).slice(0, 500) : "");
 
-/* one notice → the intel_opps and intel_opp_detail fields, or null when it is outside the pilot, past, or has no title */
+/* one notice → the intel_opps and intel_opp_detail fields, or null when its country is not one of ours, it is past, or it has no title */
 export function toRecord(r, today) {
   if (!r || typeof r !== "object") return null;
   const id = txt(r.id, 60), title = txt(r.bid_description, 400), country = countryOf(r);

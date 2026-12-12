@@ -1,0 +1,72 @@
+name: intel-open-sources
+
+# The Industrial Intelligence Center's open-licence sources (owner 2026-12-12: «ابدأ» to starting with the sources whose licence allows
+# reuse): EU tenders from TED (tools/intel_ted.mjs) and UK tenders from Find a Tender (tools/intel_uk_fts.mjs). Once a day the open
+# tenders for supplies, goods and works published in the last three days go into D1 as records waiting for review (review = 'pending'):
+# no member sees them until they are published. Only new records are added; a reviewed record is never changed.
+# Run it by hand with mode = dry first: it reads the APIs and prints counts and samples, and writes nothing.
+on:
+  schedule:
+    - cron: "0 4 * * *"   # 08:00 UAE
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry = read and report only, nothing written; collect = add the records to D1 as pending"
+        type: choice
+        options: [dry, collect]
+        default: dry
+      days:
+        description: "How many days back to read (1 to 30)"
+        type: string
+        default: "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intel-open-sources
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 88c77c2b7595dd0ce510270175f69143
+  MODE: ${{ inputs.mode || 'collect' }}
+  DAYS: ${{ inputs.days || '3' }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: EU tenders (TED)
+        id: ted
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          s=0; node tools/intel_ted.mjs "$DAYS" > ted.sql 2> ted.log || s=$?
+          cat ted.log
+          { echo "### TED ($MODE)"; echo '```'; tail -1 ted.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
+      - name: UK tenders (Find a Tender)
+        id: fts
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          s=0; node tools/intel_uk_fts.mjs "$DAYS" > fts.sql 2> fts.log || s=$?
+          cat fts.log
+          { echo "### Find a Tender ($MODE)"; echo '```'; tail -1 fts.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
+      - name: Add them to D1 as pending
+        if: env.MODE == 'collect'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.ted.outcome }}" = "success" ]; then npx --yes wrangler@4.164.0 d1 execute muae-db --remote --file ted.sql; fi
+          if [ "${{ steps.fts.outcome }}" = "success" ]; then npx --yes wrangler@4.164.0 d1 execute muae-db --remote --file fts.sql; fi
+      - name: Fail when a source failed
+        if: steps.ted.outcome != 'success' || steps.fts.outcome != 'success'
+        run: exit 1
