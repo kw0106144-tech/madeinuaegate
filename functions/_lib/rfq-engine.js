@@ -40,7 +40,10 @@ function hits(text, terms) {
 function splitApp(text) {
   let best = -1, word = "";
   for (const w of APP) { const i = text.indexOf(w); if (i >= 0 && (best < 0 || i < best)) { best = i; word = w; } }
-  return best < 0 ? { goods: text, app: "", word: "" } : { goods: text.slice(0, best), app: text.slice(best), word };
+  if (best < 0) return { goods: text, app: "", word: "" };
+  /* the stated use runs to the end of its sentence only: what follows it (another sentence, the items' names) is the goods again */
+  const m = /\.\s/.exec(text.slice(best + word.length)), end = m ? best + word.length + m.index : text.length;
+  return { goods: (text.slice(0, best) + " " + text.slice(end + 1)).trim(), app: text.slice(best, end).trim(), word };
 }
 
 export const CRITERIA = Object.freeze([
@@ -101,8 +104,8 @@ export function classify(r) {
     C1: !!top, C2: materials.length > 0, C3: specs.length > 0, C4: qty.met, C5: app.stated, C6: !!top && (!second || second.score < top.score),
   };
   const ev = {
-    C1: top ? top.terms.map(x => x.term).join("، ") : "لا كلمة منتج من كلمات أي قطاع",
-    C2: materials.join("، ") || "الخامة غير مذكورة",
+    C1: top ? [...new Set(top.terms.map(x => x.term))].join("، ") : "لا كلمة منتج من كلمات أي قطاع",
+    C2: [...new Set(materials)].join("، ") || "الخامة غير مذكورة",
     C3: specs.join("، ") || "لا مقاس ولا معيار ولا رقم قطعة",
     C4: qty.met ? qty.value : (qty.value ? `«${qty.value}»` : "الكمية غير مذكورة"),
     C5: app.stated ? app.text : "لا استخدام ولا جهة توريد",
@@ -114,7 +117,7 @@ export function classify(r) {
   const decision = !top ? "PENDING_CLASSIFICATION" : band.code === "INSUFFICIENT" ? "PENDING_CLASSIFICATION" : "PROPOSED_PENDING_REVIEW";
   const reason = !top ? "لا يذكر النص منتجاً من كلمات أي قطاع، فلا يُقترح قطاع (لا تصنيف من عنوان مبهم)."
     : decision === "PENDING_CLASSIFICATION" ? `الدليل غير كافٍ (${score}/100): ${top.id} طابق بكلمة «${top.terms[0].term}» وحدها تقريباً. يبقى بانتظار التصنيف.`
-      : `${top.id} لأن النص يسمّي المنتج بكلماته: ${top.terms.map(x => "«" + x.term + "»").join("، ")}.`;
+      : `${top.id} لأن النص يسمّي المنتج بكلماته: ${[...new Set(top.terms.map(x => x.term))].map(t => "«" + t + "»").join("، ")}.`;
   /* related: another product sector whose words also name goods in the description (not the title alone) */
   const related = ranked.slice(1).filter(s => s.terms.some(x => x.where === "description")).map(s => ({ id: s.id, basis: "كلمات في وصف الطلب: " + s.terms.map(x => "«" + x.term + "»").join("، ") }));
   const titleOnly = ranked.slice(1).filter(s => !s.terms.some(x => x.where === "description")).map(s => ({ id: s.id, basis: "كلمة في العنوان فقط: " + s.terms.map(x => "«" + x.term + "»").join("، ") + " — لا تكفي للربط" }));

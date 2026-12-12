@@ -112,6 +112,15 @@ HAVE="$($WR pages secret list --project-name "$PAGES_PROJECT" 2>/dev/null || tru
 if [ -z "${AUTH_SECRET:-}" ] && ! printf '%s' "$HAVE" | grep -qw AUTH_SECRET; then
   if openssl rand -hex 32 | tr -d '\n' | $WR pages secret put AUTH_SECRET --project-name "$PAGES_PROJECT" >/dev/null 2>&1; then echo "- AUTH_SECRET: generated once (kept on Cloudflare)" >> "$SUM"; fi
 fi
+#   E2E_KEY (staging only): a fresh key at every staging deploy for the synthetic end-to-end test (functions/_lib/e2e.js), so the
+#   workflow can run it and read its report; never on the live project (the test answers 404 there anyway).
+if [ "${STAGING:-}" = "1" ] && printf '%s' "$PAGES_PROJECT" | grep -q -- '-staging$'; then
+  E2E_KEY="$(openssl rand -hex 24)"; echo "::add-mask::$E2E_KEY"
+  if printf '%s' "$E2E_KEY" | $WR pages secret put E2E_KEY --project-name "$PAGES_PROJECT" >/dev/null 2>&1; then
+    echo "- E2E_KEY: fresh for this staging deploy" >> "$SUM"
+    if [ -n "${GITHUB_ENV:-}" ]; then echo "E2E_KEY=$E2E_KEY" >> "$GITHUB_ENV"; fi
+  else echo "- E2E_KEY: **could not be set**" >> "$SUM"; fi
+fi
 if [ "${STAGING:-}" != "1" ]; then   # a staging copy never connects Sheikha's tools (no Anam key there)
 if [ -z "${SHEIKHA_CONNECT_CODE:-}" ]; then SHEIKHA_CONNECT_CODE="$(openssl rand -hex 24)"; export SHEIKHA_CONNECT_CODE; fi
 echo "::add-mask::$SHEIKHA_CONNECT_CODE"

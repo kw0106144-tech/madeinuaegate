@@ -55,6 +55,8 @@ export function stagingAllows(env, to) {
 async function deliver(env, m) {
   if (!mailOn(env)) return { sent: false, error: "mail_off" };
   if (!m || !m.to || !m.subject) return { sent: false, error: "bad_message" };
+  /* the end-to-end test's synthetic accounts (functions/_lib/e2e.js, staging) use the reserved .invalid domain: never mailed, anywhere */
+  if (/\.invalid$/i.test(String(m.to).trim())) return { sent: false, error: "synthetic_recipient" };
   if (!stagingAllows(env, m.to)) return { sent: false, error: "staging_team_only" };
   const hdr = {};
   if (m.headers && typeof m.headers === "object") for (const [k, v] of Object.entries(m.headers)) if (HEADER_OK.test(k) && v) hdr[k] = line1(v, 900);

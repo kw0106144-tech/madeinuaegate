@@ -94,6 +94,36 @@ jobs:
           for r in j["legacy"]: leg[r["platform"]] = leg.get(r["platform"], 0) + r["n"]
           print("taxonomy %s (%s): levels %s, deprecated %d, legacy %s, review %s, procurement %s, awarding authorities %d" % (j["version"]["version"], j["version"]["approved_for"], lv, dep, leg, {r["status"]: r["n"] for r in j["review"]}, {r["source_category"]: r["n"] for r in j["procurement"]}, j["awarding_authority"]))' | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Staging: https://$PAGES_PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+      # The full end-to-end test (owner 2026-12-12 22:07) on the staging copy only: five SYNTHETIC factories, one SYNTHETIC request,
+      # simulated invitations and quotes, no e-mail or message of any kind (every address is in the reserved .invalid domain and the
+      # run turns mail off). After the run, the earlier runs' synthetic rows are removed (this newest run stays for the owner's preview
+      # until the next deploy), and the dry-run cleanup below shows exactly what removing them would delete.
+      - name: End-to-end test (synthetic data, staging only)
+        id: e2e
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          B="https://$PAGES_PROJECT.pages.dev"; H="X-E2E-Key: ${E2E_KEY:?no E2E_KEY}"
+          curl -sS -o e2e-run.json -w 'run: HTTP %{http_code} in %{time_total}s\n' -X POST -H "$H" "$B/api/e2e/run"
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          j = json.load(open("e2e-run.json"))
+          if "stages" not in j: print("E2E: no report:", json.dumps(j)[:400]); raise SystemExit(1)
+          print("E2E run %s: %s" % (j["run"], "PASSED" if j["pass"] else "FAILED"))
+          for s in j["stages"]:
+              ok = sum(1 for c in s["checks"] if c["pass"])
+              print("  stage %d %s: %d/%d checks, %d ms" % (s["n"], "pass" if s["pass"] else "FAIL", ok, len(s["checks"]), s.get("ms", 0)))
+              for c in s["checks"]:
+                  if not c["pass"]: print("    FAIL: %s -> %s (expected %s)" % (c["ar"], c["actual"], c["expected"]))
+          print("  ids:", json.dumps(j["ids"], ensure_ascii=False))
+          print("  real counts unchanged:", j["before"] == j["after"])
+          PY
+          RUN=$(python3 -c 'import json; print(json.load(open("e2e-run.json"))["run"])')
+          echo "E2E_RUN=$RUN" >> "$GITHUB_ENV"
+          curl -sS -X POST -H "$H" "$B/api/e2e/cleanup?older=1&confirm=1" | python3 -c 'import sys, json; j = json.load(sys.stdin); print("earlier runs cleaned:", [(c.get("run"), c.get("members"), c.get("requests"), c.get("total")) for c in j.get("cleaned", [])], "kept:", j.get("kept"))'
+          curl -sS -X POST -H "$H" "$B/api/e2e/cleanup?run=$RUN" | python3 -c 'import sys, json; j = json.load(sys.stdin); print("dry-run cleanup of this run:", json.dumps(j, ensure_ascii=False)[:1500])'
+          curl -sS -o /dev/null -w 'report API: HTTP %{http_code} in %{time_total}s\n' -H "$H" "$B/api/e2e/report?run=$RUN"
+          python3 -c 'import json, sys; sys.exit(0 if json.load(open("e2e-run.json"))["pass"] else 1)'
       - name: Screenshots for the owner's review (iPhone-sized and desktop)
         continue-on-error: true
         run: |
@@ -101,6 +131,7 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.63.0 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           node tools/staging_screens.mjs "https://$PAGES_PROJECT.pages.dev" screens
+          if [ -n "${E2E_KEY:-}" ]; then node tools/e2e_screens.mjs "https://$PAGES_PROJECT.pages.dev" screens "${E2E_RUN:-}"; fi
           ls -la screens
       - uses: actions/upload-artifact@v4
         if: always()
@@ -128,3 +159,4 @@ jobs:
           set -euo pipefail
           pip install --quiet pillow
           python3 tools/screens_to_log.py screens after
+          if [ -f screens/e2e-timing.json ]; then echo "e2e timing:"; cat screens/e2e-timing.json; fi

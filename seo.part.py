@@ -101,7 +101,7 @@ def _abs(u):
 # pages that are never indexed (private, staff, pointers), the item templates that show one record only after a #fragment, which a
 # search engine does not see (their records are reached from the lists), and the members-only pages a visitor is sent on from
 # (site.py PAGE_GATES → the plans): noindex, follow — kept out of the sitemap
-NOINDEX = ('admin', 'dashboard', 'advisor', 'pay', 'pay-admin', '404', 'factory', 'intel', 'intel-center', 'master-taxonomy')
+NOINDEX = ('admin', 'dashboard', 'advisor', 'pay', 'pay-admin', '404', 'factory', 'intel', 'intel-center', 'master-taxonomy', 'e2e')
 TEMPLATES = ('project', 'lead', 'entity', 'offer', 'event', 'company')
 def _hidden(key):
     ov = (globals().get('PAGE_SEO') or {}).get(key)
