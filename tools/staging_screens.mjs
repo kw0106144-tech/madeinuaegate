@@ -1,0 +1,27 @@
+// Screenshots of the staging copy for the owner's review (QA, owner 2026-12-12): iPhone-sized and desktop, each tab of
+// master-taxonomy.html. Runs in the staging workflow only:  node tools/staging_screens.mjs https://<project>.pages.dev <outdir>
+import { chromium, devices } from "playwright";
+import { mkdirSync } from "node:fs";
+const [base, out = "screens"] = process.argv.slice(2);
+if (!/^https:\/\/[a-z0-9-]+-staging\.pages\.dev$/.test(base || "")) { console.error("staging address only"); process.exit(1); }
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const views = [["iphone", { ...devices["iPhone 13"], locale: "ar" }], ["desktop", { viewport: { width: 1440, height: 900 }, locale: "ar" }]];
+for (const [name, ctxOpts] of views) {
+  const ctx = await browser.newContext(ctxOpts), page = await ctx.newPage();
+  await page.goto(base + "/master-taxonomy.html", { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
+  for (const tab of ["tree", "review", "legacy"]) {
+    const b = page.locator('[data-tab="' + tab + '"]');
+    if (await b.count()) { await b.first().click(); await page.waitForTimeout(1800); }
+    await page.screenshot({ path: `${out}/${name}-${tab}.png`, fullPage: tab !== "legacy" });
+    if (tab === "legacy") await page.screenshot({ path: `${out}/${name}-legacy-full.png`, fullPage: true });
+  }
+  const r = page.locator('[data-id="S023"]');
+  await page.locator('[data-tab="review"]').first().click(); await page.waitForTimeout(1500);
+  const rec = page.locator('[data-rfq="013781"]');
+  if (await rec.count()) { await rec.first().scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await rec.first().screenshot({ path: `${out}/${name}-013781.png` }); }
+  await ctx.close();
+}
+await browser.close();
+console.log("screens written to " + out);
