@@ -1,0 +1,47 @@
+name: intel-source-check
+
+# The source check (owner 2026-12-12: data first, from every source of his sheets; «Validate every source URL before activating automated
+# data collection», «احترم ... ملفات robots.txt»). For each source of config/intel-sources.json it reads the host's robots.txt and, only
+# when that lets us, the source's official page, once (tools/intel_check_sources.mjs). It collects no data and changes nothing: the report
+# is this run's log and artifact, for the person who decides which sources may be collected (after reading their terms).
+on:
+  schedule:
+    - cron: "0 4 * * 0"   # Sundays 08:00 UAE
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: "Leave empty for every source, or ISO codes separated by commas (SA,EG)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intel-source-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check every source's link and robots.txt
+        env:
+          ONLY: ${{ inputs.countries }}
+        run: |
+          set -o pipefail
+          node tools/intel_check_sources.mjs "$ONLY" > checks.jsonl 2> summary.log
+          cat summary.log
+          { echo "### Source check"; echo '```'; cat summary.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: The report
+        run: cat checks.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-check
+          path: checks.jsonl
+          retention-days: 30
