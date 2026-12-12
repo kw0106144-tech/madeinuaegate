@@ -29,6 +29,7 @@ exec(open(B + 'media2.part.py', encoding='utf-8').read())
 # admin.html (/admin): the owner's management panel (owner-admin.part.py → data/admin.js → functions/_lib/admin.js). The old admin.part.py
 # (a design copy with another operator's name) is never exec'd.
 exec(open(B + 'owner-admin.part.py', encoding='utf-8').read())
+exec(open(B + 'intel.part.py', encoding='utf-8').read())  # intel.html: the Industrial Intelligence Center's members-only opportunities (functions/api/intel)
 # exec(open(B + 'admin.part.py', encoding='utf-8').read())
 exec(open(B + 'legal.part.py', encoding='utf-8').read())
 exec(open(B + 'oldlists.part.py', encoding='utf-8').read())
