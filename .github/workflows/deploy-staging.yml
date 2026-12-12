@@ -83,4 +83,13 @@ jobs:
             code=$(curl -sL -H "Accept-Language: ar,en;q=0.8" -o /dev/null -w '%{http_code}' "https://$PAGES_PROJECT.pages.dev$p")
             echo "$p -> $code"
           done
+          # the master taxonomy in the staging database: counts read back through the API (evidence for the owner's review)
+          curl -s "https://$PAGES_PROJECT.pages.dev/api/taxonomy/stats" | python3 -c 'import sys, json
+          j = json.load(sys.stdin); lv = {}; dep = 0
+          for r in j["levels"]:
+              if r["status"] == "deprecated": dep += r["n"]
+              else: lv[r["level"]] = lv.get(r["level"], 0) + r["n"]
+          leg = {}
+          for r in j["legacy"]: leg[r["platform"]] = leg.get(r["platform"], 0) + r["n"]
+          print("taxonomy %s (%s): levels %s, deprecated %d, legacy %s, review %s, procurement %s, awarding authorities %d" % (j["version"]["version"], j["version"]["approved_for"], lv, dep, leg, {r["status"]: r["n"] for r in j["review"]}, {r["source_category"]: r["n"] for r in j["procurement"]}, j["awarding_authority"]))' | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Staging: https://$PAGES_PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"
