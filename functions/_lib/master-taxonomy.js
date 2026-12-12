@@ -181,6 +181,7 @@ async function review(db, admin) {
     FROM rfq_related_sectors r ORDER BY r.entity_id, r.status DESC, r.sector_id`);
   let arch = new Map(); try { arch = new Map((await all(db, "SELECT * FROM rfq_source_archive")).map(a => [a.source_file, a])); } catch (e) { arch = new Map(); }
   let disp = new Map(); try { disp = new Map((await all(db, "SELECT * FROM tax_disputes")).map(d => [d.entity_type + "|" + d.entity_id, d])); } catch (e) { disp = new Map(); }
+  let dec = new Map(); try { dec = new Map((await all(db, "SELECT * FROM tax_dispute_decisions")).map(d => [d.entity_type + "|" + d.entity_id, d])); } catch (e) { dec = new Map(); }
   const checks = await lastChecks(db), names = new Map((await all(db, `SELECT node_id, name FROM tax_names WHERE lang = 'ar' AND node_id IN (SELECT id FROM tax_nodes WHERE level = 1)`)).map(x => [x.node_id, x.name]));
   const t = today();
   const out = rows.map(r => {
@@ -196,6 +197,8 @@ async function review(db, admin) {
       buyer_ownership_final: OWNERSHIP_FINAL.includes(r.buyer_verification),
       /* owner 2026-12-12 22:31: engine and reviewer disagree → pending human approval, never resolved automatically */
       dispute: (d => d ? { status: d.status, engine_sector: d.engine_sector, reviewer_sector: d.reviewer_sector, question_ar: d.question_ar } : null)(disp.get(r.entity_type + "|" + r.entity_id)),
+      /* owner 2026-12-12 22:43: his decision for staging, shown over the record; the record's own classification row is not changed */
+      owner_decision: (d => d ? { status: "DECIDED_FOR_STAGING", primary_sector: d.primary_sector_id, related_sector: d.related_sector_id, not_primary_sector: d.not_primary_sector_id, basis_ar: d.basis_ar, by: d.decided_by, at: d.decided_at, scope: d.scope } : null)(dec.get(r.entity_type + "|" + r.entity_id)),
       /* point 2: fixed criteria, the words that name the sector, and whether the engine picks the same sector */
       confidence: { score: ev.score, band: ev.band, band_ar: ev.band_ar, band_meaning: ev.band_meaning, criteria: ev.criteria, proposed_terms: ev.proposed_terms,
         engine_primary: ev.primary, engine_names: ev.primary ? names.get(ev.primary) || null : null, agrees: ev.agrees, note: ev.note, application: ev.application.sectors, other_matches: ev.sectors.filter(x => x.id !== r.primary_sector_id).map(x => ({ id: x.id, ar: names.get(x.id) || null, terms: x.terms.map(y => y.term) })) } };

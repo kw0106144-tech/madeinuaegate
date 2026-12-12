@@ -1,7 +1,7 @@
 /* master-taxonomy.html: the Made in master taxonomy v0.3, staging only (ES5, no dependencies). Reads GET /api/taxonomy/* and writes nothing.
    Six tabs: the tree (groups -> sectors -> ... -> items), search, the six platforms' old categories and where each maps, the RFQ
    proposals waiting for the team with their procurement source category, the classification rules (khaled 2026-12-12 22:31: one primary
-   sector per product, supplier activities, end uses; the two disputed records side by side; product names still in several sectors)
+   sector per product, supplier activities, end uses; the two disputed records with khaled's staging decision; the review of the names in several sectors)
    and the change log. Every value is escaped. */
 (function () {
   "use strict";
@@ -191,7 +191,8 @@
     for (i = 0; i < r.related.length; i++) { x = r.related[i]; o.related += '<li>' + code(x.sector_id, x.ar, x.en) + '<span class="tx-sub">' + T("السبب: ", "Basis: ") + esc(x.basis) + "</span></li>"; }
     o.related = o.related ? '<ul class="tx-l">' + o.related + "</ul>" : '<span class="tx-m">' + T("لا يوجد", "None") + "</span>";
     o.cls = '<span class="tx-bs">' + kb(esc(STATUS[r.classification_status] ? T(STATUS[r.classification_status][0], STATUS[r.classification_status][1]) : r.classification_status), (STATUS[r.classification_status] || [])[2]) + "</span>";
-    if (r.dispute) o.cls += '<span class="tx-bs">' + kb(T("مختلف عليه: بانتظار الموافقة البشرية", "Disputed: pending human approval"), "w") + '</span><span class="tx-sub">' + T("المحرك ", "Engine ") + esc(r.dispute.engine_sector) + T("، المراجع ", ", reviewer ") + esc(r.dispute.reviewer_sector) + T(". التفاصيل في تبويب القواعد.", ". Details in the rules tab.") + "</span>";
+    if (r.owner_decision) o.cls += '<span class="tx-bs">' + kb(T("قرار خالد: معتمد للتجربة", "khaled's decision: approved for staging"), "ok") + '</span><span class="tx-sub">' + T("القطاع الأساسي ", "Primary sector ") + esc(r.owner_decision.primary_sector) + (r.owner_decision.related_sector ? T("، وعلاقة مرتبطة ", ", related ") + esc(r.owner_decision.related_sector) : "") + (r.owner_decision.not_primary_sector ? T("، وليس ", ", not ") + esc(r.owner_decision.not_primary_sector) + T(" قطاعاً أساسياً", " as primary") : "") + T(". التفاصيل في تبويب القواعد.", ". Details in the rules tab.") + "</span>";
+    else if (r.dispute) o.cls += '<span class="tx-bs">' + kb(T("مختلف عليه: بانتظار الموافقة البشرية", "Disputed: pending human approval"), "w") + '</span><span class="tx-sub">' + T("المحرك ", "Engine ") + esc(r.dispute.engine_sector) + T("، المراجع ", ", reviewer ") + esc(r.dispute.reviewer_sector) + T(". التفاصيل في تبويب القواعد.", ". Details in the rules tab.") + "</span>";
     o.conf = '<span class="tx-bs">' + lab(BAND, c.band) + ' <b class="tx-sc">' + esc(c.score) + "/100</b></span>" +
       '<span class="tx-sub">' + (c.proposed_terms && c.proposed_terms.length ? T("الكلمات التي اختارت القطاع: ", "Words naming the sector: ") + esc(c.proposed_terms.map(function (t) { return "«" + t.term + "»"; }).join("، ")) : T("لا كلمة في النص تدعم القطاع المقترح", "No word in the text supports the proposed sector")) + "</span>" +
       (c.agrees ? "" : '<span class="tx-sub tx-wn">' + esc(c.note) + "</span>");
@@ -295,11 +296,16 @@
         T("البند", "Item") + "</th><th>" + T("دوره", "Role") + "</th><th>" + T("يُصنف المنتج في", "Product is filed under") + "</th><th>" + T("السبب", "Basis") + "</th></tr>";
       for (i = 0; i < j.roles.length; i++) { r = j.roles[i]; h += "<tr><td>" + sec(r.node_id, r.ar) + "</td><td>" + esc(r.role_ar) + "</td><td><code>" + esc(r.canonical_node_id) + "</code></td><td>" + esc(r.basis_ar) + "</td></tr>"; }
       h += "</table></div>";
-      h += "<h3>" + T("سجلان مختلف عليهما: بانتظار الموافقة البشرية", "Two disputed records: pending human approval") + "</h3>" +
-        '<p class="tx-sub">' + T("لا قرار آلي. المحرك والمراجع معروضان جنباً إلى جنب مع النص الأصلي، والقرار لخالد.", "No automatic decision. Engine and reviewer side by side with the original text; the decision is khaled's.") + "</p>";
+      h += "<h3>" + T("السجلان المختلف عليهما وقرار خالد", "The two disputed records and khaled's decision") + "</h3>" +
+        '<p class="tx-sub">' + T("المحرك والمراجع معروضان جنباً إلى جنب مع النص الأصلي. القرار من خالد ومعتمد لبيئة التجربة فقط، وسجل الخلاف نفسه محفوظ كما هو.", "Engine and reviewer side by side with the original text. The decision is khaled's, approved for staging only; the dispute record itself is kept as it was.") + "</p>";
       for (i = 0; i < j.disputes.length; i++) {
         d = j.disputes[i];
-        h += '<div class="tx-n"><p><b>' + T("السجل ", "Record ") + "<code>" + esc(d.entity_id) + "</code></b> " + kb(esc(d.status === "PENDING_HUMAN_APPROVAL" ? T("بانتظار الموافقة البشرية", "Pending human approval") : T("تقرر", "Decided")), d.status === "PENDING_HUMAN_APPROVAL" ? "w" : "") + "</p>";
+        h += '<div class="tx-n"><p><b>' + T("السجل ", "Record ") + "<code>" + esc(d.entity_id) + "</code></b> " + (d.owner_decision ? kb(T("قرار خالد: معتمد للتجربة", "khaled's decision: approved for staging"), "ok") : kb(esc(d.status === "PENDING_HUMAN_APPROVAL" ? T("بانتظار الموافقة البشرية", "Pending human approval") : T("تقرر", "Decided")), d.status === "PENDING_HUMAN_APPROVAL" ? "w" : "")) + "</p>";
+        if (d.owner_decision) { x = d.owner_decision;
+          h += '<div class="tx-rc"><b>' + T("القرار", "Decision") + "</b><dl class=\"tx-dl\"><dt>" + T("القطاع الأساسي", "Primary sector") + "</dt><dd>" + sec(x.primary_sector, x.primary_ar) + "</dd>" +
+            (x.related_sector ? "<dt>" + T("علاقة مرتبطة (ليست قطاعاً أساسياً)", "Related (not a primary sector)") + "</dt><dd>" + sec(x.related_sector, x.related_ar) + "</dd>" : "") +
+            (x.not_primary_sector && x.not_primary_sector !== x.related_sector ? "<dt>" + T("ليس قطاعاً أساسياً", "Not the primary sector") + "</dt><dd>" + sec(x.not_primary_sector, x.not_primary_ar) + "</dd>" : "") +
+            "<dt>" + T("الأساس", "Basis") + "</dt><dd>" + esc(x.basis_ar) + "</dd><dt>" + T("صاحب القرار والوقت", "Decided by and when") + "</dt><dd>" + esc(x.by) + " · " + esc(x.at) + " · " + T("نطاقه: بيئة التجربة", "scope: staging") + "</dd></dl></div>"; }
         h += "<p><b>" + T("السؤال: ", "Question: ") + "</b>" + esc(d.question_ar) + "</p><p><b>" + T("قاعدة خالد: ", "khaled's rule: ") + "</b>" + esc(d.owner_rule_ar) + "</p>";
         row = function (label, a) { return "<tr><th>" + label + "</th><td>" + a + "</td></tr>"; };
         h += '<div class="tx-tw"><table class="tx-tb"><tr><th colspan="2">' + T("النص الأصلي كما في السجل", "Original text as recorded") + "</th></tr>" +
@@ -329,9 +335,37 @@
         h += "<tr><td>" + esc(T(r.name_ar || r.name_en, r.name_en)) + "</td><td>" + esc(r.sectors.join("، ")) + "</td><td>" + (r.decided ? T("تقرر: ", "Decided: ") + "<code>" + esc(r.canonical) + "</code>" : '<span class="tx-m">' + T("بانتظار قرارك", "Pending your decision") + "</span>") + "</td></tr>";
       }
       h += "</table></div>" + (x.groups.length > 60 ? '<p class="tx-sub">' + T("يُعرض أول 60 من ", "Showing the first 60 of ") + esc(x.groups.length) + "</p>" : "");
+      h += review167(j.review);
       h += "<p>" + (j.violations.length ? '<span class="tx-er">' + T("منتجات لها أكثر من قطاع أساسي: ", "Products with more than one primary: ") + esc(j.violations.length) + "</span>" : T("لا يوجد منتج له أكثر من قطاع أساسي.", "No product has more than one primary sector.")) + "</p>";
       inner(h);
+      var rs = document.getElementById("txRvS");
+      if (rs) rs.onchange = function () { RVF = rs.value; var l = document.getElementById("txRvL"), w = document.createElement("div"); w.innerHTML = review167(j.review); l.parentNode.replaceChild(w.querySelector("#txRvL"), l); };
     });
+  }
+  /* the review of the names in more than one sector (owner 22:43): original sectors, recommendation, rationale, status; nothing applied */
+  var RVF = "";
+  function review167(v) {
+    if (!v || !v.available) return '<p class="tx-m">' + T("مراجعة الأسماء المكررة غير متاحة على هذه النسخة.", "The duplicate-name review is not available on this copy.") + "</p>";
+    var h = "<h3>" + T("مراجعة الأسماء الموجودة في أكثر من قطاع: توصيات بانتظار اعتمادك", "Review of names in more than one sector: recommendations pending your approval") + "</h3>", k, i, r, n;
+    h += '<p class="tx-sub">' + T("لكل اسم: القطاعات الأصلية، والقطاع الأساسي المقترح، والسبب، والحالة. لم يُطبق أي شيء على الشجرة: لا حذف ولا دمج ولا نقل، والأسماء العامة باقية للمراجعة البشرية.", "For each name: the original sectors, the recommended primary sector, the rationale and the status. Nothing is applied to the tree: no deletion, merge or move; generic names stay for human review.") + "</p>";
+    h += '<div class="tx-bs">' + kb(T("الإجمالي ", "Total ") + esc(v.total), "");
+    for (k in v.counts) if (v.counts.hasOwnProperty(k)) h += kb(esc(T((v.statuses[k] || {}).ar || k, (v.statuses[k] || {}).en || k)) + " " + esc(v.counts[k]), k === "PENDING_HUMAN_REVIEW" ? "w" : (k === "APPROVED" ? "ok" : ""));
+    h += '</div><div class="tx-filt"><label class="tx-fl">' + T("الحالة", "Status") + '<select id="txRvS"><option value="">' + T("الكل", "All") + "</option>";
+    for (k in v.statuses) if (v.statuses.hasOwnProperty(k) && v.counts[k]) h += '<option value="' + esc(k) + '"' + (RVF === k ? " selected" : "") + ">" + esc(T(v.statuses[k].ar, v.statuses[k].en)) + "</option>";
+    h += '</select></label></div><div class="tx-cards" id="txRvL" style="display:flex">';
+    for (i = 0; i < v.rows.length; i++) {
+      r = v.rows[i];
+      if (RVF && r.status !== RVF) continue;
+      h += '<div class="tx-rc"><div class="tx-rh"><h3>' + esc(r.n) + ". " + esc(T(r.name_ar || r.name_en, r.name_en)) + (r.name_ar ? '<span class="tx-sub">' + esc(r.name_en) + "</span>" : "") + "</h3>" +
+        kb(esc(T(r.status_ar, (v.statuses[r.status] || {}).en || r.status)), r.status === "PENDING_HUMAN_REVIEW" ? "w" : (r.status === "APPROVED" ? "ok" : "")) + '</div><dl class="tx-dl">' +
+        "<dt>" + T("القطاعات الأصلية", "Original sectors") + "</dt><dd>" + esc(r.original_sectors.join("، ")) + "</dd>" +
+        "<dt>" + T("القطاع الأساسي المقترح", "Recommended primary sector") + "</dt><dd>" + (r.recommended_sector_id ? sec(r.recommended_sector_id, r.sector_ar) + (r.recommended_node_id ? '<span class="tx-sub">' + T("البند: ", "Item: ") + "<code>" + esc(r.recommended_node_id) + "</code></span>" : "") : '<span class="tx-m">' + T("لا توصية: ", "No recommendation: ") + esc(T(r.status_ar, r.status)) + "</span>") + "</dd>" +
+        "<dt>" + T("السبب", "Rationale") + "</dt><dd>" + esc(r.rationale_ar) + (r.policy ? '<span class="tx-sub tx-wn">' + T("سؤال سياسة: ", "Policy question: ") + esc(r.policy) + "</span>" : "") + "</dd>" +
+        "<dt>" + T("دور كل بند", "Role of each item") + "</dt><dd><ul class=\"tx-l\">";
+      for (k = 0; k < r.nodes.length; k++) { n = r.nodes[k]; h += "<li><code>" + esc(n.node_id) + "</code> " + esc(n.sector_ar || n.sector_id) + " · " + esc(n.role_ar) + "</li>"; }
+      h += "</ul></dd></dl></div>";
+    }
+    return h + "</div>";
   }
   function changes() {
     get("/changes", function (e, j) {

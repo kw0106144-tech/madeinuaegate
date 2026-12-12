@@ -76,8 +76,12 @@ export async function disputes(db) {
   const rows = await all(db, `SELECT d.*, c.title, c.description, c.qty, c.posted, c.deadline, c.source_url, c.source_name_ar, c.source_record_id,
       c.rationale, c.evidence AS reviewer_evidence, c.classification_status, ${NAME("d.engine_sector", "ar")} AS engine_ar, ${NAME("d.reviewer_sector", "ar")} AS reviewer_ar
     FROM tax_disputes d LEFT JOIN rfq_classification c ON c.entity_type = d.entity_type AND c.entity_id = d.entity_id ORDER BY d.entity_id`);
+  /* the owner's decision for staging (tax_dispute_decisions, owner 2026-12-12 22:43) is its own row, read over the dispute; the dispute
+     row itself stays as it was, so the history of the disagreement is kept */
+  let dec = new Map(); try { dec = new Map((await all(db, `SELECT x.*, ${NAME("x.primary_sector_id", "ar")} AS primary_ar, ${NAME("x.related_sector_id", "ar")} AS related_ar, ${NAME("x.not_primary_sector_id", "ar")} AS not_primary_ar FROM tax_dispute_decisions x`)).map(x => [x.entity_type + "|" + x.entity_id, x])); } catch (e) { dec = new Map(); }
   const out = [];
   for (const r of rows) {
+    const od = dec.get(r.entity_type + "|" + r.entity_id) || null;
     const rel = await all(db, `SELECT sector_id, basis, status FROM rfq_related_sectors WHERE entity_type = ? AND entity_id = ?`, r.entity_type, r.entity_id);
     let ck = null; try { ck = await one(db, "SELECT * FROM rfq_source_checks WHERE entity_type = ? AND entity_id = ? ORDER BY checked_at DESC", r.entity_type, r.entity_id); } catch (e) { ck = null; }
     const e = classify({ title: r.title, description: r.description, qty: r.qty });
@@ -93,9 +97,42 @@ export async function disputes(db) {
       reviewer: { sector: r.reviewer_sector, ar: r.reviewer_ar, rationale: r.rationale, evidence: r.reviewer_evidence, words_in_text: words(r.reviewer_sector),
         related: rel.filter(x => x.status === "related").map(x => ({ id: x.sector_id, basis: x.basis })) },
       decided: r.status === "DECIDED" ? { sector: r.decided_sector, by: r.decided_by, at: r.decided_at } : null,
+      dispute_status: r.status,
+      owner_decision: od ? { status: "DECIDED_FOR_STAGING", primary_sector: od.primary_sector_id, primary_ar: od.primary_ar, related_sector: od.related_sector_id, related_ar: od.related_ar,
+        not_primary_sector: od.not_primary_sector_id, not_primary_ar: od.not_primary_ar, basis_ar: od.basis_ar, scope: od.scope, by: od.decided_by, at: od.decided_at, version: od.version } : null,
     });
+    if (od) out[out.length - 1].status = "DECIDED_FOR_STAGING";
   }
   return out;
+}
+
+/* the review of the product names that sit under more than one sector (tools/dup_review.mjs, schema-staging/rules-review.sql):
+   a recommendation per name with the original sectors, the recommended primary node and sector, the rationale and the status.
+   Nothing here is applied to the tree or to tax_product_roles. */
+export const REVIEW_STATUS = Object.freeze({
+  RECOMMENDED_PENDING_APPROVAL: { ar: "توصية بانتظار الاعتماد", en: "Recommended, pending approval" },
+  SEPARATE_PRODUCTS_RECOMMENDED: { ar: "منتجان مختلفان بنفس الاسم", en: "Separate products recommended" },
+  PENDING_HUMAN_REVIEW: { ar: "يحتاج مراجعة بشرية", en: "Pending human review" },
+  APPROVED: { ar: "معتمد", en: "Approved" }, REJECTED: { ar: "مرفوض", en: "Rejected" },
+});
+export const REVIEW_ROLES = Object.freeze({
+  PRIMARY_PRODUCT: { ar: "القطاع الأساسي المقترح", en: "Recommended primary" },
+  RELATED_PROCUREMENT: { ar: "علاقة مشتريات", en: "Related procurement" },
+  SUPPLIER_ACTIVITY: { ar: "نشاط مورد", en: "Supplier activity" },
+  APPLICATION_END_USE: { ar: "مجال استخدام", en: "Application / end use" },
+  SEPARATE_PRODUCT: { ar: "منتج مستقل", en: "Separate product" },
+  PENDING_HUMAN_REVIEW: { ar: "بانتظار المراجعة", en: "Pending review" },
+});
+export async function duplicateReview(db) {
+  let rows = [], nodes = [];
+  try {
+    rows = await all(db, `SELECT r.*, ${NAME("r.recommended_node_id", "ar")} AS node_ar, ${NAME("r.recommended_sector_id", "ar")} AS sector_ar FROM tax_duplicate_review r ORDER BY r.n`);
+    nodes = await all(db, `SELECT x.n, x.node_id, x.sector_id, x.recommended_role, ${NAME("x.sector_id", "ar")} AS sector_ar FROM tax_duplicate_review_nodes x ORDER BY x.n, x.node_id`);
+  } catch (e) { return { available: false, total: 0, counts: {}, rows: [] }; }
+  const by = new Map(); for (const x of nodes) { if (!by.has(x.n)) by.set(x.n, []); by.get(x.n).push({ ...x, role_ar: (REVIEW_ROLES[x.recommended_role] || {}).ar || x.recommended_role }); }
+  const counts = {}; for (const r of rows) counts[r.status] = (counts[r.status] || 0) + 1;
+  return { available: true, total: rows.length, counts, statuses: REVIEW_STATUS, roles: REVIEW_ROLES,
+    rows: rows.map(r => ({ ...r, status_ar: (REVIEW_STATUS[r.status] || {}).ar || r.status, original_sectors: r.original_sectors.split(" "), nodes: by.get(r.n) || [] })) };
 }
 
 export async function rulesView(db) {
@@ -103,5 +140,5 @@ export async function rulesView(db) {
   const roles = await all(db, `SELECT r.node_id, r.canonical_node_id, r.sector_id, r.role, r.basis_ar, r.decided_at, r.version, ${NAME("r.node_id", "ar")} AS ar, ${NAME("r.sector_id", "ar")} AS sector_ar
     FROM tax_product_roles r ORDER BY (r.role = 'CANONICAL_PRODUCT') DESC, r.node_id`);
   return { rules, roles: roles.map(r => ({ ...r, role_ar: (ROLES[r.role] || {}).ar || r.role })), disputes: await disputes(db),
-    duplicates: await duplicateProducts(db), violations: await primaryViolations(db) };
+    duplicates: await duplicateProducts(db), review: await duplicateReview(db), violations: await primaryViolations(db) };
 }

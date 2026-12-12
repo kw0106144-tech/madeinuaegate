@@ -49,7 +49,7 @@ jobs:
       - name: Tests (Functions)
         run: node --test functions/_tests/*.test.mjs
       - name: Check the schema files (additive and idempotent only)
-        run: python3 deploy/check_schema.py schema && python3 deploy/check_schema.py schema-staging && python3 tools/master_taxonomy.py --check
+        run: python3 deploy/check_schema.py schema && python3 deploy/check_schema.py schema-staging && python3 tools/master_taxonomy.py --check && node tools/dup_review.mjs --check
       - name: Build and check
         run: bash deploy/build.sh _stage
       - name: Point wrangler.toml at the staging project and database
@@ -96,7 +96,8 @@ jobs:
           # the product rules (owner 2026-12-12 22:31): one primary per product, the two disputed records still pending
           curl -s "https://$PAGES_PROJECT.pages.dev/api/taxonomy/rules" | python3 -c 'import sys, json
           j = json.load(sys.stdin)
-          print("rules %s; roles %s; disputes %s; duplicate product names %d (decided %d, pending %d); products with two primaries %d" % ([r["code"] for r in j["rules"]], [r["node_id"] + ":" + r["role"] for r in j["roles"]], [d["entity_id"] + ":" + d["status"] + " engine " + d["engine"]["sector"] + " reviewer " + d["reviewer"]["sector"] for d in j["disputes"]], j["duplicates"]["total"], j["duplicates"]["decided"], j["duplicates"]["pending"], len(j["violations"])))' | tee -a "$GITHUB_STEP_SUMMARY"
+          print("rules %s; roles %s; disputes %s; duplicate product names %d (decided %d, pending %d); products with two primaries %d" % ([r["code"] for r in j["rules"]], [r["node_id"] + ":" + r["role"] for r in j["roles"]], [d["entity_id"] + ":" + d["status"] + " engine " + d["engine"]["sector"] + " reviewer " + d["reviewer"]["sector"] + ((" decision " + d["owner_decision"]["primary_sector"]) if d.get("owner_decision") else "") for d in j["disputes"]], j["duplicates"]["total"], j["duplicates"]["decided"], j["duplicates"]["pending"], len(j["violations"])))
+          print("duplicate-name review: %s" % (j.get("review", {}).get("counts")))' | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Staging: https://$PAGES_PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"
       # The full end-to-end test (owner 2026-12-12 22:07) on the staging copy only: five SYNTHETIC factories, one SYNTHETIC request,
       # simulated invitations and quotes, no e-mail or message of any kind (every address is in the reserved .invalid domain and the

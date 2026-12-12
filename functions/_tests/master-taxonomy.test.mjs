@@ -42,7 +42,8 @@ test("every node, name, legacy mapping and log entry is loaded, none approved, n
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE status = 'deprecated' AND (replaced_by IS NULL OR replaced_by NOT IN (SELECT id FROM tax_nodes))").n, 0, "every retired code points to a live one");
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_awarding_authority").n, 13);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3'").n, 28);
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog").n, 42, "the owner reviews add five, three and (product rules, 2026-12-12 22:31) six entries");
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog").n, 45, "the owner reviews add five, three, six (product rules, 22:31) and three (decisions and review, 22:43) entries");
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3-r4'").n, 3);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3-r3'").n, 6);
   const v = one("SELECT * FROM tax_versions WHERE version = '0.3'");
   assert.equal(v.version, "0.3"); assert.equal(v.approved_for, "staging");
@@ -88,7 +89,7 @@ test("the API answers on staging only, reads only, and validates its input", asy
   assert.equal(ex.j.total, 13);
   const r = await G("/review");
   assert.equal(r.j.rows.length, 36); assert.equal(r.j.categories.length, 5);
-  assert.equal((await G("/changes")).j.rows.length, 42);
+  assert.equal((await G("/changes")).j.rows.length, 45);
   const viaRoute = await route({ request: new Request(ORIGIN + "/api/taxonomy/stats"), env: env() });
   assert.equal(viaRoute.status, 200);
   const before = one("SELECT COUNT(*) AS n FROM tax_nodes").n;
@@ -217,15 +218,47 @@ test("khaled 2026-12-12 22:31: one primary sector per product, activities and en
   const D = Object.fromEntries(R.disputes.map(x => [x.entity_id, x]));
   assert.deepEqual(Object.keys(D).sort(), ["013777", "17813"]);
   for (const x of Object.values(D)) {
-    assert.equal(x.status, "PENDING_HUMAN_APPROVAL"); assert.equal(x.decided, null);
+    /* khaled's 22:43 decision is its own row, read over the dispute; the dispute row itself stays pending, as history */
+    assert.equal(x.dispute_status, "PENDING_HUMAN_APPROVAL"); assert.equal(x.decided, null); assert.equal(x.status, "DECIDED_FOR_STAGING");
     assert.ok(x.original.title && x.original.source_url && x.engine.sector && x.reviewer.sector && x.source_check);
   }
+  assert.deepEqual([D["17813"].owner_decision.primary_sector, D["17813"].owner_decision.related_sector, D["17813"].owner_decision.scope], ["S029", "S106", "staging"]);
+  assert.deepEqual([D["013777"].owner_decision.primary_sector, D["013777"].owner_decision.related_sector, D["013777"].owner_decision.not_primary_sector], ["S027", null, "S115"]);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_disputes WHERE status = 'PENDING_HUMAN_APPROVAL'").n, 2, "the dispute rows are not rewritten");
   assert.deepEqual([D["17813"].engine.sector, D["17813"].reviewer.sector], ["S106", "S029"]);
   assert.deepEqual([D["013777"].engine.sector, D["013777"].reviewer.sector], ["S115", "S027"]);
   assert.match(D["013777"].original.description, /رمل الشاطئ المغسول/);
   assert.equal(one("SELECT status FROM tax_assignment_review WHERE entity_id = '17813'").status !== "APPROVED", true);
   const rv = (await G("/review")).j.rows;
   assert.equal(rv.find(x => x.entity_id === "17813").dispute.status, "PENDING_HUMAN_APPROVAL");
+  assert.equal(rv.find(x => x.entity_id === "17813").owner_decision.primary_sector, "S029");
+  assert.equal(rv.find(x => x.entity_id === "013777").owner_decision.primary_sector, "S027");
+  assert.equal(rv.find(x => x.entity_id === "15946").owner_decision, null);
   assert.equal(rv.find(x => x.entity_id === "15946").dispute, null);
   assert.equal(one("SELECT approved_by FROM tax_versions WHERE version = '0.3-r3'").approved_by, null);
+});
+
+test("khaled 2026-12-12 22:43: the 167 names in several sectors reviewed one by one, nothing applied", async () => {
+  const V = (await G("/rules")).j.review;
+  assert.equal(V.available, true); assert.equal(V.total, 167);
+  assert.deepEqual(V.counts, { RECOMMENDED_PENDING_APPROVAL: 120, SEPARATE_PRODUCTS_RECOMMENDED: 16, PENDING_HUMAN_REVIEW: 31 });
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_duplicate_review WHERE approved_by IS NOT NULL OR status IN ('APPROVED','REJECTED')").n, 0, "nothing approved automatically");
+  for (const r of V.rows) {
+    assert.ok(r.original_sectors.length >= 2 && r.rationale_ar && r.nodes.length >= 2, "row " + r.n);
+    const prim = r.nodes.filter(x => x.recommended_role === "PRIMARY_PRODUCT");
+    if (r.status === "RECOMMENDED_PENDING_APPROVAL") {
+      assert.ok(r.recommended_node_id && r.recommended_sector_id, "row " + r.n);
+      assert.ok(prim.length <= 1, "at most one recommended primary node, row " + r.n);
+      assert.equal(one(`SELECT level FROM tax_nodes WHERE id = '${r.recommended_node_id}'`).level, 5);
+    } else { assert.equal(prim.length, 0, "no primary for row " + r.n); assert.equal(r.recommended_node_id, null); }
+  }
+  /* the review names the same 167 the live check still lists as pending */
+  const pend = new Set((await G("/rules")).j.duplicates.groups.filter(g => !g.decided).map(g => g.name_en.toLowerCase().trim()));
+  assert.deepEqual([...pend].sort(), V.rows.map(r => r.name_key).sort());
+  assert.deepEqual(V.rows.filter(r => r.n === 57).map(r => [r.recommended_node_id, r.recommended_sector_id]), [["S106.03.01.01.05", "S029"]]);
+  /* nothing applied: no node moved or added, no product role written, no primary assignment made */
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes").n, 6850);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_product_roles").n, 3);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_duplicate_review_nodes WHERE node_id NOT IN (SELECT id FROM tax_nodes)").n, 0);
+  assert.equal(one("SELECT approved_by FROM tax_versions WHERE version = '0.3-r4'").approved_by, null);
 });
