@@ -55,8 +55,10 @@ test("World Bank SQL: new records only, pending, quotes escaped", () => {
   assert.match(sql, /O''Brien/); assert.ok(!/(^|;\s*)(UPDATE|DELETE)\s/im.test(sql));
   assert.match(sql, /INSERT INTO intel_jobs .*'world-bank-procurement-notices'.*1234/);
   const env = envOf(); env.DB.db.exec(sql); env.DB.db.exec(sql);                                           // runs on the real schema, twice
-  assert.equal(env.DB.rows("SELECT COUNT(*) AS n FROM intel_opps")[0].n, 1);
-  assert.equal(env.DB.rows("SELECT review FROM intel_opps")[0].review, "pending");
+  /* the schema also seeds the Business & Procurement Intelligence Center's records (schema/seed-intel-center.sql): count the World Bank's */
+  const WB = " FROM intel_opps WHERE source_id = 'world-bank-procurement-notices'";
+  assert.equal(env.DB.rows("SELECT COUNT(*) AS n" + WB)[0].n, 1);
+  assert.equal(env.DB.rows("SELECT review" + WB)[0].review, "pending");
 });
 
 function net() {

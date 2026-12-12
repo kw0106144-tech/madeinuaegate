@@ -1,0 +1,168 @@
+name: deploy-staging
+
+# The STAGING copy of the site (owner 2026-12-12: «اعمل نسخ الـStaging»): its own Cloudflare Pages project «madeinuaegate-staging» and its
+# own D1 database «muae-db-staging», never the live ones. It runs on a push to a staging branch (claude/intel-center*, staging) or by
+# hand, and deploys that branch's code there for the owner's preview before anything reaches main.
+#   - no e-mail leaves the team: STAGING=1 makes functions/_lib/mail.js drop every message that is not for an admin mailbox
+#     (ADMIN_EMAILS) or an address of the repository variable STAGING_MAIL_TO;
+#   - no payment, Anam or web-search key is copied (those features answer «off»); its own sign-in secret (generated once), so a live
+#     session never opens it and a staging session never opens the live site;
+#   - noindex like every *.pages.dev address (deploy/build.sh);
+#   - the live project «madeinuaegate» and the live database «muae-db» are never named here (the guard step stops the job if they are).
+on:
+  push:
+    branches: ["claude/intel-center*", "staging"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read  # only to read the earlier screenshots of this workflow for the before/after review
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: true
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 88c77c2b7595dd0ce510270175f69143
+  PAGES_PROJECT: madeinuaegate-staging
+  D1_NAME: muae-db-staging
+  STAGING: "1"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Guard (staging names only)
+        run: |
+          case "$PAGES_PROJECT" in *-staging) ;; *) echo "not a staging project"; exit 1 ;; esac
+          case "$D1_NAME" in *-staging) ;; *) echo "not a staging database"; exit 1 ;; esac
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Tests (Functions)
+        run: node --test functions/_tests/*.test.mjs
+      - name: Check the schema files (additive and idempotent only)
+        run: python3 deploy/check_schema.py schema && python3 deploy/check_schema.py schema-taxonomy && python3 deploy/check_schema.py schema-staging && python3 tools/master_taxonomy.py --check && node tools/dup_review.mjs --check && node tools/owner_decisions_r5.mjs --check
+      - name: Build and check
+        run: bash deploy/build.sh _stage
+      - name: Point wrangler.toml at the staging project and database
+        env:
+          ADMINS: ${{ vars.STAGING_ADMIN_EMAILS }}
+          MAILTO: ${{ vars.STAGING_MAIL_TO }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          s = open('wrangler.toml', encoding='utf-8').read()
+          s = re.sub(r'(?m)^name = "[^"]*"', 'name = "%s"' % os.environ['PAGES_PROJECT'], s, count=1)
+          s = re.sub(r'(?m)^database_name = "[^"]*"', 'database_name = "%s"' % os.environ['D1_NAME'], s, count=1)
+          s = re.sub(r'(?m)^database_id = "[^"]*"', 'database_id = "00000000-0000-0000-0000-000000000000"', s, count=1)
+          q = lambda v: '"' + v.replace('\\', '').replace('"', '') + '"'
+          s += '\n[vars]\nSTAGING = "1"\nMAIL_ONLY_TO = %s\n' % q(os.environ.get('MAILTO', ''))
+          if os.environ.get('ADMINS', '').strip():
+              s += 'ADMIN_EMAILS = %s\n' % q(os.environ['ADMINS'])
+          open('wrangler.toml', 'w', encoding='utf-8').write(s)
+          PY
+          grep -n "^name\|^database_name\|^STAGING" wrangler.toml
+          ! grep -q '"muae-db"\|^name = "madeinuaegate"$' wrangler.toml
+      - name: D1, sign-in secret, upload to the staging project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: bash deploy/ci-deploy.sh
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          sleep 20
+          for p in / /intel-center.html /master-taxonomy.html /api/inquiries/health /api/taxonomy/stats; do
+            code=$(curl -sL -H "Accept-Language: ar,en;q=0.8" -o /dev/null -w '%{http_code}' "https://$PAGES_PROJECT.pages.dev$p")
+            echo "$p -> $code"
+          done
+          # the master taxonomy in the staging database: counts read back through the API (evidence for the owner's review)
+          curl -s "https://$PAGES_PROJECT.pages.dev/api/taxonomy/stats" | python3 -c 'import sys, json
+          j = json.load(sys.stdin); lv = {}; dep = 0
+          for r in j["levels"]:
+              if r["status"] == "deprecated": dep += r["n"]
+              else: lv[r["level"]] = lv.get(r["level"], 0) + r["n"]
+          leg = {}
+          for r in j["legacy"]: leg[r["platform"]] = leg.get(r["platform"], 0) + r["n"]
+          print("taxonomy %s (%s): levels %s, deprecated %d, legacy %s, review %s, procurement %s, awarding authorities %d" % (j["version"]["version"], j["version"]["approved_for"], lv, dep, leg, {r["status"]: r["n"] for r in j["review"]}, {r["source_category"]: r["n"] for r in j["procurement"]}, j["awarding_authority"]))' | tee -a "$GITHUB_STEP_SUMMARY"
+          # the product rules (owner 2026-12-12 22:31): one primary per product, the two disputed records still pending
+          curl -s "https://$PAGES_PROJECT.pages.dev/api/taxonomy/rules" | python3 -c 'import sys, json
+          j = json.load(sys.stdin)
+          print("rules %s; roles %s; disputes %s; duplicate product names %d (decided %d, pending %d); products with two primaries %d" % ([r["code"] for r in j["rules"]], [r["node_id"] + ":" + r["role"] for r in j["roles"]], [d["entity_id"] + ":" + d["status"] + " engine " + d["engine"]["sector"] + " reviewer " + d["reviewer"]["sector"] + ((" decision " + d["owner_decision"]["primary_sector"]) if d.get("owner_decision") else "") for d in j["disputes"]], j["duplicates"]["total"], j["duplicates"]["decided"], j["duplicates"]["pending"], len(j["violations"])))
+          print("duplicate-name review: %s" % (j.get("review", {}).get("counts")))' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Staging: https://$PAGES_PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+      # The full end-to-end test (owner 2026-12-12 22:07) on the staging copy only: five SYNTHETIC factories, one SYNTHETIC request,
+      # simulated invitations and quotes, no e-mail or message of any kind (every address is in the reserved .invalid domain and the
+      # run turns mail off). Nothing is deleted here: the owner keeps every run's synthetic rows until he approves the final review
+      # (2026-12-12 22:31 Cairo); the dry-run cleanup below only shows exactly what removing this run would delete.
+      - name: End-to-end test (synthetic data, staging only)
+        id: e2e
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          B="https://$PAGES_PROJECT.pages.dev"; H="X-E2E-Key: ${E2E_KEY:?no E2E_KEY}"
+          curl -sS -o e2e-run.json -w 'run: HTTP %{http_code} in %{time_total}s\n' -X POST -H "$H" "$B/api/e2e/run"
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          j = json.load(open("e2e-run.json"))
+          if "stages" not in j: print("E2E: no report:", json.dumps(j)[:400]); raise SystemExit(1)
+          print("E2E run %s: %s" % (j["run"], "PASSED" if j["pass"] else "FAILED"))
+          for s in j["stages"]:
+              ok = sum(1 for c in s["checks"] if c["pass"])
+              print("  stage %d %s: %d/%d checks, %d ms" % (s["n"], "pass" if s["pass"] else "FAIL", ok, len(s["checks"]), s.get("ms", 0)))
+              for c in s["checks"]:
+                  if not c["pass"]: print("    FAIL: %s -> %s (expected %s)" % (c["ar"], c["actual"], c["expected"]))
+          print("  ids:", json.dumps(j["ids"], ensure_ascii=False))
+          print("  real counts unchanged:", j["before"] == j["after"])
+          PY
+          RUN=$(python3 -c 'import json; print(json.load(open("e2e-run.json"))["run"])')
+          echo "E2E_RUN=$RUN" >> "$GITHUB_ENV"
+          curl -sS -X POST -H "$H" "$B/api/e2e/cleanup?run=$RUN" | python3 -c 'import sys, json; j = json.load(sys.stdin); print("dry-run cleanup of this run:", json.dumps(j, ensure_ascii=False)[:1500])'
+          curl -sS -o /dev/null -w 'report API: HTTP %{http_code} in %{time_total}s\n' -H "$H" "$B/api/e2e/report?run=$RUN"
+          python3 -c 'import json, sys; sys.exit(0 if json.load(open("e2e-run.json"))["pass"] else 1)'
+      - name: Screenshots for the owner's review (iPhone-sized and desktop)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-audit --no-fund playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node tools/staging_screens.mjs "https://$PAGES_PROJECT.pages.dev" screens
+          # the admin tools of the tree: pictured against a local in-memory copy of the staging schema only (no admin token in CI)
+          node tools/tree_admin_screens.mjs _stage screens || echo "admin tree screenshots failed (see above)"
+          if [ -n "${E2E_KEY:-}" ]; then node tools/e2e_screens.mjs "https://$PAGES_PROJECT.pages.dev" screens "${E2E_RUN:-}"; fi
+          ls -la screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-screens-${{ github.sha }}
+          path: screens/
+          retention-days: 14
+          if-no-files-found: ignore
+      # The owner's review of 2026-12-12 asked for before/after screenshots. The session that writes the report cannot download
+      # artifacts (its network allows github.com only), so the pictures are also printed to this log as small JPEGs between markers.
+      # "Before" is the run of 105aa2f, the page as it was before the review's fixes.
+      - name: Before screenshots (page before the owner's review fixes)
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: staging-screens-105aa2f1a8d24f0ccde4a06670f69b4b4d0a9702
+          run-id: 49017354596
+          github-token: ${{ github.token }}
+          path: screens-before
+      - name: Screenshots into the log for the review report
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          pip install --quiet pillow
+          python3 tools/screens_to_log.py screens after
+          if [ -f screens/e2e-timing.json ]; then echo "e2e timing:"; cat screens/e2e-timing.json; fi

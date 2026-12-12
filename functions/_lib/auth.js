@@ -182,6 +182,14 @@ async function issueSession(env, m) {
   return { token: await signSession(secretOf(env), m.id, sid, exp), expires_at: iso(exp * 1000), member: memberOut(m) };
 }
 
+/* the end-to-end test (functions/_lib/e2e.js) signs in its own synthetic members: a staging copy only, an address of the reserved
+   .invalid domain only (no mailbox can ever receive a code there, so the test makes the session itself) */
+export async function issueTestSession(env, m) {
+  if (String((env && env.STAGING) || "") !== "1") throw new Error("staging only");
+  if (!m || !/@synthetic\.invalid$/i.test(String(m.email || ""))) throw new Error("synthetic members only");
+  return issueSession(env, m);
+}
+
 /* a sliding session for the owner's /admin (functions/_lib/admin.js whoami): when the signed-in session has fewer than `minDays` left, a
    fresh 30-day session is issued (the page stores it in place of the old one); the old one runs out on its own date */
 export async function renewSession(env, m, minDays = 20) {

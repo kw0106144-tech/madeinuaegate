@@ -130,7 +130,9 @@ export async function handleIntelOpps(request, env, nowMs = Date.now()) {
 
   /* the codes come from our own country list and are checked as two capital letters, so they are safe inside the SQL; binding
      them would pass D1's limit of bound values for the world plan */
-  const where = ["o.review = 'published'", "o.hidden = 0", "o.country IN (" + list.map((c) => "'" + c + "'").join(",") + ")"], args = [];
+  /* the Business & Procurement Intelligence Center's records (dedup_key «center|…», functions/_lib/intel-center.js) are shown there, with
+     its own labels and tiers, not here */
+  const where = ["o.review = 'published'", "o.hidden = 0", "o.dedup_key NOT LIKE 'center|%'", "o.country IN (" + list.map((c) => "'" + c + "'").join(",") + ")"], args = [];
   if (kind) { where.push("o.kind = ?"); args.push(kind); }
   if (status === "awarded" || status === "cancelled") { where.push("d.outcome = ?"); args.push(status); }
   else if (status) {

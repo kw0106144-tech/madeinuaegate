@@ -85,7 +85,7 @@ export async function handleIntelPublic(request, env, nowMs = Date.now()) {
   const page = Math.min(MAX_PAGE, Math.max(1, parseInt(q("page"), 10) || 1));
   const now = today(nowMs);
 
-  const where = ["o.review = 'published'", "o.hidden = 0", "o.kind IN (" + sec.kinds.map((k) => "'" + k + "'").join(",") + ")"], args = [];
+  const where = ["o.review = 'published'", "o.hidden = 0", "o.dedup_key NOT LIKE 'center|%'", "o.kind IN (" + sec.kinds.map((k) => "'" + k + "'").join(",") + ")"], args = [];
   if (region) {
     const inR = countriesIn(region).filter((c) => ISO2.test(c));
     where.push(inR.length ? "o.country IN (" + inR.map((c) => "'" + c + "'").join(",") + ")" : "0");

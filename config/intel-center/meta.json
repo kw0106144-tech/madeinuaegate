@@ -1,0 +1,17 @@
+{
+ "exported_on": "2026-12-12",
+ "source": "round-5 staging research (private-buyers-and-portals-2026-12-12-round5-staging.xlsx)",
+ "counts": {
+  "buyers": 356,
+  "private": 198,
+  "state_review": 86,
+  "ownership_unverified": 72,
+  "top50": 50,
+  "rfqs": 26,
+  "rfqs_active": 0,
+  "projects": 34,
+  "supply": 291,
+  "supply_stated": 21,
+  "platforms": 20
+ }
+}

@@ -97,11 +97,13 @@ test("nothing on the platform: the lookup never says «ما لقيت», it tells
 });
 
 test("a hunt publishes the official opportunity with a closing date; its result says on_platform and loses the issuing body; /api/opps/web lists the teaser; a member gets the link", async () => {
+  /* a closing date two months ahead of the test day, so the opportunity reads "open" whatever day the suite runs */
+  const DL = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
   WS.forgetWebCache(); WS.forgetCounters(); O.forgetWebOpps();
   const m = mockFetch([{ match: /^https:\/\/api\.tavily\.com\/search$/, reply: (u, init) => {
     const q = JSON.parse(init.body).query;
     if (/^مناقصة توريد/.test(q)) return tavily([
-      { title: "مناقصة توريد مقاطع ألمنيوم لمبنى حكومي | Esupply", url: "https://esupply.dubai.gov.ae/tender/77", snippet: "توريد مقاطع ألمنيوم. آخر موعد لتقديم العروض 2026-12-20", date: "2026-11-25" },
+      { title: "مناقصة توريد مقاطع ألمنيوم لمبنى حكومي | Esupply", url: "https://esupply.dubai.gov.ae/tender/77", snippet: `توريد مقاطع ألمنيوم. آخر موعد لتقديم العروض ${DL}`, date: "2026-11-25" },
       { title: "مناقصة توريد مقاطع ألمنيوم - بدون موعد", url: "https://esupply.dubai.gov.ae/tender/78", snippet: "توريد مقاطع ألمنيوم", date: "2026-11-25" },
     ]);
     return tavily([]);
@@ -113,12 +115,12 @@ test("a hunt publishes the official opportunity with a closing date; its result 
     const j = await r.json();
     assert.equal(j.published, 1, JSON.stringify(j));
     const on = j.results.filter(x => x.on_platform);
-    assert.equal(on.length, 1); assert.equal(on[0].deadline, "2026-12-20"); assert.equal(on[0].entity, undefined);
+    assert.equal(on.length, 1); assert.equal(on[0].deadline, DL); assert.equal(on[0].entity, undefined);
     assert.match(j.hint, /published on the platform/);
     assert.ok(!JSON.stringify(j.results).includes("http"));
     O.forgetWebOpps();
     const w = await (await oppsRoute({ request: new Request("https://madeinuaegate.pages.dev/api/opps/web?k=tenders"), env: e })).json();
-    assert.equal(w.items.length, 1); assert.equal(w.items[0].deadline, "2026-12-20"); assert.equal(w.items[0].url, undefined);
+    assert.equal(w.items.length, 1); assert.equal(w.items[0].deadline, DL); assert.equal(w.items[0].url, undefined);
     assert.equal(w.items[0].status, "open");
     const pj = await (await oppsRoute({ request: new Request("https://madeinuaegate.pages.dev/api/opps/web", { method: "POST" }), env: e }));
     assert.equal(pj.status, 405);

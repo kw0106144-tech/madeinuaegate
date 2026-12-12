@@ -213,7 +213,7 @@ export async function rerouteMembers(env, nowMs = Date.now(), members) {
   const out = { requests: 0, sent: 0 };
   const ms = (members || []).filter(m => m.email);
   if (!ms.length) return out;
-  const reqs = ((await env.DB.prepare(`SELECT ${REQUEST_COLS} FROM inquiries i WHERE i.kind = 'rfq' AND i.created_at > ? AND i.created_at < ?
+  const reqs = ((await env.DB.prepare(`SELECT ${REQUEST_COLS} FROM inquiries i WHERE i.kind = 'rfq' AND i.created_at > ? AND i.created_at < ? AND i.email_key NOT LIKE '%@synthetic.invalid'
       AND NOT EXISTS (SELECT 1 FROM rfq_replies p WHERE p.inquiry_ref = i.ref AND p.status = 'sent') ORDER BY i.created_at DESC LIMIT ?`)
     .bind(ago(nowMs, FOLLOW.openDays * DAY), ago(nowMs, FOLLOW.waitMin * MIN), FOLLOW.rerouteScan).all()).results || []).map(requestFromRow).filter(q => q && isOpen(q, nowMs));
   if (!reqs.length) return out;
@@ -273,7 +273,7 @@ export async function followUpRun(env, nowMs = Date.now(), { limit = FOLLOW.perC
   try {
     const members = await registeredMembers(env, nowMs);
     /* 2–4 and 6: the requests of the last 7 days (≥ 10 minutes old) whose follow-up was not done yet, the newest first */
-    const pend = (await env.DB.prepare(`SELECT ${REQUEST_COLS} FROM inquiries i WHERE i.kind = 'rfq' AND i.created_at > ? AND i.created_at < ?
+    const pend = (await env.DB.prepare(`SELECT ${REQUEST_COLS} FROM inquiries i WHERE i.kind = 'rfq' AND i.created_at > ? AND i.created_at < ? AND i.email_key NOT LIKE '%@synthetic.invalid'
         AND NOT EXISTS (SELECT 1 FROM rfq_followups f WHERE f.inquiry_ref = i.ref AND f.kind = 'run') ORDER BY i.created_at DESC LIMIT ?`)
       .bind(ago(nowMs, FOLLOW.catchupDays * DAY), ago(nowMs, FOLLOW.waitMin * MIN), n + 1).all()).results || [];
     out.more = pend.length > n;

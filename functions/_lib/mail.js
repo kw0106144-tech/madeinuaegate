@@ -43,9 +43,21 @@ export async function sendMail(env, m) {
 }
 /* the automatic answer to the mailbox (inbox-auto.js) also sets the thread and «this is an automatic answer» headers */
 const HEADER_OK = /^(List-Unsubscribe|List-Unsubscribe-Post|List-Id|X-Entity-Ref-ID|Auto-Submitted|X-Auto-Response-Suppress|In-Reply-To|References)$/;
+/* A staging copy (the Pages variable STAGING = "1", set only by .github/workflows/deploy-staging.yml) mails nobody outside the team:
+   only the admin mailboxes (ADMIN_EMAILS, else TEAM_EMAIL, else the platform's inbox) and the addresses of the variable MAIL_ONLY_TO.
+   Every other message is dropped before Resend (owner 2026-12-12: no e-mail to any company before his explicit approval). */
+export function stagingAllows(env, to) {
+  if (String((env && env.STAGING) || "") !== "1") return true;
+  const list = String((env && (env.ADMIN_EMAILS || env.TEAM_EMAIL)) || "info@madeinuaegate.ae") + "," + String((env && env.MAIL_ONLY_TO) || "");
+  const ok = list.split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  return ok.includes(String(to || "").trim().toLowerCase());
+}
 async function deliver(env, m) {
   if (!mailOn(env)) return { sent: false, error: "mail_off" };
   if (!m || !m.to || !m.subject) return { sent: false, error: "bad_message" };
+  /* the end-to-end test's synthetic accounts (functions/_lib/e2e.js, staging) use the reserved .invalid domain: never mailed, anywhere */
+  if (/\.invalid$/i.test(String(m.to).trim())) return { sent: false, error: "synthetic_recipient" };
+  if (!stagingAllows(env, m.to)) return { sent: false, error: "staging_team_only" };
   const hdr = {};
   if (m.headers && typeof m.headers === "object") for (const [k, v] of Object.entries(m.headers)) if (HEADER_OK.test(k) && v) hdr[k] = line1(v, 900);
   const att = Array.isArray(m.attachments) && m.attachments.length ? m.attachments.map(a => ({ filename: clip(a.filename, 120), content: String(a.content || "") })) : null;
