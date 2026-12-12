@@ -93,7 +93,7 @@ html.tt-lock, html.tt-lock body { overflow: hidden; }
 .tt-det a { color: var(--green); text-decoration: none; } .tt-det a:hover { text-decoration: underline; }
 .tt-adm { background: var(--sunken); border-radius: 12px; padding: 10px 12px; margin-top: 8px; border: 0; }
 .tt-adm details { margin-block: 6px; } .tt-adm summary { cursor: pointer; color: var(--green); font-weight: 700; min-height: 32px; }
-.tt-form form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; } .tt-form textarea { font: inherit; font-size: .88rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; }
+.tt-form form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; } .tt-form .tx-fl { flex: none; min-width: 0; } .tt-form textarea { font: inherit; font-size: .88rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; }
 .tt-fm { margin: 0; font-size: .85rem; color: var(--green); }
 @media (min-width: 960px) {
   .tt-main { display: grid; grid-template-columns: minmax(420px, 1.05fr) minmax(380px, 1fr); gap: 16px; align-items: start; }

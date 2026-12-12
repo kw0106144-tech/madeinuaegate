@@ -58,11 +58,12 @@ for (const [name, opts] of [["desktop", { ...devices["Desktop Chrome"], viewport
   for (const id of ["G01", "S023"]) { await page.locator(`[data-ttt="${id}"]`).click(); await page.waitForSelector(`#ttTree [data-tt="${id}"][aria-expanded="true"]`); }
   await page.locator('#ttTree [data-tt="S023"] .tt-nm').click();
   await page.waitForSelector(".tt-adm", { timeout: 15000 });
-  for (const s of await page.locator(".tt-adm details:not(.tt-form)").all()) await s.locator("summary").click();
   const f = page.locator('.tt-form:has(form[data-ttform="EDIT_NAMES"])'); await f.locator("summary").click();
   await f.locator('textarea[name="reason"]').fill("مثال للعرض فقط: توحيد صياغة الاسم الإنجليزي");
   await f.locator('button[type="submit"]').click(); await page.waitForTimeout(500);
-  await page.locator(".tt-adm").scrollIntoViewIfNeeded(); await page.waitForTimeout(200);
+  await page.evaluate(() => { for (const el of document.querySelectorAll("body *")) { if (el.closest("#txBox")) continue; const p = getComputedStyle(el).position; if (p === "fixed" || p === "sticky") el.style.setProperty("visibility", "hidden", "important"); }
+    document.querySelector(".tt-adm h3").scrollIntoView({ block: "start" }); });
+  await page.waitForTimeout(300);
   await page.screenshot({ path: `${out}/tree-admin-${name}.png` });
   console.log(name, "admin request answer:", await f.locator(".tt-fm").textContent());
   await ctx.close();
