@@ -8,6 +8,7 @@ import { D1, ORIGIN } from "./pay-helpers.mjs";
 import { handleMasterTaxonomy, rfqStatus, publicText } from "../_lib/master-taxonomy.js";
 import { handleAuth } from "../_lib/auth.js";
 import { classify, CRITERIA, BANDS } from "../_lib/rfq-engine.js";
+import { setProductPrimary, canonicalOf, primaryViolations } from "../_lib/product-rules.js";
 import { onRequest as route } from "../api/taxonomy/[[path]].js";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
@@ -41,7 +42,8 @@ test("every node, name, legacy mapping and log entry is loaded, none approved, n
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE status = 'deprecated' AND (replaced_by IS NULL OR replaced_by NOT IN (SELECT id FROM tax_nodes))").n, 0, "every retired code points to a live one");
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_awarding_authority").n, 13);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3'").n, 28);
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog").n, 36, "the two owner reviews add five and three entries");
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog").n, 42, "the owner reviews add five, three and (product rules, 2026-12-12 22:31) six entries");
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3-r3'").n, 6);
   const v = one("SELECT * FROM tax_versions WHERE version = '0.3'");
   assert.equal(v.version, "0.3"); assert.equal(v.approved_for, "staging");
   assert.equal(one("SELECT approved_by FROM tax_versions WHERE version = '0.3-r1'").approved_by, null, "the review fixes are not approved by anyone yet");
@@ -86,7 +88,7 @@ test("the API answers on staging only, reads only, and validates its input", asy
   assert.equal(ex.j.total, 13);
   const r = await G("/review");
   assert.equal(r.j.rows.length, 36); assert.equal(r.j.categories.length, 5);
-  assert.equal((await G("/changes")).j.rows.length, 36);
+  assert.equal((await G("/changes")).j.rows.length, 42);
   const viaRoute = await route({ request: new Request(ORIGIN + "/api/taxonomy/stats"), env: env() });
   assert.equal(viaRoute.status, 200);
   const before = one("SELECT COUNT(*) AS n FROM tax_nodes").n;
@@ -192,4 +194,38 @@ test("readable sources for everyone; internal files only in the admin's technica
   assert.ok(al.rows.every(x => x.tech_file), "the admin sees the file each value came from");
   const bad = await (await handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/review", { headers: { Authorization: "Bearer nope" } }), e)).json();
   assert.equal(bad.admin_view, false);
+});
+
+test("khaled 2026-12-12 22:31: one primary sector per product, activities and end uses kept apart, disputes left to a person", async () => {
+  const R = (await G("/rules")).j;
+  assert.deepEqual(R.rules.map(r => r.code), ["PRODUCT_PRIMARY", "SUPPLIER_ACTIVITY", "APPLICATION_END_USE"]);
+  assert.deepEqual(R.roles.map(r => r.node_id + ":" + r.role).sort(), ["S023.05.01.01.03:CANONICAL_PRODUCT", "S051.04.01.01.02:APPLICATION_END_USE", "S106.03.01.02.01:INDUSTRY_PROCUREMENT_RELATION"]);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE id IN ('S023.05.01.01.03','S106.03.01.02.01','S051.04.01.01.02')").n, 3, "no sector node is deleted or merged");
+  /* HDPE: whichever tree it is picked from, the product is filed under S023 */
+  for (const id of ["S106.03.01.02.01", "S051.04.01.01.02", "S023.05.01.01.03"]) assert.equal((await canonicalOf(env().DB, id)).node, "S023.05.01.01.03");
+  const d = new D1(); d.db.exec(STAGING_SQL);
+  const a = await setProductPrimary(d, "test:p1", "S106.03.01.02.01", "test", "2026-12-12 22:40:00");
+  assert.equal(a.node, "S023.05.01.01.03"); assert.equal(a.role_of_given_node, "INDUSTRY_PROCUREMENT_RELATION");
+  await assert.rejects(setProductPrimary(d, "test:p1", "S106.01.01.01.01", "test", "2026-12-12 22:40:00"), e => e.code === "duplicate_primary");
+  await assert.rejects(setProductPrimary(d, "test:p2", "S106", "test", "2026-12-12 22:40:00"), e => e.code === "not_a_product");
+  assert.throws(() => d.db.exec("INSERT INTO tax_assignments (entity_type, entity_id, node_id, is_primary, assigned_by, assigned_at) VALUES ('product', 'test:p1', 'S029.01.01.01.01', 1, 'raw', 'x')"), /UNIQUE/, "the database refuses a second primary too");
+  assert.deepEqual(await primaryViolations(d), []);
+  /* the other 167 product names in several sectors wait for the owner */
+  assert.deepEqual([R.duplicates.total, R.duplicates.decided, R.duplicates.pending], [168, 1, 167]);
+  assert.deepEqual(R.violations, []);
+  /* the two disputed records: side by side, pending, not decided by the engine */
+  const D = Object.fromEntries(R.disputes.map(x => [x.entity_id, x]));
+  assert.deepEqual(Object.keys(D).sort(), ["013777", "17813"]);
+  for (const x of Object.values(D)) {
+    assert.equal(x.status, "PENDING_HUMAN_APPROVAL"); assert.equal(x.decided, null);
+    assert.ok(x.original.title && x.original.source_url && x.engine.sector && x.reviewer.sector && x.source_check);
+  }
+  assert.deepEqual([D["17813"].engine.sector, D["17813"].reviewer.sector], ["S106", "S029"]);
+  assert.deepEqual([D["013777"].engine.sector, D["013777"].reviewer.sector], ["S115", "S027"]);
+  assert.match(D["013777"].original.description, /رمل الشاطئ المغسول/);
+  assert.equal(one("SELECT status FROM tax_assignment_review WHERE entity_id = '17813'").status !== "APPROVED", true);
+  const rv = (await G("/review")).j.rows;
+  assert.equal(rv.find(x => x.entity_id === "17813").dispute.status, "PENDING_HUMAN_APPROVAL");
+  assert.equal(rv.find(x => x.entity_id === "15946").dispute, null);
+  assert.equal(one("SELECT approved_by FROM tax_versions WHERE version = '0.3-r3'").approved_by, null);
 });

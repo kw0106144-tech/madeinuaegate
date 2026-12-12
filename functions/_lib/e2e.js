@@ -28,6 +28,7 @@ import { registeredMembers, rfqText, matchScore, memberRequests, replyRequest, F
 import { quoteFields, saveQuote, trackSig, handleBuyerOrders, ordersOn } from "./orders.js";
 import { handleMeRequests } from "./mail-api.js";
 import { handleMasterTaxonomy } from "./master-taxonomy.js";
+import { setProductPrimary, addApplication, primaryViolations, canonicalOf } from "./product-rules.js";
 
 export const SYN_DOMAIN = "synthetic.invalid";
 export const SYN = "[SYNTHETIC]";
@@ -48,26 +49,27 @@ export const FACTORIES = Object.freeze([
     products: ["مواسير HDPE PE100 بأقطار من 20 إلى 630 مم", "مواسير HDPE بضغط PN10 و PN16", "وصلات مواسير بلاستيكية"],
     capacity: { value: 30000, unit: "متر شهرياً" }, dn_mm: [20, 630], pn: [6, 10, 16], lead_days: 21, delivers: ["AUH", "DXB", "SHJ", "AJM", "UAQ", "RAK", "FUJ"],
     certs: ["ISO 4427 (شهادة تجريبية غير حقيقية)", "ISO 9001 (شهادة تجريبية غير حقيقية)"],
-    primary: "S023", secondary: ["S106"], nodes: [["S023.05.01.01.03", "primary"], ["S023.05.01.02.01", "primary"], ["S106.03.01.02.01", "secondary"]] },
+    primary: "S023", secondary: ["S106"], pnodes: ["S023.05.01.01.03", "S023.05.01.01.03", "S023.05.01.02.01"] },
   { key: "F2", plan: "profile", name: "مصنع اختبار المواسير رقم 2 (باقة الملف التعريفي)", emirate: "AJM",
     activity: "تصنيع مواسير HDPE",
     products: ["مواسير HDPE PE100 بأقطار من 32 إلى 250 مم بضغط PN16"],
     capacity: { value: 8000, unit: "متر شهرياً" }, dn_mm: [32, 250], pn: [10, 16], lead_days: 28, delivers: ["AJM", "SHJ", "DXB", "AUH"],
-    certs: ["ISO 4427 (شهادة تجريبية غير حقيقية)"], primary: "S023", secondary: [], nodes: [["S023.05.01.01.03", "primary"]] },
+    certs: ["ISO 4427 (شهادة تجريبية غير حقيقية)"], primary: "S023", secondary: [], pnodes: ["S023.05.01.01.03"] },
   { key: "F3", plan: "premium", name: "مصنع اختبار الأثاث الخشبي", emirate: "DXB",
     activity: "تصنيع أثاث مكتبي من الخشب الصلب", products: ["مكاتب خشبية", "خزائن خشبية"],
     capacity: { value: 400, unit: "قطعة شهرياً" }, dn_mm: null, pn: null, lead_days: 30, delivers: ["DXB", "AUH"], certs: [],
-    primary: "S010", secondary: [], nodes: [] },
+    primary: "S010", secondary: [], pnodes: [] },
   { key: "F4", plan: "basic", name: "ورشة اختبار المواسير الصغيرة", emirate: "AJM",
     activity: "تصنيع مواسير HDPE صغيرة الأقطار",
     products: ["مواسير HDPE بأقطار من 16 إلى 63 مم بضغط PN10"],
     capacity: { value: 1500, unit: "متر شهرياً" }, dn_mm: [16, 63], pn: [10], lead_days: 30, delivers: ["AJM", "SHJ"], certs: [],
-    primary: "S023", secondary: [], nodes: [["S023.05.01.01.03", "primary"]] },
+    primary: "S023", secondary: [], pnodes: ["S023.05.01.01.03"] },
   { key: "F5", plan: "premium", name: "مصنع اختبار المواسير رقم 5", emirate: "DXB",
     activity: "تصنيع مواسير HDPE لشبكات المياه",
     products: ["مواسير HDPE PE100 بأقطار من 63 إلى 400 مم", "مواسير HDPE PN16 و PN20"],
     capacity: { value: 12000, unit: "متر شهرياً" }, dn_mm: [63, 400], pn: [10, 16, 20], lead_days: 35, delivers: ["DXB", "AUH", "SHJ"],
-    certs: ["ISO 4427 (شهادة تجريبية غير حقيقية)"], primary: "S023", secondary: ["S106"], nodes: [["S023.05.01.01.03", "primary"], ["S106.03.01.02.01", "secondary"]] },
+    certs: ["ISO 4427 (شهادة تجريبية غير حقيقية)"], /* F5 picked its first product from the pipes tree (S106) and the second from the water tree (S051): the rule files both under S023 */
+    primary: "S023", secondary: ["S106"], pnodes: ["S106.03.01.02.01", "S051.04.01.01.02"] },
 ]);
 
 /* ---------- the synthetic request (phase 3) ---------- */
@@ -112,7 +114,10 @@ const REAL_COUNTS = [
   ["member_profiles", "SELECT COUNT(*) AS n FROM member_profiles WHERE member_id NOT IN (SELECT id FROM members WHERE email LIKE '%@synthetic.invalid')"],
   ["tax_nodes", "SELECT COUNT(*) AS n FROM tax_nodes"],
   ["tax_names", "SELECT COUNT(*) AS n FROM tax_names"],
-  ["tax_assignments (non-member)", "SELECT COUNT(*) AS n FROM tax_assignments WHERE entity_type != 'member'"],
+  ["tax_assignments (non-member)", "SELECT COUNT(*) AS n FROM tax_assignments WHERE entity_type != 'member' AND NOT (entity_type = 'product' AND entity_id LIKE 'member:%' AND substr(entity_id, 8, instr(substr(entity_id, 8), ':') - 1) IN (SELECT id FROM members WHERE email LIKE '%@synthetic.invalid'))"],
+  ["tax_application_links", "SELECT COUNT(*) AS n FROM tax_application_links WHERE NOT (entity_type = 'inquiry' AND entity_id IN (SELECT ref FROM inquiries WHERE email_key LIKE '%@synthetic.invalid'))"],
+  ["tax_product_roles", "SELECT COUNT(*) AS n FROM tax_product_roles"],
+  ["tax_disputes (decided)", "SELECT COUNT(*) AS n FROM tax_disputes WHERE status = 'DECIDED'"],
   ["tax_changelog", "SELECT COUNT(*) AS n FROM tax_changelog"],
   ["rfq_classification", "SELECT COUNT(*) AS n FROM rfq_classification"],
   ["tax_assignment_review (approved)", "SELECT COUNT(*) AS n FROM tax_assignment_review WHERE status LIKE 'APPROVED%'"],
@@ -153,7 +158,7 @@ export async function runE2E(envIn, { nowMs = Date.now(), index } = {}) {
   const end = () => { S.ms = Date.now() - S._t; delete S._t; S.pass = S.checks.length > 0 && S.checks.every(c => c.pass); };
   const P = (actor, action, expected, actual, pass) => { perm.push({ n: perm.length + 1, actor, action, expected, actual: String(actual), pass: !!pass }); return !!pass; };
   const guard = async (fn) => { try { await fn(); } catch (e) { check("خطأ غير متوقع أثناء المرحلة", false, String(e && ((e.code ? e.code + ": " : "") + e.message) || e).slice(0, 200)); } };
-  const members = {};
+  const members = {}, products = {};
 
   /* ---- phase 2: factories ---- */
   stage(2, "تسجيل المصانع التجريبية وربطها بالتصنيف الموحد");
@@ -170,23 +175,40 @@ export async function runE2E(envIn, { nowMs = Date.now(), index } = {}) {
       await db.prepare("INSERT INTO member_profiles (member_id, profile_json, source, created_at, updated_at) VALUES (?, ?, 'e2e-synthetic', ?, ?)").bind(id, JSON.stringify(prof), t0, t0).run();
       await db.prepare("INSERT INTO member_admin (member_id, sector, region, products, note, added_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, f.primary, f.emirate, f.products.join("، "), `${SYN} عضو اختبار، يُحذف بالتنظيف`, ACTOR, t0).run();
       for (const [table, col] of [["members", "id"], ["member_profiles", "member_id"], ["member_admin", "member_id"]]) await rec(db, run, table, col, id, t0);
-      const sectors = [[f.primary, 1], ...f.secondary.map(s => [s, 0])];
-      for (const [node, prim] of [...sectors, ...f.nodes.map(([n, role]) => [n, role === "primary" ? 1 : 0])]) {
+      /* rule 2: the factory's activities (several allowed): its main sector and any secondary ones */
+      for (const [node, prim] of [[f.primary, 1], ...f.secondary.map(s => [s, 0])]) {
         await db.prepare("INSERT OR IGNORE INTO tax_assignments (entity_type, entity_id, node_id, is_primary, assigned_by, assigned_at) VALUES ('member', ?, ?, ?, ?, ?)").bind(id, node, prim, "e2e-synthetic (proposed, pending admin review)", t0).run();
       }
       await rec(db, run, "tax_assignments", "entity_id", id, t0);
+      /* rule 1: each product line is a product with exactly one primary sector, whichever tree the factory picked it from */
+      products[f.key] = [];
+      for (let i = 0; i < f.pnodes.length; i++) {
+        const pid = `member:${id}:p${i + 1}`, r2 = await setProductPrimary(db, pid, f.pnodes[i], "e2e-synthetic (proposed, pending admin review)", t0);
+        products[f.key].push({ id: pid, name: f.products[i], picked: f.pnodes[i], node: r2.node, relation: r2.relation_sector, role: r2.role_of_given_node });
+        await rec(db, run, "tax_assignments", "entity_id", pid, t0);
+      }
       await audit(db, "e2e_synthetic_factory_create", email, { plan: f.plan, primary: f.primary, secondary: f.secondary }, t0);
     }
     check("خمسة مصانع تجريبية أُنشئت في جدول الأعضاء الحالي (لا نظام موازٍ)", Object.keys(members).length === 5, Object.keys(members).join("، "), "F1–F5");
-    const nodes = [...new Set(FACTORIES.flatMap(f => [f.primary, ...f.secondary, ...f.nodes.map(n => n[0])]))];
+    const nodes = [...new Set(FACTORIES.flatMap(f => [f.primary, ...f.secondary, ...f.pnodes]))];
     const known = (await db.prepare(`SELECT id FROM tax_nodes WHERE id IN (${nodes.map(() => "?").join(",")})`).bind(...nodes).all()).results || [];
     check("كل قطاع ومنتج مربوط موجود في التصنيف الموحد نفسه", known.length === nodes.length, `${known.length} من ${nodes.length}`, String(nodes.length));
-    const f1 = members.F1 && (await db.prepare("SELECT node_id, is_primary FROM tax_assignments WHERE entity_type = 'member' AND entity_id = ? ORDER BY is_primary DESC, node_id").bind(members.F1.id).all()).results;
-    check("F1: قطاع أساسي واحد S023، وقطاع ثانوي S106، ومنتجان مربوطان", f1 && f1.filter(x => x.is_primary && /^S\d{3}$/.test(x.node_id)).length === 1 && f1.some(x => x.node_id === "S106" && !x.is_primary), f1 ? f1.map(x => x.node_id + (x.is_primary ? "*" : "")).join("، ") : "—");
+    const fa = members.F1 && (await db.prepare("SELECT node_id, is_primary FROM tax_assignments WHERE entity_type = 'member' AND entity_id = ? ORDER BY is_primary DESC, node_id").bind(members.F1.id).all()).results;
+    check("نشاط المورد F1: نشاط أساسي S023 ونشاط ثانوي S106 (المورد يعمل في أكثر من قطاع)", fa && fa.length === 2 && fa[0].node_id === "S023" && fa[0].is_primary === 1 && fa[1].node_id === "S106", fa ? fa.map(x => x.node_id + (x.is_primary ? "*" : "")).join("، ") : "—");
     check("لم يُنشأ أي قطاع جديد أو مكرر", (await count(db, "SELECT COUNT(*) AS n FROM tax_nodes")) === before.tax_nodes, String(await count(db, "SELECT COUNT(*) AS n FROM tax_nodes")), String(before.tax_nodes));
     check("المصنع المكرر يُرفض: نفس البريد لا يُنشئ عضواً ثانياً", (await activatePlan(env, synEmail(run, "f1"), "basic", until)).created === false, "created=false");
-    const dup = FACTORIES.flatMap(f => f.nodes.map(n => n[0])).filter(n => n === "S023.05.01.01.03").length;
-    check("منتج «مواسير HDPE» يُربط بعقدة واحدة في التصنيف (S023.05.01.01.03) لكل المصانع", dup === 4, `${dup} مصانع على العقدة نفسها`);
+    const all = Object.values(products).flat(), hdpe = all.filter(x => /HDPE/.test(x.name));
+    S.products = Object.entries(products).map(([k, v]) => v.map(x => ({ factory: k, ...x }))).flat();
+    check("كل منتج له قطاع أساسي واحد فقط", (await primaryViolations(db)).length === 0 && all.length === FACTORIES.reduce((n, f) => n + f.pnodes.length, 0), `${all.length} منتجاً، 0 منتج بقطاعين`);
+    check("مواسير HDPE كلها على بند واحد: S023.05.01.01.03 (قرار خالد)", hdpe.length > 0 && hdpe.every(x => x.node === "S023.05.01.01.03"), [...new Set(hdpe.map(x => x.node))].join("، ") + ` (${hdpe.length} منتجات)`);
+    const f5 = products.F5 || [];
+    check("F5 اختار المنتج من شجرة S106 ومن شجرة S051: يُصنف في S023، وS106 علاقة صناعة وS051 مجال استخدام", f5.length === 2 && f5.every(x => x.node === "S023.05.01.01.03") && f5[0].role === "INDUSTRY_PROCUREMENT_RELATION" && f5[1].role === "APPLICATION_END_USE",
+      f5.map(x => `${x.picked} ← ${x.node} (${x.role})`).join("؛ "));
+    let refused = "";
+    try { await setProductPrimary(db, f5[0].id, "S106.01.01.01.01", ACTOR, t0); } catch (e) { refused = e.code || String(e); }
+    check("محاولة إعطاء المنتج قطاعاً أساسياً ثانياً تُرفض", refused === "duplicate_primary", refused || "قُبلت");
+    const s106 = await canonicalOf(db, "S106.03.01.02.01"), s051 = await canonicalOf(db, "S051.04.01.01.02");
+    check("بنود S106 وS051 باقية في الشجرة ولم تُحذف أو تُدمج", (await count(db, "SELECT COUNT(*) AS n FROM tax_nodes WHERE id IN ('S106.03.01.02.01','S051.04.01.01.02','S023.05.01.01.03')")) === 3 && s106.node === "S023.05.01.01.03" && s051.node === "S023.05.01.01.03", "3 بنود باقية؛ تشير إلى S023.05.01.01.03");
   });
   end();
 
@@ -240,7 +262,10 @@ export async function runE2E(envIn, { nowMs = Date.now(), index } = {}) {
       criteria: cls.criteria.map(c => ({ code: c.code, points: c.points, met: c.met, ar: c.ar, evidence: c.evidence })), related: cls.related, not_linked: cls.not_linked, application: cls.application };
     check("قطاع أساسي واحد: S023 البلاستيك ومنتجاته", cls.primary === "S023", cls.primary);
     check("القطاعات المرتبطة تُضاف فقط بدليل من المواصفات", cls.related.every(r => /وصف/.test(r.basis)), cls.related.length ? cls.related.map(r => r.id).join("، ") : "لا قطاع مرتبط: الوصف لا يسمّي منتجاً من قطاع آخر");
-    check("مكان الاستخدام (مياه الشرب S051) لا يختار القطاع", cls.primary !== "S051" && cls.application.sectors.some(s => s.id === "S051"), "S051 = استخدام فقط");
+    for (const a of cls.application.sectors) await addApplication(db, "inquiry", ref, a.id, "من نص الطلب: «" + a.term + "»", ACTOR, t0);
+    await rec(db, run, "tax_application_links", "entity_id", ref, t0);
+    const apps = (await db.prepare("SELECT sector_id FROM tax_application_links WHERE entity_type = 'inquiry' AND entity_id = ?").bind(ref).all()).results || [];
+    check("مكان الاستخدام (مياه الشرب S051) يُحفظ كعلاقة استخدام منفصلة ولا يختار القطاع", cls.primary !== "S051" && apps.some(a => a.sector_id === "S051"), "S051 = استخدام فقط، محفوظ في علاقات الاستخدام");
     check("درجة الثقة محسوبة بالمعايير الستة الثابتة", cls.criteria.length === 6 && cls.score === cls.criteria.reduce((n, c) => n + c.earned, 0), `${cls.score}/100 ${cls.band_ar}`);
     check("حالة المراجعة: مقترح بانتظار المراجعة (لا اعتماد تلقائي)", cls.decision === "PROPOSED_PENDING_REVIEW", cls.decision);
     const vague = classify({ title: "توريد مواد" });
@@ -431,11 +456,13 @@ export async function cleanupE2E(envIn, runId, { confirm = false, keepAudit = tr
     for (const t of ["rfq_routes", "rfq_replies", "rfq_quotes", "quote_decisions", "purchase_orders", "rfq_followups", "relay_threads"]) add(t, "inquiry_ref = ?", [ref]);
     add("relay_messages", "thread_id IN (SELECT id FROM relay_threads WHERE inquiry_ref = ?)", [ref]);
     add("order_ratings", "po_id IN (SELECT id FROM purchase_orders WHERE inquiry_ref = ?)", [ref]);
+    add("tax_application_links", "entity_type = 'inquiry' AND entity_id = ?", [ref]);
     add("inquiries", "ref = ? AND email_key LIKE '%@synthetic.invalid'", [ref]);
   }
   for (const id of mids) {
     for (const t of ["auth_sessions", "member_profiles", "member_admin"]) add(t, "member_id = ?", [id]);
     add("tax_assignments", "entity_type = 'member' AND entity_id = ?", [id]);
+    add("tax_assignments", "entity_type = 'product' AND entity_id LIKE ?", ["member:" + id + ":p%"]);
     add("members", "id = ? AND email LIKE '%@synthetic.invalid'", [id]);
   }
   for (const t of ["syn_rfq_extract", "syn_rfq_class", "syn_matches", "syn_permission_checks", "syn_records"]) add(t, "run_id = ?", [runId]);

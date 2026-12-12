@@ -14,7 +14,7 @@ for (const [name, ctxOpts] of views) {
   const ctx = await browser.newContext(ctxOpts), page = await ctx.newPage();
   await page.goto(base + "/master-taxonomy.html", { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
-  for (const tab of ["tree", "review", "legacy"]) {
+  for (const tab of ["tree", "review", "legacy", "rules"]) {
     const b = page.locator('[data-tab="' + tab + '"]');
     if (await b.count()) { await b.first().click(); await page.waitForTimeout(1800); }
     await clear(page);

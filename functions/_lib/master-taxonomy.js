@@ -11,6 +11,8 @@
                 rationale, confidence, evidence, review status, buyer verification (7 kinds) and the request's own status, worked out
                 against today's date, so an expired or historical record is never shown as an open opportunity
      changes    the v0.3 change log
+     rules      the permanent rule (owner 2026-12-12 22:31): one primary sector per product, several activities per supplier, end use apart;
+                which node is the product where it sits under several sectors; the disputed records side by side (never auto-resolved)
 
    Source transparency (owner review B): every answer gives a readable source name, the country and the source record id. The internal
    file a value came from (data/oldrfq.js and the like) is given only to a signed-in admin of the platform, as the technical view.
@@ -19,6 +21,7 @@
 import { ApiError, json, errOut, needDb } from "./db.js";
 import { authMember, bearer, isAdminEmail } from "./auth.js";
 import { evidenceFor, CRITERIA, BANDS } from "./rfq-engine.js";
+import { rulesView } from "./product-rules.js";
 
 const PER = 50;
 const ID_RE = /^(G\d{2}|S\d{3}(\.\d{2}){0,4})$/;
@@ -177,6 +180,7 @@ async function review(db, admin) {
   const rel = await all(db, `SELECT r.entity_type, r.entity_id, r.sector_id, r.basis, r.status, ${NAME("r.sector_id", "ar")} AS ar, ${NAME("r.sector_id", "en")} AS en
     FROM rfq_related_sectors r ORDER BY r.entity_id, r.status DESC, r.sector_id`);
   let arch = new Map(); try { arch = new Map((await all(db, "SELECT * FROM rfq_source_archive")).map(a => [a.source_file, a])); } catch (e) { arch = new Map(); }
+  let disp = new Map(); try { disp = new Map((await all(db, "SELECT * FROM tax_disputes")).map(d => [d.entity_type + "|" + d.entity_id, d])); } catch (e) { disp = new Map(); }
   const checks = await lastChecks(db), names = new Map((await all(db, `SELECT node_id, name FROM tax_names WHERE lang = 'ar' AND node_id IN (SELECT id FROM tax_nodes WHERE level = 1)`)).map(x => [x.node_id, x.name]));
   const t = today();
   const out = rows.map(r => {
@@ -190,6 +194,8 @@ async function review(db, admin) {
       source_kind: a ? a.kind : "UNKNOWN", source_kind_note: a ? a.what_ar : "نوع المصدر غير مسجل.",
       /* point 4: «unverified» is a verification state, never an ownership class */
       buyer_ownership_final: OWNERSHIP_FINAL.includes(r.buyer_verification),
+      /* owner 2026-12-12 22:31: engine and reviewer disagree → pending human approval, never resolved automatically */
+      dispute: (d => d ? { status: d.status, engine_sector: d.engine_sector, reviewer_sector: d.reviewer_sector, question_ar: d.question_ar } : null)(disp.get(r.entity_type + "|" + r.entity_id)),
       /* point 2: fixed criteria, the words that name the sector, and whether the engine picks the same sector */
       confidence: { score: ev.score, band: ev.band, band_ar: ev.band_ar, band_meaning: ev.band_meaning, criteria: ev.criteria, proposed_terms: ev.proposed_terms,
         engine_primary: ev.primary, engine_names: ev.primary ? names.get(ev.primary) || null : null, agrees: ev.agrees, note: ev.note, application: ev.application.sectors, other_matches: ev.sectors.filter(x => x.id !== r.primary_sector_id).map(x => ({ id: x.id, ar: names.get(x.id) || null, terms: x.terms.map(y => y.term) })) } };
@@ -214,6 +220,7 @@ export async function handleMasterTaxonomy(request, env) {
     if (p === "/search") return json(200, await search(db, url));
     if (p === "/legacy") return json(200, await legacy(db, url, admin));
     if (p === "/review") return json(200, await review(db, admin));
+    if (p === "/rules") return json(200, await rulesView(db));
     if (p === "/changes") return json(200, { rows: await all(db, "SELECT id, node_id, action, old_value, new_value, at, version FROM tax_changelog ORDER BY id") });
     return json(404, { error: "not found", code: "not_found" });
   } catch (e) { return errOut(e, "taxonomy"); }

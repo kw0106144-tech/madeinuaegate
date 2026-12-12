@@ -1,6 +1,8 @@
 /* master-taxonomy.html: the Made in master taxonomy v0.3, staging only (ES5, no dependencies). Reads GET /api/taxonomy/* and writes nothing.
-   Four tabs: the tree (groups -> sectors -> ... -> items), search, the six platforms' old categories and where each maps, and the RFQ
-   proposals waiting for the team with their procurement source category. Every value is escaped. */
+   Six tabs: the tree (groups -> sectors -> ... -> items), search, the six platforms' old categories and where each maps, the RFQ
+   proposals waiting for the team with their procurement source category, the classification rules (khaled 2026-12-12 22:31: one primary
+   sector per product, supplier activities, end uses; the two disputed records side by side; product names still in several sectors)
+   and the change log. Every value is escaped. */
 (function () {
   "use strict";
   var box = document.getElementById("txBox");
@@ -58,7 +60,7 @@
       var h = '<div class="tx-ts">';
       for (i = 0; i < tiles.length; i++) h += '<div class="tx-t"><b>' + esc(tiles[i][0]) + "</b><span>" + esc(tiles[i][1]) + "</span></div>";
       h += '</div><div class="tx-tabs" role="tablist">';
-      var tabs = [["tree", "الشجرة", "Tree"], ["search", "بحث", "Search"], ["legacy", "التصنيفات القديمة", "Legacy categories"], ["review", "طلبات بانتظار المراجعة", "Pending review"], ["changes", "سجل التغييرات", "Change log"]];
+      var tabs = [["tree", "الشجرة", "Tree"], ["search", "بحث", "Search"], ["legacy", "التصنيفات القديمة", "Legacy categories"], ["review", "طلبات بانتظار المراجعة", "Pending review"], ["rules", "قواعد التصنيف والسجلات المختلف عليها", "Rules and disputed records"], ["changes", "سجل التغييرات", "Change log"]];
       for (i = 0; i < tabs.length; i++) h += '<button type="button" role="tab" data-tab="' + tabs[i][0] + '" aria-selected="' + (tab === tabs[i][0]) + '">' + esc(T(tabs[i][1], tabs[i][2])) + "</button>";
       h += '</div><div id="txIn"></div>';
       box.innerHTML = h;
@@ -189,6 +191,7 @@
     for (i = 0; i < r.related.length; i++) { x = r.related[i]; o.related += '<li>' + code(x.sector_id, x.ar, x.en) + '<span class="tx-sub">' + T("السبب: ", "Basis: ") + esc(x.basis) + "</span></li>"; }
     o.related = o.related ? '<ul class="tx-l">' + o.related + "</ul>" : '<span class="tx-m">' + T("لا يوجد", "None") + "</span>";
     o.cls = '<span class="tx-bs">' + kb(esc(STATUS[r.classification_status] ? T(STATUS[r.classification_status][0], STATUS[r.classification_status][1]) : r.classification_status), (STATUS[r.classification_status] || [])[2]) + "</span>";
+    if (r.dispute) o.cls += '<span class="tx-bs">' + kb(T("مختلف عليه: بانتظار الموافقة البشرية", "Disputed: pending human approval"), "w") + '</span><span class="tx-sub">' + T("المحرك ", "Engine ") + esc(r.dispute.engine_sector) + T("، المراجع ", ", reviewer ") + esc(r.dispute.reviewer_sector) + T(". التفاصيل في تبويب القواعد.", ". Details in the rules tab.") + "</span>";
     o.conf = '<span class="tx-bs">' + lab(BAND, c.band) + ' <b class="tx-sc">' + esc(c.score) + "/100</b></span>" +
       '<span class="tx-sub">' + (c.proposed_terms && c.proposed_terms.length ? T("الكلمات التي اختارت القطاع: ", "Words naming the sector: ") + esc(c.proposed_terms.map(function (t) { return "«" + t.term + "»"; }).join("، ")) : T("لا كلمة في النص تدعم القطاع المقترح", "No word in the text supports the proposed sector")) + "</span>" +
       (c.agrees ? "" : '<span class="tx-sub tx-wn">' + esc(c.note) + "</span>");
@@ -280,6 +283,56 @@
     document.getElementById("txFr").onclick = function () { q.value = ""; for (k in f) if (f.hasOwnProperty(k)) document.getElementById(f[k]).value = ""; run(); };
     run();
   }
+  function sec(id, ar) { return id ? "<code>" + esc(id) + "</code> " + esc(ar || "") : "—"; }
+  function words(a) { return a && a.length ? esc(a.map(function (w) { return "«" + w + "»"; }).join("، ")) : '<span class="tx-m">' + T("لا كلمة في النص", "No word in the text") + "</span>"; }
+  function rules() {
+    get("/rules", function (e, j) {
+      if (e) { inner(err(e)); return; }
+      var h = "", i, k, r, d, x, row;
+      h += "<h3>" + T("القواعد الدائمة (قرار خالد، 12 ديسمبر 2026)", "Standing rules (khaled, 12 Dec 2026)") + '</h3><ol class="tx-l">';
+      for (i = 0; i < j.rules.length; i++) { r = j.rules[i]; h += "<li><b>" + esc(T(r.name_ar, r.name_en)) + ":</b> " + esc(T(r.rule_ar, r.rule_en)) + "</li>"; }
+      h += "</ol><h3>" + T("مواسير HDPE: بند أساسي واحد، والبنود الأخرى باقية كعلاقات", "HDPE pipes: one primary item, the others kept as relations") + '</h3><div class="tx-tw"><table class="tx-tb"><tr><th>' +
+        T("البند", "Item") + "</th><th>" + T("دوره", "Role") + "</th><th>" + T("يُصنف المنتج في", "Product is filed under") + "</th><th>" + T("السبب", "Basis") + "</th></tr>";
+      for (i = 0; i < j.roles.length; i++) { r = j.roles[i]; h += "<tr><td>" + sec(r.node_id, r.ar) + "</td><td>" + esc(r.role_ar) + "</td><td><code>" + esc(r.canonical_node_id) + "</code></td><td>" + esc(r.basis_ar) + "</td></tr>"; }
+      h += "</table></div>";
+      h += "<h3>" + T("سجلان مختلف عليهما: بانتظار الموافقة البشرية", "Two disputed records: pending human approval") + "</h3>" +
+        '<p class="tx-sub">' + T("لا قرار آلي. المحرك والمراجع معروضان جنباً إلى جنب مع النص الأصلي، والقرار لخالد.", "No automatic decision. Engine and reviewer side by side with the original text; the decision is khaled's.") + "</p>";
+      for (i = 0; i < j.disputes.length; i++) {
+        d = j.disputes[i];
+        h += '<div class="tx-n"><p><b>' + T("السجل ", "Record ") + "<code>" + esc(d.entity_id) + "</code></b> " + kb(esc(d.status === "PENDING_HUMAN_APPROVAL" ? T("بانتظار الموافقة البشرية", "Pending human approval") : T("تقرر", "Decided")), d.status === "PENDING_HUMAN_APPROVAL" ? "w" : "") + "</p>";
+        h += "<p><b>" + T("السؤال: ", "Question: ") + "</b>" + esc(d.question_ar) + "</p><p><b>" + T("قاعدة خالد: ", "khaled's rule: ") + "</b>" + esc(d.owner_rule_ar) + "</p>";
+        row = function (label, a) { return "<tr><th>" + label + "</th><td>" + a + "</td></tr>"; };
+        h += '<div class="tx-tw"><table class="tx-tb"><tr><th colspan="2">' + T("النص الأصلي كما في السجل", "Original text as recorded") + "</th></tr>" +
+          row(T("العنوان", "Title"), esc(d.original.title)) +
+          row(T("الوصف", "Description"), d.original.description ? esc(d.original.description) : '<span class="tx-m">' + T("لا يوجد وصف في السجل", "No description in the record") + "</span>") +
+          row(T("الكمية أو البند", "Quantity or item"), d.original.quantity_or_item ? esc(d.original.quantity_or_item) : '<span class="tx-m">' + T("غير مذكور", "Not given") + "</span>") +
+          row(T("النشر والإغلاق", "Posted and closing"), esc(d.original.posted || "—") + " · " + esc(d.original.deadline || T("لا موعد إغلاق في السجل", "no closing date in the record"))) +
+          row(T("المصدر", "Source"), esc(d.original.source_name_ar || "") + " · <code>" + esc(d.original.source_record_id || "") + "</code>" + (d.original.source_url && /^https:\/\//.test(d.original.source_url) ? ' · <a href="' + esc(d.original.source_url) + '" target="_blank" rel="noopener nofollow">' + T("الرابط الأصلي", "Original link") + "</a>" : "")) +
+          row(T("فحص المصدر الأصلي", "Original source check"), d.source_check ? esc(d.source_check.checked_at) + " — " + esc(d.source_check.evidence) : '<span class="tx-m">' + T("لم يُفحص", "Not checked") + "</span>") +
+          row(T("المواصفات المستخرجة", "Specifications found"), (d.specifications.found && d.specifications.found.length ? esc(d.specifications.found.map(function (s2) { return s2.ar || s2.label || s2.value || s2; }).join("، ")) : '<span class="tx-m">' + T("لا مواصفات في النص", "No specifications in the text") + "</span>") +
+            (d.specifications.materials.length ? '<span class="tx-sub">' + T("المواد: ", "Materials: ") + esc(d.specifications.materials.join("، ")) + "</span>" : "")) +
+          "</table></div>";
+        h += '<div class="tx-tw"><table class="tx-tb"><tr><th></th><th>' + T("توصية المحرك", "Engine recommendation") + "</th><th>" + T("توصية المراجع", "Reviewer recommendation") + "</th></tr>" +
+          "<tr><th>" + T("القطاع", "Sector") + "</th><td>" + sec(d.engine.sector, d.engine.ar) + "</td><td>" + sec(d.reviewer.sector, d.reviewer.ar) + "</td></tr>" +
+          "<tr><th>" + T("الكلمات في النص", "Words in the text") + "</th><td>" + words(d.engine.words) + "</td><td>" + words(d.reviewer.words_in_text) + "</td></tr>" +
+          "<tr><th>" + T("الأساس", "Basis") + "</th><td>" + esc(d.engine.score) + "/100 " + esc(d.engine.band_ar || "") + '<span class="tx-sub">' + esc(d.engine.reason || "") + "</span></td><td>" + esc(d.reviewer.rationale || "") + (d.reviewer.evidence ? '<span class="tx-sub">' + esc(d.reviewer.evidence) + "</span>" : "") + "</td></tr>" +
+          "</table></div>";
+        h += '<p class="tx-wn"><b>' + T("ما ينقص لاتخاذ القرار: ", "Missing for a decision: ") + "</b>" + esc(d.missing_ar) + "</p></div>";
+      }
+      x = j.duplicates;
+      h += "<h3>" + T("أسماء منتجات موجودة في أكثر من قطاع", "Product names in more than one sector") + "</h3><p>" +
+        T("الإجمالي ", "Total ") + "<b>" + esc(x.total) + "</b> · " + T("تقرر ", "decided ") + "<b>" + esc(x.decided) + "</b> · " + T("بانتظار قرارك ", "pending your decision ") + "<b>" + esc(x.pending) + "</b></p>" +
+        '<p class="tx-sub">' + T("لم يُحسم أي منها آلياً. كل بند باقٍ في مكانه حتى تقرر قطاعه الأساسي.", "None was resolved automatically. Every item stays where it is until its primary sector is decided.") + "</p>" +
+        '<div class="tx-tw"><table class="tx-tb"><tr><th>' + T("المنتج", "Product") + "</th><th>" + T("القطاعات", "Sectors") + "</th><th>" + T("الحالة", "State") + "</th></tr>";
+      for (i = 0; i < x.groups.length && i < 60; i++) {
+        r = x.groups[i];
+        h += "<tr><td>" + esc(T(r.name_ar || r.name_en, r.name_en)) + "</td><td>" + esc(r.sectors.join("، ")) + "</td><td>" + (r.decided ? T("تقرر: ", "Decided: ") + "<code>" + esc(r.canonical) + "</code>" : '<span class="tx-m">' + T("بانتظار قرارك", "Pending your decision") + "</span>") + "</td></tr>";
+      }
+      h += "</table></div>" + (x.groups.length > 60 ? '<p class="tx-sub">' + T("يُعرض أول 60 من ", "Showing the first 60 of ") + esc(x.groups.length) + "</p>" : "");
+      h += "<p>" + (j.violations.length ? '<span class="tx-er">' + T("منتجات لها أكثر من قطاع أساسي: ", "Products with more than one primary: ") + esc(j.violations.length) + "</span>" : T("لا يوجد منتج له أكثر من قطاع أساسي.", "No product has more than one primary sector.")) + "</p>";
+      inner(h);
+    });
+  }
   function changes() {
     get("/changes", function (e, j) {
       if (e) { inner(err(e)); return; }
@@ -291,7 +344,7 @@
   function show() {
     var b = box.querySelectorAll("[data-tab]"), i;
     for (i = 0; i < b.length; i++) b[i].setAttribute("aria-selected", String(b[i].getAttribute("data-tab") === tab));
-    if (tab === "tree") tree(); else if (tab === "search") search(); else if (tab === "legacy") legacy(); else if (tab === "review") review(); else changes();
+    if (tab === "tree") tree(); else if (tab === "search") search(); else if (tab === "legacy") legacy(); else if (tab === "review") review(); else if (tab === "rules") rules(); else changes();
   }
   box.onclick = function (ev) {
     var t = ev.target;

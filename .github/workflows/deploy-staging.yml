@@ -93,11 +93,15 @@ jobs:
           leg = {}
           for r in j["legacy"]: leg[r["platform"]] = leg.get(r["platform"], 0) + r["n"]
           print("taxonomy %s (%s): levels %s, deprecated %d, legacy %s, review %s, procurement %s, awarding authorities %d" % (j["version"]["version"], j["version"]["approved_for"], lv, dep, leg, {r["status"]: r["n"] for r in j["review"]}, {r["source_category"]: r["n"] for r in j["procurement"]}, j["awarding_authority"]))' | tee -a "$GITHUB_STEP_SUMMARY"
+          # the product rules (owner 2026-12-12 22:31): one primary per product, the two disputed records still pending
+          curl -s "https://$PAGES_PROJECT.pages.dev/api/taxonomy/rules" | python3 -c 'import sys, json
+          j = json.load(sys.stdin)
+          print("rules %s; roles %s; disputes %s; duplicate product names %d (decided %d, pending %d); products with two primaries %d" % ([r["code"] for r in j["rules"]], [r["node_id"] + ":" + r["role"] for r in j["roles"]], [d["entity_id"] + ":" + d["status"] + " engine " + d["engine"]["sector"] + " reviewer " + d["reviewer"]["sector"] for d in j["disputes"]], j["duplicates"]["total"], j["duplicates"]["decided"], j["duplicates"]["pending"], len(j["violations"])))' | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Staging: https://$PAGES_PROJECT.pages.dev" >> "$GITHUB_STEP_SUMMARY"
       # The full end-to-end test (owner 2026-12-12 22:07) on the staging copy only: five SYNTHETIC factories, one SYNTHETIC request,
       # simulated invitations and quotes, no e-mail or message of any kind (every address is in the reserved .invalid domain and the
-      # run turns mail off). After the run, the earlier runs' synthetic rows are removed (this newest run stays for the owner's preview
-      # until the next deploy), and the dry-run cleanup below shows exactly what removing them would delete.
+      # run turns mail off). Nothing is deleted here: the owner keeps every run's synthetic rows until he approves the final review
+      # (2026-12-12 22:31 Cairo); the dry-run cleanup below only shows exactly what removing this run would delete.
       - name: End-to-end test (synthetic data, staging only)
         id: e2e
         continue-on-error: true
@@ -120,7 +124,6 @@ jobs:
           PY
           RUN=$(python3 -c 'import json; print(json.load(open("e2e-run.json"))["run"])')
           echo "E2E_RUN=$RUN" >> "$GITHUB_ENV"
-          curl -sS -X POST -H "$H" "$B/api/e2e/cleanup?older=1&confirm=1" | python3 -c 'import sys, json; j = json.load(sys.stdin); print("earlier runs cleaned:", [(c.get("run"), c.get("members"), c.get("requests"), c.get("total")) for c in j.get("cleaned", [])], "kept:", j.get("kept"))'
           curl -sS -X POST -H "$H" "$B/api/e2e/cleanup?run=$RUN" | python3 -c 'import sys, json; j = json.load(sys.stdin); print("dry-run cleanup of this run:", json.dumps(j, ensure_ascii=False)[:1500])'
           curl -sS -o /dev/null -w 'report API: HTTP %{http_code} in %{time_total}s\n' -H "$H" "$B/api/e2e/report?run=$RUN"
           python3 -c 'import json, sys; sys.exit(0 if json.load(open("e2e-run.json"))["pass"] else 1)'

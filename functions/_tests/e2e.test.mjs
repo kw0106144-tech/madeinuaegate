@@ -75,6 +75,16 @@ test("the full cycle passes on synthetic data, sends nothing and leaves every re
   assert.deepEqual(rows(env, "SELECT tier, mail_id FROM rfq_routes WHERE inquiry_ref = ? ORDER BY tier", r.ids.rfq).map(x => x.tier + ":" + x.mail_id), ["full:SIMULATED-NO-MAIL", "full:SIMULATED-NO-MAIL", "teaser:SIMULATED-NO-MAIL"]);
   assert.equal(n(env, "SELECT COUNT(*) AS n FROM purchase_orders WHERE inquiry_ref = ?", r.ids.rfq), 1);
   assert.equal(rows(env, "SELECT review_status FROM syn_rfq_class WHERE run_id = ?", r.run)[0].review_status, "PROPOSED_PENDING_REVIEW", "nothing approved");
+  /* rule 1 (khaled, 2026-12-12): a product has one primary sector; HDPE pipes live under S023 whichever tree they were picked from */
+  const prods = rows(env, "SELECT entity_id, node_id, is_primary FROM tax_assignments WHERE entity_type = 'product' ORDER BY entity_id");
+  assert.equal(prods.length, FACTORIES.reduce((k, f) => k + f.pnodes.length, 0));
+  assert.ok(prods.every(x => x.is_primary === 1 && /^S023\./.test(x.node_id)), "every synthetic product is filed under S023");
+  assert.equal(n(env, "SELECT COUNT(*) AS n FROM (SELECT entity_id FROM tax_assignments WHERE entity_type = 'product' AND is_primary = 1 GROUP BY entity_id HAVING COUNT(*) > 1)"), 0);
+  /* rule 2: the factory's activities can span sectors */
+  assert.deepEqual(rows(env, "SELECT node_id FROM tax_assignments WHERE entity_type = 'member' AND entity_id = ? ORDER BY is_primary DESC", r.ids.factories.F1.member_id).map(x => x.node_id), ["S023", "S106"]);
+  /* rule 3: the RFQ's end use is a separate link, never its primary sector */
+  assert.deepEqual(rows(env, "SELECT sector_id FROM tax_application_links WHERE entity_type = 'inquiry' AND entity_id = ?", r.ids.rfq).map(x => x.sector_id), ["S051"]);
+  assert.equal(n(env, "SELECT COUNT(*) AS n FROM tax_nodes WHERE id IN ('S106.03.01.02.01','S051.04.01.01.02')"), 2, "no sector node deleted or merged");
   const m = r.stages.find(s => s.n === 5).matches;
   assert.deepEqual([...new Set(m.map(x => x.grp))].sort(), ["EXTERNAL_POTENTIAL_SUPPLIER", "REGISTERED_MEMBER", "UNVERIFIED_SUPPLIER"]);
   assert.ok(m.some(x => x.candidate === "member:" + realId && x.invited === 0), "the real member is listed, not invited");
@@ -106,7 +116,7 @@ test("the cleanup is a dry run unless confirmed, removes exactly the run's synth
   const done = await cleanupE2E(env, r.run, { confirm: true });
   assert.equal(done.dry_run, false);
   for (const [t, w] of [["members", "email LIKE '%@synthetic.invalid'"], ["inquiries", "email_key LIKE '%@synthetic.invalid'"], ["rfq_routes", "inquiry_ref = '" + r.ids.rfq + "'"], ["rfq_quotes", "inquiry_ref = '" + r.ids.rfq + "'"],
-    ["purchase_orders", "inquiry_ref = '" + r.ids.rfq + "'"], ["quote_decisions", "inquiry_ref = '" + r.ids.rfq + "'"], ["rfq_replies", "inquiry_ref = '" + r.ids.rfq + "'"], ["tax_assignments", "entity_type = 'member'"],
+    ["purchase_orders", "inquiry_ref = '" + r.ids.rfq + "'"], ["quote_decisions", "inquiry_ref = '" + r.ids.rfq + "'"], ["rfq_replies", "inquiry_ref = '" + r.ids.rfq + "'"], ["tax_assignments", "entity_type IN ('member', 'product')"], ["tax_application_links", "entity_type = 'inquiry'"],
     ["member_profiles", "source = 'e2e-synthetic'"], ["auth_sessions", "member_id NOT IN (SELECT id FROM members)"], ["syn_matches", "1"], ["syn_records", "1"]])
     assert.equal(n(env, `SELECT COUNT(*) AS n FROM ${t} WHERE ${w}`), 0, t + " cleaned");
   const after = JSON.stringify(rows(env, "SELECT * FROM members WHERE id = ?", realId)) + n(env, "SELECT COUNT(*) AS n FROM tax_nodes") + n(env, "SELECT COUNT(*) AS n FROM inquiries WHERE email_key NOT LIKE '%@synthetic.invalid'");
