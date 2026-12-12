@@ -18,6 +18,7 @@
    Nothing here writes; the existing taxonomy (functions/_lib/taxonomy.js) and every existing feature are unchanged. */
 import { ApiError, json, errOut, needDb } from "./db.js";
 import { authMember, bearer, isAdminEmail } from "./auth.js";
+import { evidenceFor, CRITERIA, BANDS } from "./rfq-engine.js";
 
 const PER = 50;
 const ID_RE = /^(G\d{2}|S\d{3}(\.\d{2}){0,4})$/;
@@ -32,17 +33,34 @@ const NODE_COLS = `n.id, n.parent_id, n.level, n.group_id, n.primary_sector_id, 
 
 export const isStaging = env => String((env && env.STAGING) || "") === "1";
 
-const RFQ_STATUS = ["CONFIRMED_ACTIVE_RFQ", "HISTORICAL_PROCUREMENT_RECORD", "AWAITING_REVIEW", "UNVERIFIED_PROCUREMENT_LEAD", "CANCELLED_OR_EXPIRED"];
+/* the request's own status (owner review E; owner review 2026-12-12 22:07 point 1). A record is called expired or cancelled ONLY when its
+   original source says so (rfq_source_checks with proves_status = 1). A past closing date in our copy, or an old record with no closing
+   date, without such a check, is «قديم – غير متحقق من الحالة الحالية». Only a request checked open at its source is a confirmed RFQ. */
+const RFQ_STATUS = ["CONFIRMED_ACTIVE_RFQ", "AWAITING_REVIEW", "UNVERIFIED_PROCUREMENT_LEAD", "HISTORICAL_CURRENT_STATUS_UNVERIFIED", "HISTORICAL_PROCUREMENT_RECORD", "CANCELLED_OR_EXPIRED"];
 const DAY = 86400000, STALE_DAYS = 30;
-/* the request's own status (owner review E). Only a request checked at its original source can be a confirmed active RFQ; a past deadline
-   always wins; with no deadline, a record older than 30 days is history (the UAE requests closed 11 to 14 days after posting). */
-export function rfqStatus(r, today) {
-  const t = String(today).slice(0, 10);
-  if (r.deadline && String(r.deadline).slice(0, 10) < t) return "CANCELLED_OR_EXPIRED";
-  if (!r.deadline && r.posted && (Date.parse(t) - Date.parse(String(r.posted).slice(0, 10))) / DAY > STALE_DAYS) return "HISTORICAL_PROCUREMENT_RECORD";
+const CLOSED_STATES = ["CLOSED", "CANCELLED", "AWARDED"];
+export function rfqStatus(r, today, check) {
+  const t = String(today).slice(0, 10), dl = r.deadline ? String(r.deadline).slice(0, 10) : "";
+  const past = !!dl && dl < t, old = !dl && !!r.posted && (Date.parse(t) - Date.parse(String(r.posted).slice(0, 10))) / DAY > STALE_DAYS;
+  const proven = check && check.proves_status ? check.source_state : "";
+  if (CLOSED_STATES.includes(proven)) return "CANCELLED_OR_EXPIRED";
+  if (proven === "OPEN" && !past) return "CONFIRMED_ACTIVE_RFQ";
+  if (past || old) return proven === "ARCHIVED_RECORD" ? "HISTORICAL_PROCUREMENT_RECORD" : "HISTORICAL_CURRENT_STATUS_UNVERIFIED";
   if (r.rfq_verified && r.source_verified_at) return "CONFIRMED_ACTIVE_RFQ";
-  if (r.deadline) return "AWAITING_REVIEW";
+  if (dl) return "AWAITING_REVIEW";
   return "UNVERIFIED_PROCUREMENT_LEAD";
+}
+/* why the status was chosen, in words the owner reads under it */
+export function statusBasis(r, today, check) {
+  const s = rfqStatus(r, today, check), dl = r.deadline ? String(r.deadline).slice(0, 10) : "";
+  const seen = check ? `آخر فحص للمصدر الأصلي ${check.checked_at}: ${check.evidence}` : "لم يُفحص المصدر الأصلي بعد.";
+  if (s === "CANCELLED_OR_EXPIRED") return `المصدر الأصلي يذكر ذلك. ${seen}`;
+  if (s === "CONFIRMED_ACTIVE_RFQ") return `مفتوح بحسب المصدر الأصلي. ${seen}`;
+  if (s === "HISTORICAL_CURRENT_STATUS_UNVERIFIED") return (dl ? `تاريخ الإغلاق المذكور في السجل (${dl}) مرّ` : `السجل أقدم من ${STALE_DAYS} يوماً وبلا تاريخ إغلاق`) +
+    `، لكن لا يوجد دليل من المصدر الأصلي على أنه انتهى أو أُلغي. ${seen} لا يُعرض كفرصة مفتوحة.`;
+  if (s === "HISTORICAL_PROCUREMENT_RECORD") return `سجل تاريخي بحسب المصدر الأصلي. ${seen}`;
+  if (s === "AWAITING_REVIEW") return `له تاريخ إغلاق لم يمر (${dl})، ولم يُتحقق منه في المصدر الأصلي. ${seen}`;
+  return `لا تاريخ إغلاق ولا تحقق من المصدر. ${seen}`;
 }
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -74,9 +92,10 @@ async function stats(db) {
   const review = await all(db, "SELECT status, COUNT(*) AS n FROM tax_assignment_review GROUP BY status");
   const proc = await all(db, "SELECT source_category, COUNT(*) AS n FROM procurement_classification GROUP BY source_category");
   const aa = await one(db, "SELECT COUNT(*) AS n FROM tax_awarding_authority");
-  const rq = await all(db, "SELECT deadline, posted, rfq_verified, source_verified_at, buyer_verification FROM rfq_classification");
+  const rq = await all(db, "SELECT entity_type, entity_id, deadline, posted, rfq_verified, source_verified_at, buyer_verification FROM rfq_classification");
+  const checks = await lastChecks(db);
   const rfq_status = {}, buyer_verification = {};
-  for (const r of rq) { const k = rfqStatus(r, today()); rfq_status[k] = (rfq_status[k] || 0) + 1; buyer_verification[r.buyer_verification] = (buyer_verification[r.buyer_verification] || 0) + 1; }
+  for (const r of rq) { const k = rfqStatus(r, today(), checks.get(r.entity_type + "|" + r.entity_id)); rfq_status[k] = (rfq_status[k] || 0) + 1; buyer_verification[r.buyer_verification] = (buyer_verification[r.buyer_verification] || 0) + 1; }
   return { version, revision, levels, legacy, review, procurement: proc, awarding_authority: aa ? aa.n : 0, rfq_status, buyer_verification };
 }
 
@@ -145,21 +164,42 @@ async function legacy(db, url, admin) {
 }
 
 const NAME = (id, lang) => `(SELECT name FROM tax_names WHERE node_id = ${id} AND lang = '${lang}')`;
+/* the latest check of each record's original source (a staging table that may not exist yet on an older copy) */
+async function lastChecks(db) {
+  let rows = [];
+  try { rows = await all(db, "SELECT * FROM rfq_source_checks ORDER BY checked_at"); } catch (e) { rows = []; }
+  const m = new Map(); for (const c of rows) m.set(c.entity_type + "|" + c.entity_id, c); return m;
+}
+const OWNERSHIP_FINAL = ["GOVERNMENT_ENTITY", "STATE_OWNED", "SEMI_GOVERNMENT", "PRIVATE_INDEPENDENT", "VERIFIED_BUYER"];
 async function review(db, admin) {
   const rows = await all(db, `SELECT c.*, ${NAME("c.primary_sector_id", "ar")} AS primary_ar, ${NAME("c.primary_sector_id", "en")} AS primary_en
     FROM rfq_classification c ORDER BY (c.classification_status = 'PENDING_CLASSIFICATION') DESC, c.posted DESC, c.entity_id`);
   const rel = await all(db, `SELECT r.entity_type, r.entity_id, r.sector_id, r.basis, r.status, ${NAME("r.sector_id", "ar")} AS ar, ${NAME("r.sector_id", "en")} AS en
     FROM rfq_related_sectors r ORDER BY r.entity_id, r.status DESC, r.sector_id`);
+  let arch = new Map(); try { arch = new Map((await all(db, "SELECT * FROM rfq_source_archive")).map(a => [a.source_file, a])); } catch (e) { arch = new Map(); }
+  const checks = await lastChecks(db), names = new Map((await all(db, `SELECT node_id, name FROM tax_names WHERE lang = 'ar' AND node_id IN (SELECT id FROM tax_nodes WHERE level = 1)`)).map(x => [x.node_id, x.name]));
   const t = today();
   const out = rows.map(r => {
-    const mine = rel.filter(x => x.entity_type === r.entity_type && x.entity_id === r.entity_id);
-    const o = { ...r, rfq_status: rfqStatus(r, t), related: mine.filter(x => x.status === "related"), dropped_related: mine.filter(x => x.status === "dropped") };
-    if (admin) o.tech_file = r.source_file;
-    delete o.source_file;
+    const mine = rel.filter(x => x.entity_type === r.entity_type && x.entity_id === r.entity_id), ck = checks.get(r.entity_type + "|" + r.entity_id) || null, a = arch.get(r.source_file) || null;
+    const ev = evidenceFor({ title: r.title, description: r.description, qty: r.qty }, r.primary_sector_id);
+    const o = { ...r, rfq_status: rfqStatus(r, t, ck), status_basis: statusBasis(r, t, ck), related: mine.filter(x => x.status === "related"), dropped_related: mine.filter(x => x.status === "dropped"),
+      /* point 1: the archive date, the original publication date and the closing date are three different dates */
+      dates: { published: r.posted || null, closing: r.deadline || null, archive_saved: a ? a.saved_at : null, record_read: r.record_read_at || null, source_checked: ck ? ck.checked_at : null },
+      source_check: ck ? { state: ck.source_state, proves_status: !!ck.proves_status, checked_at: ck.checked_at, evidence: ck.evidence } : null,
+      /* point 3: the archive is the source of a historical record, not necessarily of an active purchase request */
+      source_kind: a ? a.kind : "UNKNOWN", source_kind_note: a ? a.what_ar : "نوع المصدر غير مسجل.",
+      /* point 4: «unverified» is a verification state, never an ownership class */
+      buyer_ownership_final: OWNERSHIP_FINAL.includes(r.buyer_verification),
+      /* point 2: fixed criteria, the words that name the sector, and whether the engine picks the same sector */
+      confidence: { score: ev.score, band: ev.band, band_ar: ev.band_ar, band_meaning: ev.band_meaning, criteria: ev.criteria, proposed_terms: ev.proposed_terms,
+        engine_primary: ev.primary, engine_names: ev.primary ? names.get(ev.primary) || null : null, agrees: ev.agrees, note: ev.note, application: ev.application.sectors, other_matches: ev.sectors.filter(x => x.id !== r.primary_sector_id).map(x => ({ id: x.id, ar: names.get(x.id) || null, terms: x.terms.map(y => y.term) })) } };
+    /* the earlier estimate (before the fixed criteria) stays for the admin only, as history */
+    if (admin) { o.tech_file = r.source_file; o.previous_estimate = { level: r.confidence_level, score: r.confidence_score }; }
+    delete o.source_file; delete o.confidence_level; delete o.confidence_score;
     return o;
   });
   const categories = await all(db, "SELECT code, name_ar, name_en, ownership, note FROM proc_source_categories ORDER BY rowid");
-  return { today: t, stale_days: STALE_DAYS, statuses: RFQ_STATUS, admin_view: !!admin, rows: out, categories };
+  return { today: t, stale_days: STALE_DAYS, statuses: RFQ_STATUS, admin_view: !!admin, rows: out, categories, confidence_criteria: CRITERIA, confidence_bands: BANDS };
 }
 
 export async function handleMasterTaxonomy(request, env) {

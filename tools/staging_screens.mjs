@@ -26,6 +26,17 @@ for (const [name, ctxOpts] of views) {
   const rec = page.locator('[data-rfq="013781"], [data-rfq-row="013781"]').filter({ visible: true });
   await clear(page);
   if (await rec.count()) { await rec.first().scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await rec.first().screenshot({ path: `${out}/${name}-013781.png` }); }
+  // the review tab's search and filters (owner 2026-12-12 22:07): they hide rows only; the pictures show the counter
+  const q = page.locator("#txRq");
+  if (await q.count()) {
+    await q.fill("013781"); await page.waitForTimeout(700); await clear(page);
+    await page.locator(".tx-filt").first().scrollIntoViewIfNeeded(); await page.screenshot({ path: `${out}/${name}-filter-search.png` });
+    await page.locator("#txFr").click(); await page.selectOption("#txFc", "LOW"); await page.waitForTimeout(500); await clear(page);
+    await page.screenshot({ path: `${out}/${name}-filter-low.png`, fullPage: name === "desktop" });
+    await page.locator("#txFr").click(); await page.waitForTimeout(300);
+    const key = page.locator("details.tx-key").first();
+    if (await key.count()) { await key.locator("summary").click(); await page.waitForTimeout(300); await clear(page); await key.screenshot({ path: `${out}/${name}-criteria.png` }); }
+  }
   await ctx.close();
 }
 await browser.close();

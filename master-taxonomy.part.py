@@ -27,7 +27,15 @@ PAGES['master-taxonomy'] = ('التصنيف الموحد لمنصات Made in �
 .tx-rc h3 { margin: 0; font-size: .98rem; line-height: 1.5; } .tx-rh { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tx-dl { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 0; font-size: .88rem; } .tx-dl dt { color: var(--muted); font-size: .78rem; font-weight: 700; margin-top: 6px; } .tx-dl dd { margin: 0; }
 .tx-rc details, .tx-more details { font-size: .85rem; } .tx-rc summary, .tx-more summary { cursor: pointer; color: #00843D; font-weight: 700; } .tx-rc details p, .tx-more details p { margin: 6px 0 0; }
-.tx-rt td { min-width: 110px; overflow-wrap: anywhere; } .tx-rt td:first-child { min-width: 180px; } .tx-more td { background: var(--sunken); padding-block: 2px; }
+.tx-rt { table-layout: fixed; min-width: 1180px; } .tx-rt td { overflow-wrap: anywhere; } .tx-rt td .tx-sub { display: block; } .tx-more td { background: var(--sunken); padding-block: 2px; }
+.tx-rt col.c-req { width: 17%; } .tx-rt col.c-st { width: 11%; } .tx-rt col.c-dt { width: 13%; } .tx-rt col.c-sec { width: 17%; } .tx-rt col.c-cf { width: 15%; } .tx-rt col.c-by { width: 14%; } .tx-rt col.c-src { width: 13%; }
+.tx-tws { max-height: 78vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; } .tx-rt thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 1px 0 var(--line); font-size: .8rem; white-space: normal; }
+.tx-filt { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 10px 0; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.tx-fl { display: flex; flex-direction: column; gap: 2px; font-size: .78rem; color: var(--muted); min-width: 140px; flex: 1 1 140px; } .tx-fq { flex: 2 1 220px; }
+.tx-fl select, .tx-fl input { font: inherit; font-size: .88rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, #fff); color: inherit; min-height: 36px; }
+.tx-btn { font: inherit; font-size: .85rem; padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); cursor: pointer; min-height: 36px; }
+.tx-wn { color: #9A5B00; } .tx-sc { font-variant-numeric: tabular-nums; } .tx-key { margin: 8px 0; font-size: .86rem; } .tx-key summary { cursor: pointer; color: #00843D; font-weight: 700; }
+.tx-crit td, .tx-crit th { font-size: .8rem; } .tx-crit td:nth-child(3) { white-space: nowrap; }
 @media (min-width: 960px) { .tx-cards { display: none; } .tx-desk { display: block; } }
 ''', '''
 <main class="wrap tx" id="top" translate="no"><div class="tx-top"><h1>التصنيف الموحد لمنصات Made in</h1><p>المرجع الواحد للقطاعات والأنشطة والمنتجات والخدمات، وربط تصنيفات المنصات الست القديمة به.</p></div>

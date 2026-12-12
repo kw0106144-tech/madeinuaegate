@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { D1, ORIGIN } from "./pay-helpers.mjs";
 import { handleMasterTaxonomy, rfqStatus, publicText } from "../_lib/master-taxonomy.js";
 import { handleAuth } from "../_lib/auth.js";
+import { classify, CRITERIA, BANDS } from "../_lib/rfq-engine.js";
 import { onRequest as route } from "../api/taxonomy/[[path]].js";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
@@ -40,7 +41,7 @@ test("every node, name, legacy mapping and log entry is loaded, none approved, n
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE status = 'deprecated' AND (replaced_by IS NULL OR replaced_by NOT IN (SELECT id FROM tax_nodes))").n, 0, "every retired code points to a live one");
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_awarding_authority").n, 13);
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog WHERE version = '0.3'").n, 28);
-  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog").n, 33, "the owner's review adds five entries");
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_changelog").n, 36, "the two owner reviews add five and three entries");
   const v = one("SELECT * FROM tax_versions WHERE version = '0.3'");
   assert.equal(v.version, "0.3"); assert.equal(v.approved_for, "staging");
   assert.equal(one("SELECT approved_by FROM tax_versions WHERE version = '0.3-r1'").approved_by, null, "the review fixes are not approved by anyone yet");
@@ -85,7 +86,7 @@ test("the API answers on staging only, reads only, and validates its input", asy
   assert.equal(ex.j.total, 13);
   const r = await G("/review");
   assert.equal(r.j.rows.length, 36); assert.equal(r.j.categories.length, 5);
-  assert.equal((await G("/changes")).j.rows.length, 33);
+  assert.equal((await G("/changes")).j.rows.length, 36);
   const viaRoute = await route({ request: new Request(ORIGIN + "/api/taxonomy/stats"), env: env() });
   assert.equal(viaRoute.status, 200);
   const before = one("SELECT COUNT(*) AS n FROM tax_nodes").n;
@@ -116,15 +117,33 @@ test("buyer verification is its own field, never inferred from a title", () => {
   assert.equal(one("SELECT COUNT(*) AS n FROM rfq_classification WHERE rfq_verified = 1 OR source_verified_at IS NOT NULL").n, 0, "no request was checked at its source yet");
 });
 
-test("a request's status follows its dates: expired or old is never active", () => {
-  const T = "2026-12-12";
-  assert.equal(rfqStatus({ deadline: "2026-09-07", posted: "2026-08-23" }, T), "CANCELLED_OR_EXPIRED");
-  assert.equal(rfqStatus({ deadline: "2026-09-07", posted: "2026-08-23", rfq_verified: 1, source_verified_at: "2026-08-24" }, T), "CANCELLED_OR_EXPIRED");
-  assert.equal(rfqStatus({ deadline: null, posted: "2026-10-28" }, T), "HISTORICAL_PROCUREMENT_RECORD");
+test("a request is called expired or cancelled only with evidence from its original source", () => {
+  const T = "2026-12-12", R = { deadline: "2026-09-07", posted: "2026-08-23" };
+  assert.equal(rfqStatus(R, T), "HISTORICAL_CURRENT_STATUS_UNVERIFIED", "a past closing date in our copy proves nothing about the source");
+  assert.equal(rfqStatus(R, T, { source_state: "REDIRECTS_TO_LIST", proves_status: 0 }), "HISTORICAL_CURRENT_STATUS_UNVERIFIED", "a link that leads to a list page proves nothing");
+  assert.equal(rfqStatus(R, T, { source_state: "CLOSED", proves_status: 1 }), "CANCELLED_OR_EXPIRED");
+  assert.equal(rfqStatus(R, T, { source_state: "CANCELLED", proves_status: 1 }), "CANCELLED_OR_EXPIRED");
+  assert.equal(rfqStatus(R, T, { source_state: "CLOSED", proves_status: 0 }), "HISTORICAL_CURRENT_STATUS_UNVERIFIED", "a check that does not prove it is not evidence");
+  assert.equal(rfqStatus(R, T, { source_state: "ARCHIVED_RECORD", proves_status: 1 }), "HISTORICAL_PROCUREMENT_RECORD");
+  assert.equal(rfqStatus({ ...R, rfq_verified: 1, source_verified_at: "2026-08-24" }, T), "HISTORICAL_CURRENT_STATUS_UNVERIFIED", "a past date is never active");
+  assert.equal(rfqStatus({ deadline: null, posted: "2026-10-28" }, T), "HISTORICAL_CURRENT_STATUS_UNVERIFIED");
   assert.equal(rfqStatus({ deadline: null, posted: "2026-12-01" }, T), "UNVERIFIED_PROCUREMENT_LEAD");
   assert.equal(rfqStatus({ deadline: "2026-12-30", posted: "2026-12-10" }, T), "AWAITING_REVIEW");
   assert.equal(rfqStatus({ deadline: "2026-12-30", posted: "2026-12-10", rfq_verified: 1 }, T), "AWAITING_REVIEW", "verified needs a source check date too");
   assert.equal(rfqStatus({ deadline: "2026-12-30", posted: "2026-12-10", rfq_verified: 1, source_verified_at: "2026-12-11" }, T), "CONFIRMED_ACTIVE_RFQ");
+  assert.equal(rfqStatus({ deadline: "2026-12-30", posted: "2026-12-10" }, T, { source_state: "OPEN", proves_status: 1 }), "CONFIRMED_ACTIVE_RFQ");
+});
+
+test("fixed confidence criteria: the score says which words chose the sector, and a vague title gets none", () => {
+  const t = classify({ title: "توريد وسادات حماية (Tuff Pads)", description: "توريد وسادات حماية / أنابيب إسفنجية واقية وأربطة كابلات من النايلون، وفق الصور المرجعية المرفقة.", qty: "غير محدد" });
+  assert.equal(t.primary, "S023"); assert.equal(t.score, 65); assert.equal(t.band, "MEDIUM");
+  assert.deepEqual(t.criteria.map(c => c.code + (c.met ? "+" : "-")), ["C1+", "C2+", "C3-", "C4-", "C5-", "C6+"]);
+  assert.deepEqual(t.sectors[0].terms.map(x => x.term).sort(), ["انابيب اسفنجيه", "اربطه كابلات", "نايلون"].sort(), "a foam tube is a plastics product, not a pipe; cable ties are not cables");
+  assert.equal(t.sectors.length, 1, "no other sector matched");
+  const v = classify({ title: "طلب توريد مواد", description: "", qty: "" });
+  assert.equal(v.primary, null); assert.equal(v.decision, "PENDING_CLASSIFICATION");
+  assert.equal(CRITERIA.reduce((n, c) => n + c.points, 0), 100);
+  assert.deepEqual(BANDS.map(b => b.min), [80, 60, 40, 0]);
 });
 
 const ADMIN = "info@madeinuaegate.ae";
@@ -147,7 +166,16 @@ test("readable sources for everyone; internal files only in the admin's technica
   assert.ok(r.j.rows.every(x => x.source_name_ar && x.source_record_id && x.country && x.rfq_status), "source name, record id, country and status on every request");
   assert.ok(r.j.rows.every(x => x.rfq_status !== "CONFIRMED_ACTIVE_RFQ"), "no unverified or old request is shown as an open RFQ");
   const t = r.j.rows.find(x => x.entity_id === "013781");
-  assert.equal(t.primary_sector_id, "S023"); assert.equal(t.related.length, 0); assert.equal(t.dropped_related.length, 2); assert.equal(t.rfq_status, "CANCELLED_OR_EXPIRED");
+  assert.equal(t.primary_sector_id, "S023"); assert.equal(t.related.length, 0); assert.equal(t.dropped_related.length, 2);
+  assert.equal(t.rfq_status, "HISTORICAL_CURRENT_STATUS_UNVERIFIED", "013781: no evidence from the source that it ended or was cancelled");
+  assert.equal(t.dates.published, "2026-08-23"); assert.equal(t.dates.closing, "2026-09-07"); assert.equal(t.dates.archive_saved, "2026-12-12"); assert.equal(t.dates.source_checked, "2026-12-12");
+  assert.equal(t.source_check.state, "REDIRECTS_TO_LIST"); assert.equal(t.source_check.proves_status, false);
+  assert.equal(t.source_kind, "HISTORICAL_ARCHIVE"); assert.match(t.source_kind_note, /ليس بالضرورة مصدراً لطلب شراء نشط/);
+  assert.equal(t.confidence.score, 65); assert.equal(t.confidence.agrees, true); assert.equal(t.confidence_score, undefined, "the earlier estimate is not shown as the confidence");
+  assert.equal(t.buyer_ownership_final, false, "«unverified» is not an ownership class");
+  assert.equal(r.j.rows.find(x => x.entity_id === "013738").buyer_ownership_final, true);
+  assert.equal(r.j.rows.filter(x => x.rfq_status === "CANCELLED_OR_EXPIRED").length, 0, "no source says any request ended");
+  assert.equal(r.j.rows.find(x => x.entity_id === "17813").confidence.agrees, false, "where the engine disagrees the reviewer decides");
   for (const p of ["/legacy?platform=UAE&page=1", "/legacy?platform=EG&page=3", "/node?id=S023"]) {
     const x = await G(p);
     assert.ok(!PATH.test(JSON.stringify(x.j)), "no internal path in " + p);
@@ -159,7 +187,7 @@ test("readable sources for everyone; internal files only in the admin's technica
   const tok = await adminToken(e);
   const a = await handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/review", { headers: { Authorization: "Bearer " + tok } }), e);
   const aj = await a.json();
-  assert.equal(aj.admin_view, true); assert.equal(aj.rows[0].tech_file, "data/oldrfq.js");
+  assert.equal(aj.admin_view, true); assert.equal(aj.rows[0].tech_file, "data/oldrfq.js"); assert.ok(aj.rows.find(x => x.entity_id === "013781").previous_estimate);
   const al = await (await handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/legacy?platform=UAE", { headers: { Authorization: "Bearer " + tok } }), e)).json();
   assert.ok(al.rows.every(x => x.tech_file), "the admin sees the file each value came from");
   const bad = await (await handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/review", { headers: { Authorization: "Bearer nope" } }), e)).json();
