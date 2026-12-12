@@ -42,9 +42,11 @@ test("Middle East sheet sources: in the registry, never automatic, sheet status 
     assert.match(r.sheet_status, /^(مصدر معروف|يحتاج تحقق)/, r.source_id);
   }
   for (const id of ["sa-etimad", "eg-etenders", "qa-monaqasat", "kw-capt", "om-esnad", "bh-tender-board", "jo-joneps", "iq-mop-notices", "tr-ekap"]) {
-    assert.equal(byId.get(id).collect, "manual", id);
+    assert.ok(["manual", "link"].includes(byId.get(id).collect), id);   // never automatic (Iraq: link only, per its copyright page)
     assert.equal(byId.get(id).in_daily, 0, id);
+    assert.equal(byId.get(id).checked_on, "2026-12-12", id);           // terms and robots checked (or found unreadable) on that day
   }
+  for (const id of ["eg-etenders", "qa-monaqasat", "kw-capt", "om-esnad", "bh-tender-board", "jo-joneps", "tr-ekap"]) assert.equal(byId.get(id).collect, "manual", id);
 });
 
 test("access: the owner's rule", () => {

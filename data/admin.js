@@ -16,8 +16,8 @@
   var PLAN = { visitor: ["بلا باقة", "No plan"], profile: ["بيانات الشركة فقط", "Company profile only"], basic: ["الأساسية", "Basic"], premium: ["المميزة", "Premium"], partner: ["الشريك الأساسي", "Core Partner"], strategic: ["الشريك الاستراتيجي", "Strategic Partner"] };
   var STATE = { active: ["مفعّل", "Active", "ok"], expired: ["منتهية", "Expired", "w"], no_plan: ["بلا باقة", "No plan", "g"], paused: ["موقوف", "Paused", "x"] };
   var TABS = [["overview", "📊", "نظرة عامة", "Overview"], ["companies", "🏭", "الشركات (العملاء)", "Companies (clients)"], ["content", "✏️", "تعديل الموقع", "Edit the site"], ["requests", "📨", "الطلبات", "Requests"], ["orders", "🧾", "الطلبيات وأوامر الشراء", "Orders & POs"], ["members", "👥", "الأعضاء", "Members"],
-    ["directory", "📇", "عناوين الدليل الرسمية", "Directory addresses"], ["invoices", "💳", "الفواتير", "Invoices"], ["audit", "🗂️", "سجل العمليات", "Audit log"]];
-  var ACTION = { member_add: ["إضافة عضو", "Member added"], member_edit: ["تعديل بيانات عضو", "Member edited"], member_plan: ["تفعيل / تمديد باقة يدوياً", "Plan set by hand"], member_pause: ["إيقاف عضو", "Member paused"], member_resume: ["إعادة تفعيل عضو", "Member resumed"], export: ["تنزيل ملف", "Export"], content_draft: ["مسودة تعديل للموقع", "Site edit drafted"], content_publish: ["نشر تعديل للموقع", "Site edit published"], content_revert: ["تراجع عن تعديل للموقع", "Site edit reverted"] };
+    ["directory", "📇", "عناوين الدليل الرسمية", "Directory addresses"], ["invoices", "💳", "الفواتير", "Invoices"], ["intel", "🔎", "مراجعة الفرص", "Review opportunities"], ["audit", "🗂️", "سجل العمليات", "Audit log"]];
+  var ACTION = { member_add: ["إضافة عضو", "Member added"], member_edit: ["تعديل بيانات عضو", "Member edited"], member_plan: ["تفعيل / تمديد باقة يدوياً", "Plan set by hand"], member_pause: ["إيقاف عضو", "Member paused"], member_resume: ["إعادة تفعيل عضو", "Member resumed"], export: ["تنزيل ملف", "Export"], content_draft: ["مسودة تعديل للموقع", "Site edit drafted"], content_publish: ["نشر تعديل للموقع", "Site edit published"], content_revert: ["تراجع عن تعديل للموقع", "Site edit reverted"], intel_publish: ["نشر فرصة بعد التحقق", "Opportunity checked and published"], intel_refuse: ["رفض فرصة", "Opportunity refused"] };
 
   function api(path, body) {
     return W.MIGAPI.request("/me/admin" + path, body ? { method: "POST", body: body } : {});
@@ -112,7 +112,7 @@
       }));
     }
   };
-  var PATH = { overview: "/overview", requests: "/requests", orders: "/orders", members: "/members", directory: "/directory", invoices: "/invoices", audit: "/audit", content: "/content", companies: "" };
+  var PATH = { overview: "/overview", requests: "/requests", orders: "/orders", members: "/members", directory: "/directory", invoices: "/invoices", audit: "/audit", content: "/content", companies: "", intel: "/intel" };
 
   function nav() { return '<nav class="ad-n" aria-label="' + esc(T("أقسام لوحة الإدارة", "Admin sections")) + '">' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on" aria-current="page"' : "") + '><span aria-hidden="true">' + t[1] + "</span> " + esc(T(t[2], t[3])) + "</button>"; }).join("") + "</nav>"; }
   function shell(inner) {
@@ -123,6 +123,7 @@
     var p = PATH[S.tab] || "/overview";
     if (S.tab === "requests") p += "?days=" + encodeURIComponent(S.days || 30) + (S.q ? "&q=" + encodeURIComponent(S.q) : "");
     if (S.tab === "members" && S.mq) p += "?q=" + encodeURIComponent(S.mq);
+    if (S.tab === "intel") p += "?review=" + encodeURIComponent(S.rv || "pending");
     shell('<p class="ad-m">' + T("جارٍ التحميل…", "Loading…") + "</p>");
     if (S.tab === "content" && !C.sch) { api("/content/schema").then(function (j) { C.sch = j; load(); }, function (e) { shell('<p class="ad-er" role="alert">' + esc(pick(e)) + "</p>"); }); return; }
     if (S.tab === "companies") { coLoad(); return; }
@@ -183,6 +184,13 @@
     if (t.hasAttribute("data-out")) { W.MIGAPI.logout().then(function () { location.reload(); }); return; }
     if (t.getAttribute("data-go")) { var q = BOX.querySelector('[data-ad="q"]'), d = BOX.querySelector('[data-ad="days"]'), mq = BOX.querySelector('[data-ad="mq"]'); if (q) S.q = q.value; if (d) S.days = d.value; if (mq) S.mq = mq.value; load(); return; }
     if (t.getAttribute("data-csv")) { csv(t.getAttribute("data-csv")); return; }
+    if (t.getAttribute("data-rv")) { S.rv = t.getAttribute("data-rv"); load(); return; }
+    if (t.getAttribute("data-intel")) {
+      var pub = t.getAttribute("data-act") === "publish";
+      if (!W.confirm(pub ? T("هل فتحت المصدر وتحققت من هذه الفرصة؟ ستظهر للأعضاء حسب باقاتهم.", "Did you open the source and check this record? Members will see it by their plan.") : T("رفض هذه الفرصة؟ لن تظهر للأعضاء.", "Refuse this record? Members will not see it."))) return;
+      api("/intel/" + encodeURIComponent(t.getAttribute("data-intel")) + "/" + (pub ? "publish" : "refuse"), {}).then(load, function (er) { W.alert(pick(er)); });
+      return;
+    }
     if (t.hasAttribute("data-add")) { showForm("add"); return; }
     if (t.getAttribute("data-edit")) { showForm("edit", t.getAttribute("data-edit")); return; }
     if (t.getAttribute("data-plan")) { showForm("plan", t.getAttribute("data-plan")); return; }
@@ -280,6 +288,17 @@
   }
   function reloadContent(then) { api("/content").then(function (j) { S.data.content = j; shell(V.content(j)); if (then) then(); }, function (x) { shell('<p class="ad-er">' + esc(pick(x)) + "</p>"); }); }
   V.content = contentView;
+  /* «مراجعة الفرص» (functions/_lib/intel-review.js): open the source, check the record, then publish it to the members or refuse it */
+  V.intel = function (j) {
+    var c = j.counts || {}, rv = j.review || "pending";
+    var h = '<p class="ad-m">' + T("الفرص المجمّعة لا يراها الأعضاء حتى تفتح مصدرها وتتحقق منها وتنشرها.", "Members do not see a collected record until you open its source, check it and publish it.") + "</p>"
+      + '<div class="ad-bar">' + [["pending", "بانتظار المراجعة", "Waiting for review"], ["published", "منشورة", "Published"], ["refused", "مرفوضة", "Refused"]].map(function (x) { return '<button type="button" class="btn btn-sm' + (x[0] === rv ? "" : " btn-line") + '" data-rv="' + x[0] + '">' + esc(T(x[1], x[2])) + " (" + nf(c[x[0]] || 0) + ")</button>"; }).join("") + "</div>";
+    return h + table([["العنوان", "Title"], ["الدولة", "Country"], ["النشر / آخر موعد", "Published / deadline"], ["المصدر", "Source"], ["", ""]], (j.items || []).map(function (o) {
+      var src = /^https:\/\//.test(o.source_url || "") ? '<a href="' + esc(o.source_url) + '" target="_blank" rel="noopener noreferrer nofollow">' + esc(T("افتح المصدر", "Open the source")) + "</a>" : esc(T("بلا رابط", "No link"));
+      var act = rv === "pending" ? '<button type="button" class="btn btn-sm" data-intel="' + esc(o.id) + '" data-act="publish">' + esc(T("تحققت، انشر", "Checked, publish")) + '</button> <button type="button" class="btn btn-line btn-sm" data-intel="' + esc(o.id) + '" data-act="refuse">' + esc(T("رفض", "Refuse")) + "</button>" : esc(o.reviewed_by || "");
+      return "<tr>" + td((o.title_ar || o.title_en) + (o.summary_en ? " — " + o.summary_en : "")) + td(o.country) + td((o.published || "—") + " / " + (o.closing || "—")) + td(src + (o.credit ? "<br><small>" + esc(o.credit) + "</small>" : ""), true) + td(act, true) + "</tr>";
+    }));
+  };
   BOX.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target.closest("button") : null; if (!t || S.tab !== "content") return;
     if (t.getAttribute("data-coll")) { C.coll = t.getAttribute("data-coll"); C.q = ""; shell(V.content(S.data.content || {})); return; }
