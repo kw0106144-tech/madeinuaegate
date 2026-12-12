@@ -1,5 +1,5 @@
 // Publishes the World Bank records that are still waiting for review, collected at or before a given time, on the owner's own
-// instruction (owner 2026-12-12: «Publish all 38»). Prints the SQL for D1 on stdout. The verification state is left as it is
+// instruction (owner 2026-12-12: «Publish all 38», then «Yes, publish daily»: the daily run calls it after each collection). Prints the SQL for D1 on stdout. The verification state is left as it is
 // ("new"), because nobody checked these records against their sources: members see them as published but not verified.
 // The action goes into admin_audit. Usage: node tools/intel_publish_pending.mjs 2026-12-12T12:30:00Z > publish.sql
 import { SOURCE_ID } from "../functions/_lib/intel-worldbank.js";
