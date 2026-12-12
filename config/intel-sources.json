@@ -1,5 +1,5 @@
 {
- "_note": "The source registry of the Industrial Intelligence Center (owner 2026-12-11). Checked read-only on 2026-12-11: no login, no registration, no captcha or protection bypassed. collect: auto = a public list or API whose terms allow automated reading; link = read and linked for the team, never copied (terms forbid it); manual = the team follows it by hand (login, paid subscription or blocked). Paid sources are followed by hand only: their content is never copied (owner decision 2, their terms). Seeded into D1 by schema/seed-intel-sources.sql (python3 tools/intel_sources.py).",
+ "_note": "The source registry of the Industrial Intelligence Center (owner 2026-12-11). Checked read-only on 2026-12-11: no login, no registration, no captcha or protection bypassed. collect: auto = a public list or API whose terms allow automated reading; link = read and linked for the team, never copied (terms forbid it); manual = the team follows it by hand (login, paid subscription or blocked). Paid sources are followed by hand only: their content is never copied (owner decision 2, their terms). Seeded into D1 by schema/seed-intel-sources.sql (python3 tools/intel_sources.py). 2026-12-12: merged with the owner's UAE source sheet (30 sources: 21 already here, 9 added and their robots.txt read; owner_sheet=1, owner_priority P0/P1). Each source also carries country, data_kind and frequency (daily | weekly | monthly | subscription), seeded into intel_source_meta (schema/intel-meta.sql).",
  "checked_on": "2026-12-11",
  "sources": [
   {
@@ -19,7 +19,12 @@
    "notes": "The platform itself is https://procurement.gov.ae (Ivalua sign-in page). The table listed e.g. 13335 ICP, closing 29/12/2026. procure.gov.ae does not exist (no DNS).",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all federal goods, works and services"
+   "sectors": "all federal goods, works and services",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Federal tenders, supplier registration, procurement notices",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "federal-supplier-register",
@@ -38,7 +43,12 @@
    "notes": "MoF describes it as free, 3 steps, renewed every year (from MoF service pages found by search). Covers domestic, foreign, free-zone and SME suppliers.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all"
+   "sectors": "all",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Factory/vendor registration and qualification",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "abu-dhabi-government-procurement-gate",
@@ -57,7 +67,12 @@
    "notes": "The list is loaded by JavaScript from www.adgpg.gov.ae/SCAPI/ADGEs/AlMaqtaa/Tender/List (POST). Supplier sign-in shows Oracle Fusion / Oracle EBS; registration is via an 'AI chatbot' or Oracle Fusion. No fee is stated; 'free' is not confirmed.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all Abu Dhabi government purchasing"
+   "sectors": "all Abu Dhabi government purchasing",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Abu Dhabi government tenders, sourcing and supplier onboarding",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "sap-ariba-for-abu-dhabi-government",
@@ -76,7 +91,12 @@
    "notes": "Probably legacy. A DMT page last updated 01-09-2023 says to register on SAP Ariba, then Oracle ADERP. The current ADGPG portal (© 2025) does not mention Ariba anywhere. Do not list as a separate current source.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "Abu Dhabi government entities"
+   "sectors": "Abu Dhabi government entities",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "dubai-esupply",
@@ -95,7 +115,12 @@
    "notes": "Run by Dubai Smart Government with JAGGAER. A Dubai Customs guide says a supplier registration fee applies; an older Gulf News piece gives AED 5,000–20,000. Current amount not confirmed.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 500 on curl / 401 on fetch for the list; home page opened)",
-   "sectors": "40+ Dubai government entities, all categories"
+   "sectors": "40+ Dubai government entities, all categories",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Dubai government tenders and RFX opportunities",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "dubai-municipality-tenders",
@@ -114,7 +139,12 @@
    "notes": "Registration is via isupplier.dubai.gov.ae (Oracle). The fee for this step is not stated, so 'free' is unconfirmed (eSupply itself charges). Auctions go through Emirates Auction.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "municipal works, services, supplies"
+   "sectors": "municipal works, services, supplies",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Public works, buildings, drainage, waste and municipal procurement",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "rta-dubai-bids-announcement",
@@ -133,7 +163,12 @@
    "notes": "The page does not say where bids are submitted; 'free' is not confirmed.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "roads, transport, infrastructure"
+   "sectors": "roads, transport, infrastructure",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Roads, rail, transport infrastructure and tenders",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "sharjah-finance-department-eprocurement",
@@ -152,7 +187,12 @@
    "notes": "Same JAGGAER 'esop' platform as Dubai eSupply. Vendor registration at sfd.gov.ae VendorsRegistration needs a trade licence; the separate Vendors Portal is listed as free.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 500 on the opportunity list; login page opened)",
-   "sectors": "Sharjah government departments"
+   "sectors": "Sharjah government departments",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Sharjah government procurement and tenders",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   },
   {
    "id": "sharjah-municipality-tenders",
@@ -171,7 +211,12 @@
    "notes": "Old process: documents bought for a non-refundable fee, sealed paper bids. The page is not maintained. Sharjah Chamber (SCCI) tenders appear at https://sharjah.gov.ae/en/top-menu/tender/, which is titled as an SCCI page.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "municipal works, lighting, parks"
+   "sectors": "municipal works, lighting, parks",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "ajman-department-of-finance-tawreed",
@@ -190,7 +235,12 @@
    "notes": "Supplier dashboard via UAE PASS (/uaepass/login?target=tawreed). tawreed.ajman.ae reset the connection and tawreed.ajmandof.ae has no DNS. Registration fee not stated; 'free' unconfirmed.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "Ajman government entities: works, IT, supplies"
+   "sectors": "Ajman government entities: works, IT, supplies",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Ajman government procurement and supplier opportunities",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   },
   {
    "id": "ras-al-khaimah-raksupply",
@@ -209,7 +259,12 @@
    "notes": "www.rak.ae reset the connection. Registration is by email invitation to the Coupa Supplier Portal.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "RAK public services and works"
+   "sectors": "RAK public services and works",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "RAK public procurement and supplier opportunities",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   },
   {
    "id": "ras-al-khaimah-finance-department-vendor-registr",
@@ -228,7 +283,12 @@
    "notes": "A RAK conditions PDF and u.ae guidance say registration is free.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "RAK government"
+   "sectors": "RAK government",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "fujairah-government-tenders",
@@ -247,7 +307,12 @@
    "notes": "No emirate-wide Fujairah e-procurement portal found. The Port of Fujairah has its own Suppliers Hub (https://fujairahport.ae/e-services/suppliers-hub/). Registration needs are not stated.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "public works, agriculture"
+   "sectors": "public works, agriculture",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "umm-al-quwain-government-tenders",
@@ -266,7 +331,12 @@
    "notes": "uaq.ae and uaq.gov.ae did not connect from here. Searches in English and Arabic found no UAQ tender or supplier portal. Federal tenders for UAQ go through the MoF platform.",
    "checked_on": "2026-12-11",
    "check_result": "not found",
-   "sectors": ""
+   "sectors": "",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "adnoc-supplier-hub",
@@ -285,7 +355,12 @@
    "notes": "adnoc.ae/suppliers and supplierhub.adnoc.ae both returned 403. 'Free' comes only from a third-party guide.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 403)",
-   "sectors": "oil, gas, petrochemicals and ADNOC group companies"
+   "sectors": "oil, gas, petrochemicals and ADNOC group companies",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Supplier registration, qualification, sourcing and procurement",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "dewa-procurement-supplier-portal",
@@ -304,7 +379,12 @@
    "notes": "The tender-list URL is from search only (unconfirmed). Enrolment is listed as free; tender documents are paid. Dubai Pulse has a DEWA open-tenders dataset (unreachable from here).",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 403 Access Denied)",
-   "sectors": "power, water, utilities"
+   "sectors": "power, water, utilities",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Procurement, RFx, projects and supplier information",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "etihad-rail-procurement",
@@ -323,7 +403,12 @@
    "notes": "The old link www.etihadrail.ae/procurement/procurement now returns 404. Registration moved from Ariba to Oracle Cloud. Fee not stated.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "rail, logistics, construction"
+   "sectors": "rail, logistics, construction",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Rail project procurement, suppliers and contractors",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "emirates-group-procurement",
@@ -342,7 +427,12 @@
    "notes": "emiratesgroupprocurement.com does NOT exist (no DNS). The ePIC guest opportunities URL returned 500. Fee not stated.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "aviation, catering, travel, facilities"
+   "sectors": "aviation, catering, travel, facilities",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "masdar",
@@ -361,7 +451,12 @@
    "notes": "No current supplier portal found. A 2013 case study mentions Tejari/JAGGAER.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "renewable energy, green hydrogen"
+   "sectors": "renewable energy, green hydrogen",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Renewable energy projects, partnerships and procurement",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   },
   {
    "id": "taqa",
@@ -380,7 +475,12 @@
    "notes": "Per search, TAQA T&D companies register at eregistration.addc.ae (unconfirmed). 'Free' is unconfirmed.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (bot challenge / captcha)",
-   "sectors": "power, water, transmission and distribution, oil and gas"
+   "sectors": "power, water, transmission and distribution, oil and gas",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "ewec",
@@ -399,7 +499,12 @@
    "notes": "EOIs are announced by press release and replies go by email; relevant to developers, not small suppliers.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "power and water generation (developer-level IPP/IWP)"
+   "sectors": "power and water generation (developer-level IPP/IWP)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Power/water capacity projects and procurement announcements",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   },
   {
    "id": "etihad-water-electricity",
@@ -418,7 +523,12 @@
    "notes": "A user manual has a 'pay registration fee' section (seen in search); amount not seen.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "power, water (northern emirates)"
+   "sectors": "power, water (northern emirates)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "ad-ports-group",
@@ -437,7 +547,12 @@
    "notes": "/en/suppliers and /en/procurement return 404. Fee not stated.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "ports, maritime, logistics, industrial zones (KEZAD)"
+   "sectors": "ports, maritime, logistics, industrial zones (KEZAD)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "dp-world",
@@ -456,7 +571,12 @@
    "notes": "/en/suppliers and /en/procurement return 404. Only country pages (Chile, Suriname) have supplier registration.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "ports, logistics"
+   "sectors": "ports, logistics",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Ports, logistics parks, warehouses, terminals and procurement",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   },
   {
    "id": "aldar-properties",
@@ -475,7 +595,12 @@
    "notes": "WebFetch got 403; read with curl. Fee not stated.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "real estate, construction, facilities"
+   "sectors": "real estate, construction, facilities",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Development pipeline, contractor awards and supplier opportunities",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "mubadala-investment-company",
@@ -494,7 +619,12 @@
    "notes": "Mubadala Energy uses a separate GEP network. Fee not stated.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "investment company procurement (corporate services)"
+   "sectors": "investment company procurement (corporate services)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "dubai-airports",
@@ -513,7 +643,12 @@
    "notes": "tenders.dubaiairports.ae returned 500 to automated access. Fee not stated.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "airport operations, construction, services"
+   "sectors": "airport operations, construction, services",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "tawazun-council-for-defence-enablement",
@@ -532,7 +667,12 @@
    "notes": "WAM reported a 'Tawazun Partners Oasis' registration platform (2023); its URL was not found (/en/partners-oasis/ is 404).",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "defence and security procurement (Armed Forces, Abu Dhabi Police)"
+   "sectors": "defence and security procurement (Armed Forces, Abu Dhabi Police)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "sewa",
@@ -551,7 +691,12 @@
    "notes": "/en/tenders is 404. Fee not stated.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "electricity, water, gas"
+   "sectors": "electricity, water, gas",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "enoc",
@@ -570,7 +715,12 @@
    "notes": "No official supplier page confirmed. A third-party site says ENOC uses SAP Ariba (unconfirmed).",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 403 Cloudflare)",
-   "sectors": "oil and gas, retail fuel"
+   "sectors": "oil and gas, retail fuel",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "ega",
@@ -589,7 +739,12 @@
    "notes": "No tenders listed. Fee not stated.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "aluminium, metals, heavy industry"
+   "sectors": "aluminium, metals, heavy industry",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "Industrial supply, maintenance and supplier engagement",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "borouge",
@@ -608,7 +763,12 @@
    "notes": "Same supplier system as ADNOC.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "polyolefins, petrochemicals"
+   "sectors": "polyolefins, petrochemicals",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "sap-business-network-discovery",
@@ -627,7 +787,12 @@
    "notes": "Showed only a cookie wall. SAP pages: free account allows unlimited public-sector responses and 3 private-sector responses, then a paid 'Promote' subscription.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all"
+   "sectors": "all",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "rfqs",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "tejari",
@@ -646,7 +811,12 @@
    "notes": "JAGGAER retired the Tejari brand in 2022. No longer a source; its technology powers eSupply and other 'esop' portals.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (301 to jaggaer.com, then HTTP 403)",
-   "sectors": ""
+   "sectors": "",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "rfqs",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "coupa-supplier-portal",
@@ -665,7 +835,12 @@
    "notes": "Coupa documentation says the account is free. It is a buyer-side tool, not a marketplace.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all (depends on the buying customer)"
+   "sectors": "all (depends on the buying customer)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "rfqs",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "jaggaer",
@@ -684,7 +859,12 @@
    "notes": "Not an opportunity source by itself; list the portals that run on it instead.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 403)",
-   "sectors": "software vendor"
+   "sectors": "software vendor",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "rfqs",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "oracle-supplier-portal",
@@ -703,7 +883,12 @@
    "notes": "Not a single portal and not an opportunity source. Used by Dubai Government, Emirates, AD Ports, Mubadala, Etihad Rail and ADGPG. 'Free' is assumed: it depends on each buyer.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "software vendor"
+   "sectors": "software vendor",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "rfqs",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "tradeling",
@@ -722,7 +907,12 @@
    "notes": "No public RFQ board found. WebFetch got 403; curl opened the page. Seller terms not reviewed, so 'free' is unconfirmed.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "wholesale: FMCG, electronics, industrial, office supplies"
+   "sectors": "wholesale: FMCG, electronics, industrial, office supplies",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "rfqs",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "alibaba-com-rfq",
@@ -741,7 +931,12 @@
    "notes": "The old URL alibaba.com/trade/buying-request returns 404.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all manufactured goods"
+   "sectors": "all manufactured goods",
+   "country": "AE",
+   "frequency": "subscription",
+   "data_kind": "rfqs",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "global-sources-rfq",
@@ -760,7 +955,12 @@
    "notes": "Supplier listing is paid. Details are from Global Sources help pages found by search.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 429 / 403)",
-   "sectors": "electronics, hardware, fashion, gifts (Asia sourcing)"
+   "sectors": "electronics, hardware, fashion, gifts (Asia sourcing)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "rfqs",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "meed-and-meed-projects",
@@ -779,7 +979,12 @@
    "notes": "Many Zawya project stories are syndicated from MEED.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "construction, oil and gas, power, water, transport, industry (MENA)"
+   "sectors": "construction, oil and gas, power, water, transport, industry (MENA)",
+   "country": "AE",
+   "frequency": "subscription",
+   "data_kind": "UAE project pipeline, owners, contractors, consultants and packages",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   },
   {
    "id": "bnc-network",
@@ -798,7 +1003,12 @@
    "notes": "The home page is a JavaScript shell; WebFetch got 403.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "construction, MEP, infrastructure (MENA)"
+   "sectors": "construction, MEP, infrastructure (MENA)",
+   "country": "AE",
+   "frequency": "subscription",
+   "data_kind": "Construction projects, stakeholders and project tracking",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   },
   {
    "id": "ventures-onsite",
@@ -817,7 +1027,12 @@
    "notes": "Operator: Ventures Middle East DMCC, Dubai. Tenders page https://venturesonsite.com/construction-tenders was not opened.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "construction, MEP, hospitality (GCC)"
+   "sectors": "construction, MEP, hospitality (GCC)",
+   "country": "AE",
+   "frequency": "subscription",
+   "data_kind": "projects",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "protenders",
@@ -836,7 +1051,12 @@
    "notes": "Free profile, paid plans ('Pricing'). It is mainly a tendering SaaS for developers and contractors, not an official tender list.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "construction (GCC)"
+   "sectors": "construction (GCC)",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "projects",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "gulf-construction",
@@ -855,7 +1075,12 @@
    "notes": "Publisher: Al Hilal Publishing and Marketing Group W.L.L. (About page).",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "construction (GCC)"
+   "sectors": "construction (GCC)",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "projects",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "blackridge-research-consulting",
@@ -874,7 +1099,12 @@
    "notes": "Market-research firm, not an official source.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "oil and gas, power, renewables, construction (global)"
+   "sectors": "oil and gas, power, renewables, construction (global)",
+   "country": "AE",
+   "frequency": "subscription",
+   "data_kind": "projects",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "world-trade-pro",
@@ -893,7 +1123,12 @@
    "notes": "It exists, but as an unofficial commodity-trading community site (WordPress); operator not identified. Not an official or primary source. WebFetch hit a bot check.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "commodity trade, energy, mining, infrastructure (global)"
+   "sectors": "commodity trade, energy, mining, infrastructure (global)",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "projects",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "zawya-projects",
@@ -912,7 +1147,12 @@
    "notes": "Owned by LSEG; many items are syndicated MEED stories.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "MENA projects"
+   "sectors": "MENA projects",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "projects",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "construction-week-middle-east",
@@ -931,7 +1171,12 @@
    "notes": "A projects-tenders page was not confirmed. Publisher not verified here.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 403 / 405)",
-   "sectors": "construction (GCC)"
+   "sectors": "construction (GCC)",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "projects",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "wam-emirates-news-agency",
@@ -950,7 +1195,12 @@
    "notes": "No RSS feed confirmed (/en/rss returns the page shell).",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all (official national news)"
+   "sectors": "all (official national news)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "project and tender news",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "abu-dhabi-media-office",
@@ -969,7 +1219,12 @@
    "notes": "Read manually and link out; do not scrape.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all Abu Dhabi government"
+   "sectors": "all Abu Dhabi government",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "project and tender news",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "dubai-media-office",
@@ -988,7 +1243,12 @@
    "notes": "No RSS found.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all Dubai government"
+   "sectors": "all Dubai government",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "project and tender news",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "adnoc-news",
@@ -1007,7 +1267,12 @@
    "notes": "URL is from search-index snapshots (unconfirmed live).",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 403)",
-   "sectors": "oil, gas, petrochemicals"
+   "sectors": "oil, gas, petrochemicals",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "project and tender news",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "dewa-news",
@@ -1026,7 +1291,12 @@
    "notes": "URL is from search (unconfirmed live). DEWA news is also carried by mediaoffice.ae.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 403)",
-   "sectors": "power, water"
+   "sectors": "power, water",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "project and tender news",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "ungm",
@@ -1045,7 +1315,12 @@
    "notes": "Viewing and registration are free; alerts are a paid 'UNGM Pro' subscription. Link out; do not copy notices.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all (UN agencies)"
+   "sectors": "all (UN agencies)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "itc-global-trade-helpdesk",
@@ -1064,7 +1339,12 @@
    "notes": "JavaScript app. Joint ITC/UNCTAD/WTO tool, free. intracen.org pages gave a Cloudflare challenge.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all traded goods"
+   "sectors": "all traded goods",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "itc-export-potential-map",
@@ -1083,7 +1363,12 @@
    "notes": "JavaScript app; content not readable by fetch.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all traded goods"
+   "sectors": "all traded goods",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "enterprise-europe-network-partnering-opportuniti",
@@ -1102,7 +1387,12 @@
    "notes": "Replying goes through a local EEN contact point (implied, unconfirmed). Not confirmed whether a UAE company can reply.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "all"
+   "sectors": "all",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "importyeti",
@@ -1121,7 +1411,12 @@
    "notes": "Data covers US imports only; useful for finding buyers, not opportunities.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 403 Cloudflare challenge)",
-   "sectors": "US importers, all goods"
+   "sectors": "US importers, all goods",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "world-bank-procurement-notices",
@@ -1140,7 +1435,12 @@
    "notes": "The API returned total=430,138 notices. Licence for this dataset not checked. Email alerts at alerts.worldbank.org.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "World Bank–financed projects (infrastructure, energy, water, health)"
+   "sectors": "World Bank–financed projects (infrastructure, energy, water, health)",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "eu-ted",
@@ -1159,7 +1459,12 @@
    "notes": "Developer docs: https://docs.ted.europa.eu/api/latest/index.html (opened). Reuse licence not confirmed.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (HTTP 202 empty body / bot challenge on web pages; API docs opened)",
-   "sectors": "all EU public procurement"
+   "sectors": "all EU public procurement",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "tenders",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "moiat",
@@ -1178,7 +1483,12 @@
    "notes": "The product-offtake URL is from search only (unconfirmed). Services need UAE PASS.",
    "checked_on": "2026-12-11",
    "check_result": "blocked (connection reset on curl; HTTP 503 on fetch)",
-   "sectors": "manufacturing, ICV, offtake (all industry)"
+   "sectors": "manufacturing, ICV, offtake (all industry)",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "industrial zones and programmes",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "emirates-development-bank",
@@ -1197,7 +1507,12 @@
    "notes": "Read via WebFetch; curl reset the connection. Financing, not tenders.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "industrial finance, SMEs"
+   "sectors": "industrial finance, SMEs",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "industrial zones and programmes",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "make-it-in-the-emirates",
@@ -1216,7 +1531,12 @@
    "notes": "makeitintheemirates.ae does not resolve. The programme lives on MoIAT (e.g. https://www.moiat.gov.ae/make-it-in-the-emirates-2026, from search, unconfirmed). Merge with MoIAT.",
    "checked_on": "2026-12-11",
    "check_result": "not found",
-   "sectors": "manufacturing"
+   "sectors": "manufacturing",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "industrial zones and programmes",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "kezad-group",
@@ -1235,7 +1555,12 @@
    "notes": "www.kezad.ae was unreachable (TLS reset). Part of AD Ports Group.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "industrial zones: metals, food, automotive, logistics"
+   "sectors": "industrial zones: metals, food, automotive, logistics",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Industrial zones, factories, logistics and infrastructure projects",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
   },
   {
    "id": "jafza",
@@ -1254,7 +1579,12 @@
    "notes": "/media-centre/news redirects to /resource-centre/media/news/.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "logistics, trading, manufacturing"
+   "sectors": "logistics, trading, manufacturing",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Industrial tenants, logistics projects and investment announcements",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   },
   {
    "id": "dubai-industrial-city",
@@ -1273,7 +1603,12 @@
    "notes": "TECOM Group. /news and /media-centre return 404.",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "food, steel, logistics, manufacturing"
+   "sectors": "food, steel, logistics, manufacturing",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "industrial zones and programmes",
+   "owner_sheet": 0,
+   "owner_priority": ""
   },
   {
    "id": "rakez",
@@ -1292,7 +1627,228 @@
    "notes": "",
    "checked_on": "2026-12-11",
    "check_result": "opened",
-   "sectors": "industrial zones, manufacturing"
+   "sectors": "industrial zones, manufacturing",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "industrial zones and programmes",
+   "owner_sheet": 0,
+   "owner_priority": ""
+  },
+  {
+   "id": "dubai-isupplier",
+   "name_ar": "دبي آي سبلاير (تسجيل موردي حكومة دبي)",
+   "name_en": "Dubai iSupplier",
+   "section": "gov",
+   "official_url": "https://isupplier.dubai.gov.ae",
+   "opps_url": "",
+   "public": "no",
+   "access": "login (free supplier registration)",
+   "registration": "free supplier registration",
+   "collect": "manual",
+   "priority": 2,
+   "in_daily": 0,
+   "terms_note": "robots.txt could not be read (2026-12-12)",
+   "notes": "Supplier registration for Dubai Government (Oracle), used by Dubai Municipality. Not an opportunities list.",
+   "checked_on": "2026-12-12",
+   "check_result": "robots unreachable",
+   "sectors": "all goods and services",
+   "country": "AE",
+   "frequency": "daily",
+   "data_kind": "RFI, RFQ, RFP/RFT workflows where enabled",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
+  },
+  {
+   "id": "emaar-properties",
+   "name_ar": "إعمار العقارية",
+   "name_en": "Emaar Properties",
+   "section": "projects",
+   "official_url": "https://www.emaar.com",
+   "opps_url": "",
+   "public": "partly",
+   "access": "public web page",
+   "registration": "",
+   "collect": "link",
+   "priority": 1,
+   "in_daily": 0,
+   "terms_note": "robots.txt allows public pages; disallows /supplier-registration, /api/ and others",
+   "notes": "Developer: project launches and progress. Supplier registration page is not read.",
+   "checked_on": "2026-12-12",
+   "check_result": "robots read",
+   "sectors": "real estate, construction materials, MEP, finishing",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Real estate projects, contractor ecosystem and procurement",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
+  },
+  {
+   "id": "damac-properties",
+   "name_ar": "داماك العقارية",
+   "name_en": "DAMAC Properties",
+   "section": "projects",
+   "official_url": "https://www.damacproperties.com",
+   "opps_url": "",
+   "public": "partly",
+   "access": "public web page",
+   "registration": "",
+   "collect": "manual",
+   "priority": 2,
+   "in_daily": 0,
+   "terms_note": "robots.txt request failed at the site (2026-12-12)",
+   "notes": "Developer: project launches. Follow by hand until its terms can be read.",
+   "checked_on": "2026-12-12",
+   "check_result": "blocked: robots request failed",
+   "sectors": "real estate, construction materials, finishing",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Residential, hospitality and mixed-use project updates",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
+  },
+  {
+   "id": "meraas",
+   "name_ar": "مِراس",
+   "name_en": "Meraas",
+   "section": "projects",
+   "official_url": "https://www.meraas.com",
+   "opps_url": "",
+   "public": "partly",
+   "access": "public web page",
+   "registration": "",
+   "collect": "link",
+   "priority": 2,
+   "in_daily": 0,
+   "terms_note": "robots.txt allows public pages; disallows admin, login and search paths",
+   "notes": "Developer (Dubai Holding group): destinations and projects.",
+   "checked_on": "2026-12-12",
+   "check_result": "robots read",
+   "sectors": "real estate, hospitality, construction",
+   "country": "AE",
+   "frequency": "weekly",
+   "data_kind": "Dubai development projects and project announcements",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
+  },
+  {
+   "id": "alec-engineering-contracting",
+   "name_ar": "أليك للهندسة والمقاولات",
+   "name_en": "ALEC Engineering & Contracting",
+   "section": "contractors",
+   "official_url": "https://www.alec.ae",
+   "opps_url": "",
+   "public": "partly",
+   "access": "public web page",
+   "registration": "",
+   "collect": "link",
+   "priority": 1,
+   "in_daily": 0,
+   "terms_note": "robots.txt has no crawl rules (sitemap only)",
+   "notes": "Main contractor: projects and company contacts as published on its own site.",
+   "checked_on": "2026-12-12",
+   "check_result": "robots read",
+   "sectors": "construction, MEP, fit-out",
+   "country": "AE",
+   "frequency": "monthly",
+   "data_kind": "Construction projects, procurement and subcontracting ecosystem",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
+  },
+  {
+   "id": "asgc-construction",
+   "name_ar": "إيه إس جي سي للإنشاءات",
+   "name_en": "ASGC Construction",
+   "section": "contractors",
+   "official_url": "https://www.asgcgroup.com",
+   "opps_url": "",
+   "public": "partly",
+   "access": "public web page",
+   "registration": "",
+   "collect": "link",
+   "priority": 1,
+   "in_daily": 0,
+   "terms_note": "robots.txt allows public pages; content signal ai-train=no, use=reference: read and link only",
+   "notes": "Main contractor: projects and company contacts as published on its own site.",
+   "checked_on": "2026-12-12",
+   "check_result": "robots read",
+   "sectors": "construction, infrastructure",
+   "country": "AE",
+   "frequency": "monthly",
+   "data_kind": "Building and infrastructure projects and supply chain",
+   "owner_sheet": 1,
+   "owner_priority": "P0"
+  },
+  {
+   "id": "khansaheb",
+   "name_ar": "خانصاحب",
+   "name_en": "Khansaheb",
+   "section": "contractors",
+   "official_url": "https://www.khansaheb.ae",
+   "opps_url": "",
+   "public": "partly",
+   "access": "public web page",
+   "registration": "",
+   "collect": "manual",
+   "priority": 2,
+   "in_daily": 0,
+   "terms_note": "robots.txt redirects to khansahebcivilengineering.com and failed there (2026-12-12)",
+   "notes": "Contractor. Follow by hand until its site and terms can be read.",
+   "checked_on": "2026-12-12",
+   "check_result": "blocked: robots request failed",
+   "sectors": "construction, civil engineering",
+   "country": "AE",
+   "frequency": "monthly",
+   "data_kind": "Construction, MEP and facilities projects",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
+  },
+  {
+   "id": "uae-ministry-of-economy",
+   "name_ar": "وزارة الاقتصاد والسياحة",
+   "name_en": "UAE Ministry of Economy and Tourism",
+   "section": "statistics",
+   "official_url": "https://www.moet.gov.ae",
+   "opps_url": "",
+   "public": "yes",
+   "access": "public web page",
+   "registration": "",
+   "collect": "link",
+   "priority": 2,
+   "in_daily": 0,
+   "terms_note": "moec.gov.ae redirects to moet.gov.ae; robots.txt allows public pages (disallows paging parameters only)",
+   "notes": "Trade, investment and economic data; company and licence information where published.",
+   "checked_on": "2026-12-12",
+   "check_result": "robots read",
+   "sectors": "trade, investment",
+   "country": "AE",
+   "frequency": "monthly",
+   "data_kind": "Trade policy, export/import initiatives and market information",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
+  },
+  {
+   "id": "fcsc-statistics",
+   "name_ar": "المركز الاتحادي للتنافسية والإحصاء",
+   "name_en": "Federal Competitiveness and Statistics Centre",
+   "section": "statistics",
+   "official_url": "https://fcsc.gov.ae",
+   "opps_url": "",
+   "public": "yes",
+   "access": "public web page",
+   "registration": "",
+   "collect": "link",
+   "priority": 2,
+   "in_daily": 0,
+   "terms_note": "robots.txt allows public pages (disallows admin, login and search)",
+   "notes": "Official trade and industry statistics. Aggregate trade data is not a purchase request.",
+   "checked_on": "2026-12-12",
+   "check_result": "robots read",
+   "sectors": "trade statistics, industry",
+   "country": "AE",
+   "frequency": "monthly",
+   "data_kind": "Trade, industrial and economic statistics",
+   "owner_sheet": 1,
+   "owner_priority": "P1"
   }
  ]
 }
