@@ -7,11 +7,17 @@
      node?id=   a node: names, path, children, related links, legacy codes mapped to it, what replaced it
      search?q=  nodes by Arabic or English name (active first)
      legacy?platform=&match=&q=&page=   the six platforms' old categories and the node each maps to (original labels kept)
-     review     the per-record proposals waiting for the team, with their procurement source category (never a confirmed class)
+     review     the UAE requests after the owner's review (2026-12-12 21:37): ONE primary sector, related sectors each with its basis,
+                rationale, confidence, evidence, review status, buyer verification (7 kinds) and the request's own status, worked out
+                against today's date, so an expired or historical record is never shown as an open opportunity
      changes    the v0.3 change log
+
+   Source transparency (owner review B): every answer gives a readable source name, the country and the source record id. The internal
+   file a value came from (data/oldrfq.js and the like) is given only to a signed-in admin of the platform, as the technical view.
 
    Nothing here writes; the existing taxonomy (functions/_lib/taxonomy.js) and every existing feature are unchanged. */
 import { ApiError, json, errOut, needDb } from "./db.js";
+import { authMember, bearer, isAdminEmail } from "./auth.js";
 
 const PER = 50;
 const ID_RE = /^(G\d{2}|S\d{3}(\.\d{2}){0,4})$/;
@@ -26,14 +32,52 @@ const NODE_COLS = `n.id, n.parent_id, n.level, n.group_id, n.primary_sector_id, 
 
 export const isStaging = env => String((env && env.STAGING) || "") === "1";
 
+const RFQ_STATUS = ["CONFIRMED_ACTIVE_RFQ", "HISTORICAL_PROCUREMENT_RECORD", "AWAITING_REVIEW", "UNVERIFIED_PROCUREMENT_LEAD", "CANCELLED_OR_EXPIRED"];
+const DAY = 86400000, STALE_DAYS = 30;
+/* the request's own status (owner review E). Only a request checked at its original source can be a confirmed active RFQ; a past deadline
+   always wins; with no deadline, a record older than 30 days is history (the UAE requests closed 11 to 14 days after posting). */
+export function rfqStatus(r, today) {
+  const t = String(today).slice(0, 10);
+  if (r.deadline && String(r.deadline).slice(0, 10) < t) return "CANCELLED_OR_EXPIRED";
+  if (!r.deadline && r.posted && (Date.parse(t) - Date.parse(String(r.posted).slice(0, 10))) / DAY > STALE_DAYS) return "HISTORICAL_PROCUREMENT_RECORD";
+  if (r.rfq_verified && r.source_verified_at) return "CONFIRMED_ACTIVE_RFQ";
+  if (r.deadline) return "AWAITING_REVIEW";
+  return "UNVERIFIED_PROCUREMENT_LEAD";
+}
+const today = () => new Date().toISOString().slice(0, 10);
+
+async function isAdmin(request, env) {
+  if (!bearer(request)) return false;
+  try { const m = await authMember(request, env); return !!(m && isAdminEmail(env, m.email)); } catch (e) { return false; }
+}
+
+const SRC = `(SELECT name_ar FROM tax_source_names s WHERE s.platform = m.platform AND s.list = m.list) AS source_ar,
+  (SELECT name_en FROM tax_source_names s WHERE s.platform = m.platform AND s.list = m.list) AS source_en,
+  (SELECT country_ar FROM tax_source_names s WHERE s.platform = m.platform AND s.list = m.list) AS country_ar,
+  (SELECT country_en FROM tax_source_names s WHERE s.platform = m.platform AND s.list = m.list) AS country_en`;
+/* a note written for the team can name the internal file or script it was read from; the public text drops those parts, the admin keeps them */
+const PATH_RE = /(^|[\s(])(?:[\w.-]+\/)*[\w.-]+\.(?:js|mjs|json|py|sql|csv|xlsx)\b[^|]*/g;
+export const publicText = v => v == null ? v : String(v).split(" | ").filter(x => !/(?:^|[\s(])(?:[\w.-]+\/)+[\w.-]+|\.(?:js|mjs|json|py|sql)\b/.test(x)).join(" | ").replace(PATH_RE, "$1").replace(/\s{2,}/g, " ").trim() || null;
+const tech = (rows, admin, key = "list") => rows.map(r => {
+  const o = { ...r };
+  if (admin) { o.tech_file = r[key]; if (r.note != null) o.tech_note = r.note; }
+  delete o[key];
+  if ("note" in o) o.note = publicText(o.note);
+  return o;
+});
+
 async function stats(db) {
-  const version = await one(db, "SELECT version, status, approved_for, approved_by, approved_at, note FROM tax_versions ORDER BY version DESC LIMIT 1");
+  const version = await one(db, "SELECT version, status, approved_for, approved_by, approved_at, note FROM tax_versions WHERE approved_by IS NOT NULL ORDER BY version DESC LIMIT 1");
+  const revision = await one(db, "SELECT version, status, approved_for, approved_by, approved_at, note FROM tax_versions WHERE approved_by IS NULL ORDER BY version DESC LIMIT 1");
   const levels = await all(db, "SELECT level, status, COUNT(*) AS n FROM tax_nodes GROUP BY level, status ORDER BY level, status");
   const legacy = await all(db, "SELECT platform, match, COUNT(*) AS n FROM tax_legacy_map GROUP BY platform, match ORDER BY platform, match");
   const review = await all(db, "SELECT status, COUNT(*) AS n FROM tax_assignment_review GROUP BY status");
   const proc = await all(db, "SELECT source_category, COUNT(*) AS n FROM procurement_classification GROUP BY source_category");
   const aa = await one(db, "SELECT COUNT(*) AS n FROM tax_awarding_authority");
-  return { version, levels, legacy, review, procurement: proc, awarding_authority: aa ? aa.n : 0 };
+  const rq = await all(db, "SELECT deadline, posted, rfq_verified, source_verified_at, buyer_verification FROM rfq_classification");
+  const rfq_status = {}, buyer_verification = {};
+  for (const r of rq) { const k = rfqStatus(r, today()); rfq_status[k] = (rfq_status[k] || 0) + 1; buyer_verification[r.buyer_verification] = (buyer_verification[r.buyer_verification] || 0) + 1; }
+  return { version, revision, levels, legacy, review, procurement: proc, awarding_authority: aa ? aa.n : 0, rfq_status, buyer_verification };
 }
 
 async function groups(db) {
@@ -43,7 +87,7 @@ async function groups(db) {
   return { groups: g.map(x => ({ ...x, sectors: s.filter(y => y.group_id === x.id) })) };
 }
 
-async function node(db, id) {
+async function node(db, id, admin) {
   if (!ID_RE.test(id)) throw new ApiError(400, "bad_id", "رمز غير صالح / invalid id");
   if (/^G\d{2}$/.test(id)) {
     const g = await one(db, "SELECT id FROM tax_groups WHERE id = ?", id);
@@ -69,7 +113,8 @@ async function node(db, id) {
   const children = await all(db, `SELECT ${NODE_COLS}, (SELECT COUNT(*) FROM tax_nodes c WHERE c.parent_id = n.id) AS kids FROM tax_nodes n WHERE n.parent_id = ? ORDER BY n.sort_order`, id);
   const related = await all(db, `SELECT r.related_id AS id, r.kind, COALESCE((SELECT name FROM tax_names WHERE node_id = r.related_id AND lang = 'ar'), r.related_id) AS ar,
     (SELECT name FROM tax_names WHERE node_id = r.related_id AND lang = 'en') AS en FROM tax_related r WHERE r.node_id = ? ORDER BY r.kind, r.related_id`, id);
-  const legacy = await all(db, "SELECT platform, list, legacy_key, legacy_ref, legacy_label_en, match, record_count FROM tax_legacy_map WHERE node_id = ? ORDER BY platform, list LIMIT 200", id);
+  const legacy = tech(await all(db, `SELECT m.platform, m.list, m.legacy_key, m.legacy_ref, m.legacy_label_en, m.match, m.record_count, ${SRC}
+    FROM tax_legacy_map m WHERE m.node_id = ? ORDER BY m.platform, m.list LIMIT 200`, id), admin);
   const replaces = await all(db, `SELECT ${NODE_COLS} FROM tax_nodes n WHERE n.replaced_by = ? ORDER BY n.id`, id);
   return { node: n, path, children, related, legacy, replaces };
 }
@@ -83,7 +128,7 @@ async function search(db, url) {
   return { q, results: rows };
 }
 
-async function legacy(db, url) {
+async function legacy(db, url, admin) {
   const platform = String(url.searchParams.get("platform") || "").toUpperCase(), match = String(url.searchParams.get("match") || "");
   const q = clean(url.searchParams.get("q"), 60), page = Math.min(Math.max(parseInt(url.searchParams.get("page"), 10) || 1, 1), 200);
   const w = [], a = [];
@@ -92,20 +137,29 @@ async function legacy(db, url) {
   if (q) { w.push("(m.legacy_key LIKE ? OR m.legacy_label_en LIKE ? OR m.legacy_ref LIKE ?)"); a.push("%" + q + "%", "%" + q + "%", "%" + q + "%"); }
   const where = w.length ? "WHERE " + w.join(" AND ") : "";
   const total = (await one(db, `SELECT COUNT(*) AS n FROM tax_legacy_map m ${where}`, ...a)).n;
-  const rows = await all(db, `SELECT m.platform, m.list, m.legacy_key, m.legacy_ref, m.legacy_label_en, m.record_count, m.node_id, m.other_node_ids,
+  const rows = tech(await all(db, `SELECT ${SRC}, m.platform, m.list, m.legacy_key, m.legacy_ref, m.legacy_label_en, m.record_count, m.node_id, m.other_node_ids,
     m.group_hint, m.match, m.awarding_authority_code, m.note, (SELECT name FROM tax_names WHERE node_id = m.node_id AND lang = 'ar') AS node_ar,
     (SELECT name FROM tax_names WHERE node_id = m.node_id AND lang = 'en') AS node_en FROM tax_legacy_map m ${where}
-    ORDER BY m.platform, m.list, m.legacy_key LIMIT ${PER} OFFSET ${(page - 1) * PER}`, ...a);
+    ORDER BY m.platform, m.list, m.legacy_key LIMIT ${PER} OFFSET ${(page - 1) * PER}`, ...a), admin);
   return { total, page, per: PER, rows };
 }
 
-async function review(db) {
-  const rows = await all(db, `SELECT r.entity_type, r.entity_id, r.proposed_node_id, r.related_ids, r.status, r.confidence, r.basis, r.evidence, r.reasoning, r.flag,
-    r.title, r.posted, r.deadline, r.original_category, (SELECT name FROM tax_names WHERE node_id = r.proposed_node_id AND lang = 'ar') AS node_ar,
-    p.source_category, p.buyer_ownership, p.status AS source_status FROM tax_assignment_review r
-    LEFT JOIN procurement_classification p ON p.entity_type = r.entity_type AND p.entity_id = r.entity_id ORDER BY r.status DESC, r.entity_id`);
+const NAME = (id, lang) => `(SELECT name FROM tax_names WHERE node_id = ${id} AND lang = '${lang}')`;
+async function review(db, admin) {
+  const rows = await all(db, `SELECT c.*, ${NAME("c.primary_sector_id", "ar")} AS primary_ar, ${NAME("c.primary_sector_id", "en")} AS primary_en
+    FROM rfq_classification c ORDER BY (c.classification_status = 'PENDING_CLASSIFICATION') DESC, c.posted DESC, c.entity_id`);
+  const rel = await all(db, `SELECT r.entity_type, r.entity_id, r.sector_id, r.basis, r.status, ${NAME("r.sector_id", "ar")} AS ar, ${NAME("r.sector_id", "en")} AS en
+    FROM rfq_related_sectors r ORDER BY r.entity_id, r.status DESC, r.sector_id`);
+  const t = today();
+  const out = rows.map(r => {
+    const mine = rel.filter(x => x.entity_type === r.entity_type && x.entity_id === r.entity_id);
+    const o = { ...r, rfq_status: rfqStatus(r, t), related: mine.filter(x => x.status === "related"), dropped_related: mine.filter(x => x.status === "dropped") };
+    if (admin) o.tech_file = r.source_file;
+    delete o.source_file;
+    return o;
+  });
   const categories = await all(db, "SELECT code, name_ar, name_en, ownership, note FROM proc_source_categories ORDER BY rowid");
-  return { rows, categories };
+  return { today: t, stale_days: STALE_DAYS, statuses: RFQ_STATUS, admin_view: !!admin, rows: out, categories };
 }
 
 export async function handleMasterTaxonomy(request, env) {
@@ -113,12 +167,13 @@ export async function handleMasterTaxonomy(request, env) {
     if (!isStaging(env)) return json(404, { error: "not found", code: "not_found" });
     if (request.method !== "GET") return json(405, { error: "GET only", code: "method" });
     const db = needDb(env), url = new URL(request.url), p = url.pathname.replace(/\/+$/, "").replace(/^\/api\/taxonomy/, "") || "/stats";
+    const admin = (p === "/node" || p === "/legacy" || p === "/review") && await isAdmin(request, env);
     if (p === "/stats") return json(200, await stats(db));
     if (p === "/groups") return json(200, await groups(db));
-    if (p === "/node") return json(200, await node(db, String(url.searchParams.get("id") || "")));
+    if (p === "/node") return json(200, await node(db, String(url.searchParams.get("id") || ""), admin));
     if (p === "/search") return json(200, await search(db, url));
-    if (p === "/legacy") return json(200, await legacy(db, url));
-    if (p === "/review") return json(200, await review(db));
+    if (p === "/legacy") return json(200, await legacy(db, url, admin));
+    if (p === "/review") return json(200, await review(db, admin));
     if (p === "/changes") return json(200, { rows: await all(db, "SELECT id, node_id, action, old_value, new_value, at, version FROM tax_changelog ORDER BY id") });
     return json(404, { error: "not found", code: "not_found" });
   } catch (e) { return errOut(e, "taxonomy"); }

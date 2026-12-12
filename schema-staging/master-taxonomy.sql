@@ -49,3 +49,19 @@ CREATE TABLE IF NOT EXISTS buyer_ownership_classes (code TEXT PRIMARY KEY, name_
 CREATE INDEX IF NOT EXISTS ix_tax_nodes_group ON tax_nodes(group_id, level);
 CREATE INDEX IF NOT EXISTS ix_tax_legacy_node ON tax_legacy_map(node_id);
 CREATE INDEX IF NOT EXISTS ix_tax_related_rel ON tax_related(related_id);
+-- owner review 2026-12-12 21:37 (A-F): readable source names (file paths stay in the admin technical view), one primary sector per request
+-- with optional related sectors and their evidence, buyer verification kept apart from the request's own status
+CREATE TABLE IF NOT EXISTS tax_source_names (platform TEXT NOT NULL, list TEXT NOT NULL, country_ar TEXT NOT NULL, country_en TEXT NOT NULL,
+  name_ar TEXT NOT NULL, name_en TEXT NOT NULL, PRIMARY KEY(platform, list));
+CREATE TABLE IF NOT EXISTS rfq_classification (entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, country TEXT NOT NULL,
+  source_name_ar TEXT NOT NULL, source_name_en TEXT NOT NULL, source_file TEXT, source_url TEXT, source_record_id TEXT NOT NULL,
+  title TEXT, description TEXT, posted TEXT, deadline TEXT, qty TEXT,
+  buyer_name TEXT, named_entity TEXT, named_role TEXT,
+  buyer_verification TEXT NOT NULL DEFAULT 'UNVERIFIED_BUYER' CHECK(buyer_verification IN('VERIFIED_BUYER','UNVERIFIED_BUYER','OWNERSHIP_UNVERIFIED','GOVERNMENT_ENTITY','STATE_OWNED','SEMI_GOVERNMENT','PRIVATE_INDEPENDENT')),
+  buyer_basis TEXT, procurement_source_category TEXT NOT NULL DEFAULT 'UNVERIFIED',
+  primary_sector_id TEXT, classification_status TEXT NOT NULL CHECK(classification_status IN('PROPOSED_PENDING_REVIEW','PENDING_CLASSIFICATION','APPROVED','REJECTED')),
+  rationale TEXT, confidence_level TEXT, confidence_score INTEGER CHECK(confidence_score IS NULL OR confidence_score BETWEEN 0 AND 100), evidence TEXT,
+  rfq_verified INTEGER NOT NULL DEFAULT 0, source_verified_at TEXT, record_read_at TEXT, data_issue TEXT, version TEXT,
+  PRIMARY KEY(entity_type, entity_id));
+CREATE TABLE IF NOT EXISTS rfq_related_sectors (entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, sector_id TEXT NOT NULL, basis TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'related' CHECK(status IN('related','dropped')), PRIMARY KEY(entity_type, entity_id, sector_id));

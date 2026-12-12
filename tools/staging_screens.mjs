@@ -19,7 +19,7 @@ for (const [name, ctxOpts] of views) {
   }
   const r = page.locator('[data-id="S023"]');
   await page.locator('[data-tab="review"]').first().click(); await page.waitForTimeout(1500);
-  const rec = page.locator('[data-rfq="013781"]');
+  const rec = page.locator('[data-rfq="013781"], [data-rfq-row="013781"]').filter({ visible: true });
   if (await rec.count()) { await rec.first().scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await rec.first().screenshot({ path: `${out}/${name}-013781.png` }); }
   await ctx.close();
 }
