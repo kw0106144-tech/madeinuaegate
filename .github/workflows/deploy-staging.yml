@@ -135,6 +135,8 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.63.0 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           node tools/staging_screens.mjs "https://$PAGES_PROJECT.pages.dev" screens
+          # the admin tools of the tree: pictured against a local in-memory copy of the staging schema only (no admin token in CI)
+          node tools/tree_admin_screens.mjs _stage screens || echo "admin tree screenshots failed (see above)"
           if [ -n "${E2E_KEY:-}" ]; then node tools/e2e_screens.mjs "https://$PAGES_PROJECT.pages.dev" screens "${E2E_RUN:-}"; fi
           ls -la screens
       - uses: actions/upload-artifact@v4

@@ -262,3 +262,72 @@ test("khaled 2026-12-12 22:43: the 167 names in several sectors reviewed one by 
   assert.equal(one("SELECT COUNT(*) AS n FROM tax_duplicate_review_nodes WHERE node_id NOT IN (SELECT id FROM tax_nodes)").n, 0);
   assert.equal(one("SELECT approved_by FROM tax_versions WHERE version = '0.3-r4'").approved_by, null);
 });
+
+test("khaled 2026-12-12 22:45: the redesigned tree reads the same taxonomy, lazily, with rolled-up counts", async () => {
+  /* every node's parent is its code prefix (level 1: its group), which the roll-up and the tree's auto-expand rely on */
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE level > 1 AND parent_id != substr(id, 1, length(id) - 3)").n, 0);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes WHERE level = 1 AND parent_id != group_id").n, 0);
+  const t = (await G("/tree")).j;
+  assert.equal(t.groups.length, 20);
+  assert.equal(t.groups.reduce((a, g) => a + g.sectors.length, 0), 119);
+  assert.equal(t.totals.products, one("SELECT COUNT(*) AS n FROM tax_nodes WHERE level = 5 AND status != 'deprecated'").n);
+  const s23 = t.groups.flatMap(g => g.sectors).find(s => s.id === "S023");
+  assert.equal(s23.kids, one("SELECT COUNT(*) AS n FROM tax_nodes WHERE parent_id = 'S023'").n);
+  assert.equal(s23.counts.products, one("SELECT COUNT(*) AS n FROM tax_nodes WHERE level = 5 AND status != 'deprecated' AND id LIKE 'S023.%'").n);
+  const c = (await G("/tree?parent=S023")).j.children;
+  assert.deepEqual(c.map(x => x.id), env().DB.rows("SELECT id FROM tax_nodes WHERE parent_id = 'S023' ORDER BY sort_order, id").map(x => x.id));
+  assert.equal(c.reduce((a, x) => a + x.counts.products, 0), s23.counts.products);
+  const al = (await G("/tree?parent=S023&all=1")).j.nodes;
+  assert.equal(al.length, one("SELECT COUNT(*) AS n FROM tax_nodes WHERE id LIKE 'S023.%'").n);
+  assert.equal((await G("/tree?parent=G01")).j.children.length, t.groups.find(g => g.id === "G01").sectors.length);
+  assert.equal((await G("/tree?parent=S9")).status, 400);
+  assert.equal((await G("/tree?parent=S999")).status, 404);
+  /* search: Arabic, English and code; the ancestors come with each match so the tree can open to it */
+  const h = (await G("/search?tree=1&q=HDPE")).j;
+  assert.ok(h.results.some(x => x.id === "S023.05.01.01.03"));
+  for (const r of h.results) for (let i = 4; i < r.id.length; i += 3) assert.ok(h.ancestors.some(a => a.id === r.id.slice(0, i)), "ancestor of " + r.id);
+  assert.ok(h.groups.some(g => g.id === "G01"));
+  const code = (await G("/search?tree=1&q=s023.05")).j;
+  assert.ok(code.results.every(x => x.id.startsWith("S023.05")) && code.results.length >= 1);
+  assert.ok((await G("/search?tree=1&q=" + encodeURIComponent("مواسير"))).j.total > 0);
+  assert.ok(Array.isArray((await G("/search?q=HDPE")).j.results), "the old search answer is unchanged");
+  /* the details panel: activities, products, counts; no admin data for a visitor */
+  const n = (await G("/node?id=S023")).j;
+  assert.equal(n.products_total, s23.counts.products);
+  assert.ok(n.activities.length > 0 && n.activities.every(x => x.level === 3));
+  assert.equal(n.admin, false); assert.equal(n.admin_view, undefined);
+  assert.equal((await G("/node?id=S023.05.01.01.03")).j.product_roles.length, 3, "HDPE: the canonical item and its two relations");
+  assert.ok((await G("/node?id=G01")).j.counts.products > 0);
+  assert.equal(one("SELECT COUNT(*) AS n FROM tax_nodes").n, 6850);
+});
+
+test("khaled 2026-12-12 22:45: an admin's change is a request pending approval; the tree itself never changes", async () => {
+  const e = env({ AUTH_SECRET: "test-secret-not-real-0123456789", RESEND_API_KEY: "re_test_dummy" });
+  const P = (body, tok) => handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/proposals", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify(body) }), e);
+  const before = env().DB.rows("SELECT (SELECT COUNT(*) FROM tax_nodes) AS n, (SELECT COUNT(*) FROM tax_names) AS m, (SELECT group_concat(id || parent_id, ',') FROM tax_nodes) AS h")[0];
+  assert.equal((await P({ kind: "ADD_CHILD", node_id: "S023", ar: "س", en: "x", reason: "test reason" })).status, 403, "visitors cannot send requests");
+  assert.equal((await handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/proposals"), e)).status, 403);
+  assert.equal((await handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/node?id=S023", { method: "POST" }), e)).status, 405, "every other path stays read only");
+  const tok = await adminToken(e);
+  const r = await P({ kind: "ADD_CHILD", node_id: "S023.05.01.01", ar: "مواسير تجريبية", en: "Test pipes", reason: "اختبار آلي فقط" }, tok);
+  assert.equal(r.status, 201); const rj = await r.json();
+  assert.deepEqual([rj.status, rj.applied], ["PENDING_APPROVAL", false]);
+  assert.equal((await P({ kind: "EDIT_NAMES", node_id: "S023", en: "Plastics", reason: "اختبار آلي فقط" }, tok)).status, 201);
+  assert.equal((await P({ kind: "MOVE_NODE", node_id: "S023.05", new_parent_id: "S106", reason: "اختبار آلي فقط" }, tok)).status, 201);
+  for (const [b, code] of [
+    [{ kind: "MOVE_NODE", node_id: "S023.05", new_parent_id: "S023.05.01", reason: "اختبار آلي" }, "bad_parent"],
+    [{ kind: "MOVE_NODE", node_id: "S023.05", new_parent_id: "S106.03", reason: "اختبار آلي" }, "bad_level"],
+    [{ kind: "ADD_CHILD", node_id: "S023.05.01.01.03", ar: "a", en: "b", reason: "اختبار آلي" }, "no_children"],
+    [{ kind: "ADD_CHILD", node_id: "S023", ar: "a", en: "b", reason: "" }, "reason_required"],
+    [{ kind: "DELETE", node_id: "S023", reason: "اختبار آلي" }, "bad_kind"],
+    [{ kind: "EDIT_NAMES", node_id: "S999", ar: "a", reason: "اختبار آلي" }, "not_found"],
+  ]) { const x = await P(b, tok); assert.equal((await x.json()).code, code); }
+  const list = await (await handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/proposals", { headers: { Authorization: "Bearer " + tok } }), e)).json();
+  assert.equal(list.rows.length, 3); assert.ok(list.rows.every(x => x.status === "PENDING_APPROVAL" && x.requested_by === ADMIN));
+  const nd = await (await handleMasterTaxonomy(new Request(ORIGIN + "/api/taxonomy/node?id=S023", { headers: { Authorization: "Bearer " + tok } }), e)).json();
+  assert.equal(nd.admin, true); assert.equal(nd.admin_view.proposals.length, 1); assert.ok(Array.isArray(nd.admin_view.history) && Array.isArray(nd.admin_view.pending_suggestions));
+  const after = env().DB.rows("SELECT (SELECT COUNT(*) FROM tax_nodes) AS n, (SELECT COUNT(*) FROM tax_names) AS m, (SELECT group_concat(id || parent_id, ',') FROM tax_nodes) AS h")[0];
+  assert.deepEqual(after, before, "no node, name or parent changed");
+  assert.equal(one("SELECT name FROM tax_names WHERE node_id = 'S023' AND lang = 'en'").name, "Plastics Products");
+  env().DB.db.exec("DELETE FROM tax_change_requests");
+});

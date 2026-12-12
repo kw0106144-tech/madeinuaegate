@@ -11,17 +11,20 @@
                 rationale, confidence, evidence, review status, buyer verification (7 kinds) and the request's own status, worked out
                 against today's date, so an expired or historical record is never shown as an open opportunity
      changes    the v0.3 change log
+     tree       the redesigned tree (owner 2026-12-12 22:45): groups and sectors, lazy children, counts (functions/_lib/taxonomy-tree.js)
+     proposals  admin only: change requests (add, rename, move) stored pending approval, never applied to the tree here
      rules      the permanent rule (owner 2026-12-12 22:31): one primary sector per product, several activities per supplier, end use apart;
                 which node is the product where it sits under several sectors; the disputed records side by side (never auto-resolved)
 
    Source transparency (owner review B): every answer gives a readable source name, the country and the source record id. The internal
    file a value came from (data/oldrfq.js and the like) is given only to a signed-in admin of the platform, as the technical view.
 
-   Nothing here writes; the existing taxonomy (functions/_lib/taxonomy.js) and every existing feature are unchanged. */
-import { ApiError, json, errOut, needDb } from "./db.js";
+   Nothing here writes to the taxonomy (the only insert is an admin's change request, pending approval); the existing taxonomy (functions/_lib/taxonomy.js) and every existing feature are unchanged. */
+import { ApiError, json, errOut, needDb, readJson, sameOrigin } from "./db.js";
 import { authMember, bearer, isAdminEmail } from "./auth.js";
 import { evidenceFor, CRITERIA, BANDS } from "./rfq-engine.js";
 import { rulesView } from "./product-rules.js";
+import { treeView, searchTree, nodeExtra, addProposal, listProposals } from "./taxonomy-tree.js";
 
 const PER = 50;
 const ID_RE = /^(G\d{2}|S\d{3}(\.\d{2}){0,4})$/;
@@ -116,7 +119,7 @@ async function node(db, id, admin) {
     if (!g) throw new ApiError(404, "not_found", "غير موجود / not found");
     const names = await all(db, "SELECT lang, name FROM tax_names WHERE node_id = ?", id);
     const children = await all(db, `SELECT ${NODE_COLS} FROM tax_nodes n WHERE n.level = 1 AND n.group_id = ? ORDER BY n.id`, id);
-    return { node: { id, level: 0, ar: (names.find(x => x.lang === "ar") || {}).name, en: (names.find(x => x.lang === "en") || {}).name }, path: [], children, related: [], legacy: [] };
+    return { node: { id, level: 0, ar: (names.find(x => x.lang === "ar") || {}).name, en: (names.find(x => x.lang === "en") || {}).name }, path: [], children, related: [], legacy: [], ...(await nodeExtra(db, id, admin)) };
   }
   const n = await one(db, `SELECT ${NODE_COLS}, (SELECT description FROM tax_names WHERE node_id = n.id AND lang = 'ar') AS description_ar,
     (SELECT description FROM tax_names WHERE node_id = n.id AND lang = 'en') AS description_en,
@@ -138,12 +141,13 @@ async function node(db, id, admin) {
   const legacy = tech(await all(db, `SELECT m.platform, m.list, m.legacy_key, m.legacy_ref, m.legacy_label_en, m.match, m.record_count, ${SRC}
     FROM tax_legacy_map m WHERE m.node_id = ? ORDER BY m.platform, m.list LIMIT 200`, id), admin);
   const replaces = await all(db, `SELECT ${NODE_COLS} FROM tax_nodes n WHERE n.replaced_by = ? ORDER BY n.id`, id);
-  return { node: n, path, children, related, legacy, replaces };
+  return { node: n, path, children, related, legacy, replaces, ...(await nodeExtra(db, id, admin)) };
 }
 
 async function search(db, url) {
   const q = clean(url.searchParams.get("q"), 60);
   if (q.length < 2) throw new ApiError(400, "short_query", "اكتب حرفين على الأقل / type at least two letters");
+  if (url.searchParams.get("tree") === "1") return searchTree(db, q);
   const like = "%" + q + "%";
   const rows = await all(db, `SELECT DISTINCT ${NODE_COLS} FROM tax_names t JOIN tax_nodes n ON n.id = t.node_id
     WHERE t.name LIKE ? OR t.name_original LIKE ? ORDER BY (n.status = 'deprecated'), n.level, n.id LIMIT ${PER}`, like, like);
@@ -214,8 +218,17 @@ async function review(db, admin) {
 export async function handleMasterTaxonomy(request, env) {
   try {
     if (!isStaging(env)) return json(404, { error: "not found", code: "not_found" });
-    if (request.method !== "GET") return json(405, { error: "GET only", code: "method" });
     const db = needDb(env), url = new URL(request.url), p = url.pathname.replace(/\/+$/, "").replace(/^\/api\/taxonomy/, "") || "/stats";
+    /* the one write: an admin's change REQUEST, stored pending approval and never applied here (owner 22:45, point 5) */
+    if (p === "/proposals") {
+      if (request.method !== "GET" && request.method !== "POST") return json(405, { error: "GET or POST", code: "method" });
+      const m = bearer(request) ? await authMember(request, env).catch(() => null) : null;
+      if (!m || !isAdminEmail(env, m.email)) return json(403, { error: "للإدارة فقط / admins only", code: "admin_only" });
+      if (request.method === "GET") return json(200, await listProposals(db));
+      sameOrigin(request, url);
+      return json(201, await addProposal(db, await readJson(request, 8192), String(m.email).toLowerCase(), new Date().toISOString().replace("T", " ").slice(0, 19)));
+    }
+    if (request.method !== "GET") return json(405, { error: "GET only", code: "method" });
     const admin = (p === "/node" || p === "/legacy" || p === "/review") && await isAdmin(request, env);
     if (p === "/stats") return json(200, await stats(db));
     if (p === "/groups") return json(200, await groups(db));
@@ -224,6 +237,7 @@ export async function handleMasterTaxonomy(request, env) {
     if (p === "/legacy") return json(200, await legacy(db, url, admin));
     if (p === "/review") return json(200, await review(db, admin));
     if (p === "/rules") return json(200, await rulesView(db));
+    if (p === "/tree") return json(200, await treeView(db, url));
     if (p === "/changes") return json(200, { rows: await all(db, "SELECT id, node_id, action, old_value, new_value, at, version FROM tax_changelog ORDER BY id") });
     return json(404, { error: "not found", code: "not_found" });
   } catch (e) { return errOut(e, "taxonomy"); }

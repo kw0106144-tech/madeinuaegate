@@ -1,5 +1,6 @@
 /* master-taxonomy.html: the Made in master taxonomy v0.3, staging only (ES5, no dependencies). Reads GET /api/taxonomy/* and writes nothing.
-   Six tabs: the tree (groups -> sectors -> ... -> items), search, the six platforms' old categories and where each maps, the RFQ
+   Six tabs: the tree (owner 2026-12-12 22:45: a lazy, keyboard-navigable tree with search and a details panel, a bottom sheet on a
+   phone; groups -> sectors -> ... -> items), search, the six platforms' old categories and where each maps, the RFQ
    proposals waiting for the team with their procurement source category, the classification rules (khaled 2026-12-12 22:31: one primary
    sector per product, supplier activities, end uses; the two disputed records with khaled's staging decision; the review of the names in several sectors)
    and the change log. Every value is escaped. */
@@ -69,52 +70,333 @@
   }
   function inner(h) { var el = document.getElementById("txIn"); if (el) el.innerHTML = h; }
 
-  function tree() {
-    get("/groups", function (e, j) {
-      if (e) { inner(err(e)); return; }
-      var h = "", i, k, g;
-      for (i = 0; i < j.groups.length; i++) {
-        g = j.groups[i];
-        h += '<div class="tx-n"><h3>' + esc(g.id) + " · " + NM(g) + ' <span class="tx-k">' + g.sectors.length + T(" قطاع", " sectors") + '</span></h3><ul class="tx-l">';
-        for (k = 0; k < g.sectors.length; k++) h += "<li>" + link(g.sectors[k]) + " " + badge(g.sectors[k]) + "</li>";
-        h += "</ul></div>";
+  /* ---- the sector tree (owner 2026-12-12 22:45): a lazy, keyboard-navigable tree with a details panel (a bottom sheet on a phone).
+     Only the rows that are open are drawn; children load when a row opens; nothing here writes to the taxonomy. ---- */
+  var TS = { nodes: {}, kids: {}, open: {}, sel: null, focus: null, loaded: false, mode: "tree", q: "", sk: null, hits: {}, sopen: {}, sres: null, tot: null, levels: [] };
+  var MAXR = 800;
+  var RTL = function () { return (document.documentElement.getAttribute("dir") || "rtl") === "rtl"; };
+  var CHEV = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function post(path, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open("POST", "/api/taxonomy" + path, true);
+    x.setRequestHeader("Content-Type", "application/json");
+    var tok = ""; try { tok = window.localStorage.getItem("mig-tok") || ""; } catch (e2) { tok = ""; }
+    if (tok) x.setRequestHeader("Authorization", "Bearer " + tok);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var j = null; try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+      if ((x.status === 200 || x.status === 201) && j) cb(null, j); else cb((j && j.error) || T("تعذر الإرسال", "Could not send"), null);
+    };
+    x.send(JSON.stringify(body));
+  }
+  function parentOf(id) { var n = TS.nodes[id]; if (!n || n.level === 0) return null; return n.level === 1 ? n.group_id : id.slice(0, id.length - 3); }
+  function put(n) { var o = TS.nodes[n.id] || {}, k; for (k in n) if (n.hasOwnProperty(k)) o[k] = n[k]; TS.nodes[n.id] = o; return o; }
+  function setKids(pid, rows) { var a = [], i; for (i = 0; i < rows.length; i++) { put(rows[i]); a.push(rows[i].id); } TS.kids[pid] = a; }
+  function kidsOf(id) { return TS.mode === "search" ? (TS.sk[id] || null) : (TS.kids[id] || null); }
+  function isOpen(id) { return TS.mode === "search" ? !!TS.sopen[id] : !!TS.open[id]; }
+  function setOpen(id, v) { if (TS.mode === "search") TS.sopen[id] = v; else TS.open[id] = v; }
+  function hasKids(n) { return n.level === 0 ? true : (n.kids || 0) > 0; }
+  function hl(s) {
+    s = String(s == null ? "" : s);
+    if (TS.mode !== "search" || !TS.q) return esc(s);
+    var i = s.toLowerCase().indexOf(TS.q.toLowerCase());
+    return i < 0 ? esc(s) : esc(s.slice(0, i)) + '<mark class="tt-hl">' + esc(s.slice(i, i + TS.q.length)) + "</mark>" + esc(s.slice(i + TS.q.length));
+  }
+  function num(n) { return String(n == null ? 0 : n); }
+  function visible() {
+    var out = [], root = TS.mode === "search" ? TS.sk.ROOT : TS.kids.ROOT;
+    function walk(ids, depth) {
+      var i, id, k;
+      for (i = 0; i < ids.length && out.length < MAXR; i++) {
+        id = ids[i]; out.push({ id: id, depth: depth, pos: i + 1, size: ids.length });
+        k = kidsOf(id);
+        if (isOpen(id) && k && k.length) walk(k, depth + 1);
       }
-      inner(h);
+    }
+    walk(root || [], 0);
+    return out;
+  }
+  function row(v) {
+    var n = TS.nodes[v.id], c = n.counts || {}, open = isOpen(v.id), kids = hasKids(n), sel = TS.sel === v.id, hit = TS.mode === "search" && TS.hits[v.id];
+    var h = '<div role="treeitem" class="tt-row' + (hit ? " tt-hit" : "") + (n.status === "deprecated" ? " tt-dep" : "") + '" id="tt-' + esc(v.id.replace(/\./g, "-")) + '" data-tt="' + esc(v.id) + '" aria-level="' + (v.depth + 1) +
+      '" aria-setsize="' + v.size + '" aria-posinset="' + v.pos + '" aria-selected="' + sel + '"' + (kids ? ' aria-expanded="' + open + '"' : "") + ' tabindex="' + (TS.focus === v.id ? 0 : -1) + '" style="--d:' + v.depth + '">';
+    h += kids ? '<button type="button" class="tt-tog" data-ttt="' + esc(v.id) + '" tabindex="-1" aria-label="' + esc(open ? T("طي", "Collapse") : T("توسيع", "Expand")) + '">' + CHEV + "</button>" : '<span class="tt-tog tt-leaf" aria-hidden="true"></span>';
+    h += '<span class="tt-nm"><span class="tt-ar">' + hl(T(n.ar || n.en || n.id, n.en || n.ar || n.id)) + '</span><span class="tt-en" dir="' + (EN() ? "rtl" : "ltr") + '">' + hl(T(n.en || "", n.ar || "")) + "</span></span>";
+    h += '<span class="tt-meta"><code class="tt-code" dir="ltr">' + hl(v.id) + "</code>";
+    if (n.level < 5) h += '<span class="tt-c" title="' + esc(T("عدد البنود الفرعية المباشرة", "Direct children")) + '">' + num(n.kids) + " " + T("فرعي", "sub") + "</span>" +
+      '<span class="tt-c" title="' + esc(T("المنتجات والخدمات تحته", "Products and services below")) + '">' + num(c.products) + " " + T("منتج", "prod.") + "</span>";
+    else h += '<span class="tt-c">' + T("منتج / خدمة", "Product / service") + "</span>";
+    if (c.linked) h += '<span class="tt-c tt-g" title="' + esc(T("سجلات مرتبطة", "Linked records")) + '">' + num(c.linked) + " " + T("مرتبط", "linked") + "</span>";
+    if (c.pending) h += '<span class="tt-c tt-w" title="' + esc(T("بنود في مراجعة الأسماء المكررة بانتظار الاعتماد", "Items in the duplicate-name review, pending approval")) + '">' + num(c.pending) + " " + T("بانتظار المراجعة", "pending") + "</span>";
+    if (n.status === "deprecated") h += '<span class="tt-c">' + T("موقوف", "Deprecated") + "</span>";
+    return h + "</span></div>";
+  }
+  function drawTree() {
+    var el = document.getElementById("ttTree"); if (!el) return;
+    var v = visible(), h = "", i, had = el.contains(document.activeElement);
+    if (!v.length) { el.innerHTML = '<p class="tx-m tt-empty">' + (TS.mode === "search" ? T("لا نتائج لهذا البحث.", "No results for this search.") : "…") + "</p>"; return; }
+    if (!TS.focus || !TS.nodes[TS.focus]) TS.focus = v[0].id;
+    var found = false, hasSel = false; for (i = 0; i < v.length; i++) { if (v[i].id === TS.focus) found = true; if (v[i].id === TS.sel) hasSel = true; }
+    if (!found) TS.focus = hasSel ? TS.sel : v[0].id;
+    for (i = 0; i < v.length; i++) h += row(v[i]);
+    if (v.length >= MAXR) h += '<p class="tx-m tt-empty">' + T("تم عرض أول " + MAXR + " صف. اطوِ بعض الفروع أو استخدم البحث.", "Showing the first " + MAXR + " rows. Collapse some branches or search.") + "</p>";
+    el.innerHTML = h;
+    if (had) focusRow(TS.focus);
+  }
+  function rowEl(id) { return id ? document.getElementById("tt-" + id.replace(/\./g, "-")) : null; }
+  function focusRow(id) {
+    var r = rowEl(id); if (!r) return;
+    var old = rowEl(TS.focus); if (old && old !== r) old.setAttribute("tabindex", "-1");
+    TS.focus = id; r.setAttribute("tabindex", "0"); r.focus();
+  }
+  function load(id, cb) {
+    if (TS.kids[id]) { cb(); return; }
+    get("/tree?parent=" + encodeURIComponent(id), function (e, j) { if (e) { msg(e, true); return; } setKids(id, j.children); cb(); });
+  }
+  function toggle(id) {
+    var n = TS.nodes[id]; if (!n || !hasKids(n)) return;
+    if (isOpen(id)) { setOpen(id, false); drawTree(); return; }
+    if (TS.mode === "search" && !(TS.sk[id] && TS.sk[id].length)) { load(id, function () { TS.sk[id] = TS.kids[id]; setOpen(id, true); drawTree(); }); return; }
+    load(id, function () { setOpen(id, true); drawTree(); });
+  }
+  function msg(m, bad) { var el = document.getElementById("ttMsg"); if (el) { el.className = bad ? "tx-er" : "tx-m"; el.textContent = m || ""; } }
+  function ancestors(id) {
+    var a = [], n = TS.nodes[id], p;
+    if (/^G\d/.test(id)) return a;
+    for (p = 4; p < id.length; p += 3) a.push(id.slice(0, p));
+    var sec = TS.nodes[id.slice(0, 4)]; a.unshift(sec ? sec.group_id : (n && n.group_id));
+    return a;
+  }
+  /* open every ancestor of a node, loading children as needed, then select it (from search results, other tabs and the details panel) */
+  function reveal(id) {
+    if (TS.mode === "search") clearSearch(true);
+    var a = ancestors(id), i = 0;
+    (function next() {
+      if (i >= a.length) { drawTree(); select(id, true); return; }
+      var p = a[i++]; if (!p) { next(); return; }
+      load(p, function () { TS.open[p] = true; next(); });
+    })();
+  }
+  function crumbs(id) {
+    var el = document.getElementById("ttCrumb"); if (!el) return;
+    if (!id) { el.innerHTML = '<span class="tx-m">' + T("اختر بنداً من الشجرة لعرض مساره وتفاصيله.", "Pick an item in the tree to see its path and details.") + "</span>"; return; }
+    var a = ancestors(id).concat([id]), h = '<ol class="tt-bc">', i, n;
+    for (i = 0; i < a.length; i++) { n = TS.nodes[a[i]]; if (!n) continue; h += "<li>" + (i < a.length - 1 ? '<a href="#" data-ttsel="' + esc(a[i]) + '">' : '<span aria-current="true">') + esc(T(n.ar || n.en, n.en || n.ar)) + (i < a.length - 1 ? "</a>" : "</span>") + "</li>"; }
+    el.innerHTML = h + "</ol>";
+  }
+  function mobile() { return !(window.matchMedia && window.matchMedia("(min-width: 960px)").matches); }
+  function select(id, scroll) {
+    var old = rowEl(TS.sel); if (old) old.setAttribute("aria-selected", "false");
+    TS.sel = id; var r = rowEl(id), of = rowEl(TS.focus);
+    if (of && of !== r) of.setAttribute("tabindex", "-1");
+    if (r) { r.setAttribute("aria-selected", "true"); r.setAttribute("tabindex", "0"); if (scroll && r.scrollIntoView) r.scrollIntoView({ block: "nearest" }); }
+    TS.focus = id; crumbs(id); details(id);
+    if (mobile()) sheet(true);
+  }
+  function sheet(on) {
+    var d = document.getElementById("ttDet"), b = document.getElementById("ttBack"); if (!d) return;
+    if (on) { d.className = "tt-det open"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); if (b) b.className = "tt-back open"; document.documentElement.className += " tt-lock"; var c = document.getElementById("ttClose"); if (c) c.focus(); }
+    else { d.className = "tt-det"; d.removeAttribute("role"); d.removeAttribute("aria-modal"); if (b) b.className = "tt-back"; document.documentElement.className = document.documentElement.className.replace(/\s*tt-lock/g, ""); var r = rowEl(TS.sel); if (r) r.focus(); }
+  }
+  function li(a) { return a.length ? '<ul class="tt-ul">' + a.join("") + "</ul>" : ""; }
+  function pick(n) { return '<a href="#" data-ttsel="' + esc(n.id) + '">' + esc(T(n.ar || n.en || n.id, n.en || n.ar || n.id)) + '</a> <code class="tt-code" dir="ltr">' + esc(n.id) + "</code>"; }
+  function secn(title, body, note) { return body ? '<section class="tt-sec"><h3>' + title + "</h3>" + (note ? '<p class="tx-sub">' + note + "</p>" : "") + body + "</section>" : ""; }
+  function tile(v, l, cls) { return '<div class="tt-tile' + (cls ? " " + cls : "") + '"><b>' + esc(v) + "</b><span>" + l + "</span></div>"; }
+  var ETYPE = { member: ["موردون ومصانع (أنشطة)", "Suppliers and factories (activities)"], product: ["منتجات مسجلة", "Registered products"] };
+  var RROLE = { PRIMARY_PRODUCT: ["القطاع الأساسي المقترح", "Recommended primary"], RELATED_PROCUREMENT: ["علاقة مشتريات", "Related procurement"], SUPPLIER_ACTIVITY: ["نشاط مورد", "Supplier activity"], APPLICATION_END_USE: ["مجال استخدام", "End use"], SEPARATE_PRODUCT: ["منتج مستقل", "Separate product"], PENDING_HUMAN_REVIEW: ["بانتظار المراجعة", "Pending review"] };
+  var PROLE = { CANONICAL_PRODUCT: ["المنتج الأساسي", "Canonical product"], INDUSTRY_PROCUREMENT_RELATION: ["علاقة صناعة ومشتريات", "Industry / procurement relation"], APPLICATION_END_USE: ["مجال استخدام", "End use"] };
+  function details(id) {
+    var el = document.getElementById("ttDetIn"); if (!el) return;
+    el.innerHTML = '<p class="tx-m">…</p>';
+    get("/node?id=" + encodeURIComponent(id), function (e, j) {
+      if (TS.sel !== id) return;
+      if (e) { el.innerHTML = err(e); return; }
+      var n = j.node, c = j.counts || {}, h = "", i, a, x, lvl = n.level;
+      x = { id: n.id, level: n.level, ar: n.ar, en: n.en }; if (n.group_id) x.group_id = n.group_id; put(x);
+      h += '<div class="tt-dh"><p class="tt-lv">' + L(LEVEL, lvl) + '</p><h2 class="tt-dt">' + esc(T(n.ar || n.en, n.en || n.ar)) + '</h2><p class="tt-de" dir="' + (EN() ? "rtl" : "ltr") + '">' + esc(T(n.en || "", n.ar || "")) + "</p>" +
+        '<div class="tx-bs"><code class="tt-code" dir="ltr">' + esc(n.id) + "</code>" + (lvl === 0 ? "" : n.status === "deprecated" ? kb(T("موقوف", "Deprecated"), "") : kb(T("مقترح، معتمد للتجربة فقط", "Proposed, approved for staging only"), "")) + (c.pending ? kb(esc(c.pending) + " " + T("بانتظار المراجعة", "pending review"), "w") : "") + "</div></div>";
+      h += '<div class="tt-tiles">' + tile(j.children.length, T("بند فرعي", "children")) + (lvl < 3 && j.activities ? tile(j.activities.length, T("نشاط", "activities")) : "") +
+        (lvl < 5 ? tile(lvl === 0 ? c.products : j.products_total, T("منتج وخدمة", "products & services")) : "") + tile(c.linked || 0, T("سجل مرتبط", "linked records"), c.linked ? "g" : "") + tile(c.rfqs || 0, T("طلب شراء أساسي", "RFQs (primary)")) + "</div>";
+      x = T(n.description_ar, n.description_en); if (x) h += secn(T("الوصف", "Description"), "<p>" + esc(x) + "</p>");
+      if (j.path && j.path.length) h += secn(T("البند الأب", "Parent"), "<p>" + pick(j.path[j.path.length - 1]) + "</p>");
+      if (n.replaced_by) h += secn(T("حل محله", "Replaced by"), '<p><a href="#" data-ttsel="' + esc(n.replaced_by) + '">' + esc(n.replaced_by) + "</a></p>");
+      a = []; for (i = 0; i < j.children.length && i < 60; i++) a.push("<li>" + pick(j.children[i]) + (j.children[i].kids != null && j.children[i].level < 5 ? ' <span class="tx-m">· ' + esc(j.children[i].kids) + " " + T("فرعي", "sub") + "</span>" : "") + "</li>");
+      h += secn(T("البنود الفرعية", "Children") + " (" + j.children.length + ")", li(a));
+      if (j.activities && j.activities.length && lvl < 3) { a = []; for (i = 0; i < j.activities.length && i < 40; i++) a.push("<li>" + pick(j.activities[i]) + "</li>"); h += secn(T("الأنشطة", "Activities") + " (" + j.activities.length + ")", li(a), j.activities.length > 40 ? T("يُعرض أول 40.", "First 40 shown.") : ""); }
+      if (j.products && j.products.length && lvl < 5) { a = []; for (i = 0; i < j.products.length; i++) a.push("<li>" + pick(j.products[i]) + "</li>"); h += secn(T("المنتجات والخدمات", "Products and services") + " (" + j.products_total + ")", li(a), j.products_total > j.products.length ? T("يُعرض أول " + j.products.length + " من " + j.products_total + ". الباقي في الشجرة.", "First " + j.products.length + " of " + j.products_total + " shown; the rest are in the tree.") : ""); }
+      a = []; if (j.linked_by_type) for (i = 0; i < j.linked_by_type.length; i++) { x = j.linked_by_type[i]; a.push("<li>" + L(ETYPE, x.entity_type) + ": <b>" + esc(x.n) + "</b>" + (x.entity_type === "product" ? ' <span class="tx-m">· ' + T("كل منتج له قطاع أساسي واحد", "each product has one primary sector") + "</span>" : "") + "</li>"); }
+      if (j.procurement && j.procurement.application_links) a.push("<li>" + T("روابط مجال استخدام: ", "End-use links: ") + "<b>" + esc(j.procurement.application_links) + "</b> " + '<span class="tx-m">' + T("(منفصلة عن القطاع الأساسي)", "(kept apart from the primary sector)") + "</span></li>");
+      h += secn(T("الجهات والسجلات المرتبطة", "Linked entities and records"), a.length ? li(a) : '<p class="tx-m">' + T("لا سجلات مرتبطة بهذا البند حتى الآن.", "No records linked to this item yet.") + "</p>");
+      a = []; for (i = 0; i < j.related.length; i++) { x = j.related[i]; a.push("<li>" + L(KIND, x.kind) + ": " + (/^G\d/.test(x.id) ? esc(x.id) : pick(x)) + "</li>"); }
+      if (j.procurement) {
+        if (j.procurement.rfqs_primary || j.procurement.rfqs_related) a.push("<li>" + T("طلبات شراء قطاعها الأساسي هنا: ", "RFQs with this primary sector: ") + "<b>" + esc(j.procurement.rfqs_primary) + "</b>" + (j.procurement.rfqs_related ? T(" · كقطاع مرتبط: ", " · as a related sector: ") + "<b>" + esc(j.procurement.rfqs_related) + "</b>" : "") + "</li>");
+        for (i = 0; i < j.procurement.source_categories.length; i++) { x = j.procurement.source_categories[i]; a.push("<li>" + T("فئة مصدر الشراء ", "Procurement source category ") + "<code dir=\"ltr\">" + esc(x.source_category) + "</code>: " + esc(x.n) + "</li>"); }
+      }
+      h += secn(T("فئات المشتريات والقطاعات المرتبطة", "Related procurement categories and sectors"), a.length ? li(a) : '<p class="tx-m">' + T("لا يوجد", "None") + "</p>");
+      a = [];
+      for (i = 0; i < (j.product_roles || []).length; i++) { x = j.product_roles[i]; a.push("<li>" + T("دور المنتج: ", "Product role: ") + "<b>" + L(PROLE, x.role) + "</b> · " + T("يُصنف المنتج في ", "filed under ") + '<code dir="ltr">' + esc(x.canonical_node_id) + "</code><span class=\"tx-sub\">" + esc(x.basis_ar) + "</span></li>"); }
+      for (i = 0; i < (j.decisions || []).length; i++) { x = j.decisions[i]; a.push("<li>" + kb(T("قرار خالد للتجربة", "khaled's staging decision"), "ok") + " " + T("السجل ", "Record ") + '<code dir="ltr">' + esc(x.entity_id) + "</code>: " + T("القطاع الأساسي ", "primary ") + esc(x.primary_sector_id) + (x.related_sector_id ? T("، علاقة مرتبطة ", ", related ") + esc(x.related_sector_id) : "") + "</li>"); }
+      for (i = 0; i < (j.review_items || []).length && i < 20; i++) { x = j.review_items[i]; a.push("<li>" + kb(esc(x.status === "PENDING_HUMAN_REVIEW" ? T("يحتاج مراجعة بشرية", "Needs human review") : x.status === "SEPARATE_PRODUCTS_RECOMMENDED" ? T("منتجان مختلفان", "Separate products") : T("توصية بانتظار الاعتماد", "Recommendation pending approval")), "w") + " " + esc(T(x.name_ar || x.name_en, x.name_en)) + ' <code dir="ltr">' + esc(x.node_id) + "</code> · " + L(RROLE, x.recommended_role) + (x.recommended_sector_id ? T(" · المقترح ", " · recommended ") + esc(x.recommended_sector_id) : "") + "</li>"); }
+      h += secn(T("حالة التصنيف", "Classification status"), a.length ? li(a) : '<p class="tx-m">' + T("لا توجد قرارات أو مراجعات معلقة على هذا البند.", "No decisions or pending reviews on this item.") + "</p>",
+        T("كل البنود «مقترح» ومعتمدة لبيئة التجربة فقط. لا يُطبق أي تعديل تلقائياً.", "Every item is proposed and approved for staging only. Nothing is applied automatically."));
+      a = []; for (i = 0; i < j.legacy.length && i < 40; i++) { x = j.legacy[i]; a.push("<li><b>" + esc(x.platform) + "</b> · " + esc(x.legacy_key) + (x.legacy_label_en ? " / " + esc(x.legacy_label_en) : "") + ' <span class="tx-m">· ' + L(MATCH, x.match) + "</span><span class=\"tx-sub\">" + src(x) + "</span></li>"); }
+      if (a.length) h += secn(T("التصنيفات القديمة المربوطة", "Legacy categories mapped here") + " (" + j.legacy.length + ")", li(a), j.legacy.length > 40 ? T("يُعرض أول 40.", "First 40 shown.") : "");
+      if (j.admin) h += adminPanel(j);
+      el.innerHTML = h;
     });
   }
-  function node(id) {
-    inner('<p class="tx-m">…</p>');
-    get("/node?id=" + encodeURIComponent(id), function (e, j) {
+  /* admin only (the platform's existing admin list): read the linked records, conflicts, pending suggestions and history; send a
+     change REQUEST. A request waits for approval and is never applied to the tree here. */
+  function adminPanel(j) {
+    var A = j.admin_view || {}, n = j.node, h = '<section class="tt-sec tt-adm"><h3>' + T("أدوات الإدارة", "Admin tools") + '</h3><p class="tx-sub">' +
+      T("كل تعديل هنا طلب يُحفظ بانتظار الاعتماد، ولا يُطبق على الشجرة تلقائياً. لا حذف ولا دمج ولا نقل آلي.", "Every change here is a request kept pending approval; nothing is applied to the tree automatically. No automatic deletion, merge or move.") + "</p>", i, a, x;
+    a = []; for (i = 0; i < (A.linked_records || []).length; i++) { x = A.linked_records[i]; a.push("<li>" + esc(x.entity_type) + ' <code dir="ltr">' + esc(x.entity_id) + "</code> → <code dir=\"ltr\">" + esc(x.node_id) + "</code>" + (x.is_primary ? " " + kb(T("أساسي", "primary"), "ok") : "") + "</li>"); }
+    h += "<details><summary>" + T("السجلات المرتبطة", "Linked records") + " (" + a.length + ")</summary>" + (li(a) || '<p class="tx-m">' + T("لا يوجد", "None") + "</p>") + "</details>";
+    a = []; for (i = 0; i < (A.conflicts || []).length; i++) { x = A.conflicts[i]; a.push('<li class="tx-er">' + esc(x.entity_type) + " " + esc(x.entity_id) + ": " + esc(x.nodes) + "</li>"); }
+    for (i = 0; i < (j.review_items || []).length; i++) { x = j.review_items[i]; a.push("<li>" + esc(x.n) + ". " + esc(T(x.name_ar || x.name_en, x.name_en)) + " · " + L(RROLE, x.recommended_role) + "<span class=\"tx-sub\">" + esc(x.rationale_ar) + "</span></li>"); }
+    h += "<details><summary>" + T("التعيينات المكررة أو المتعارضة", "Duplicate or conflicting assignments") + " (" + a.length + ")</summary>" + (li(a) || '<p class="tx-m">' + T("لا يوجد", "None") + "</p>") + "</details>";
+    a = []; for (i = 0; i < (A.pending_suggestions || []).length; i++) { x = A.pending_suggestions[i]; a.push("<li><code dir=\"ltr\">" + esc(x.entity_id) + "</code> " + esc(x.title || "") + ' <span class="tx-m">· ' + esc(x.status) + "</span></li>"); }
+    h += "<details><summary>" + T("اقتراحات بانتظار المراجعة", "Pending suggestions") + " (" + a.length + ")</summary>" + (li(a) || '<p class="tx-m">' + T("لا يوجد", "None") + "</p>") + "</details>";
+    a = []; for (i = 0; i < (A.history || []).length; i++) { x = A.history[i]; a.push("<li>#" + esc(x.id) + " · " + esc(x.at) + " · " + esc(x.action) + ' <code dir="ltr">' + esc(x.node_id) + "</code><span class=\"tx-sub\">" + (x.old_value ? esc(x.old_value) + " ← " : "") + esc(x.new_value) + "</span></li>"); }
+    h += "<details><summary>" + T("سجل التغييرات", "Change history") + " (" + a.length + ")</summary>" + (li(a) || '<p class="tx-m">' + T("لا يوجد", "None") + "</p>") + "</details>";
+    a = []; for (i = 0; i < (A.proposals || []).length; i++) { x = A.proposals[i]; a.push("<li>#" + esc(x.id) + " · " + esc(x.kind) + " · " + kb(esc(x.status), x.status === "PENDING_APPROVAL" ? "w" : "") + '<span class="tx-sub">' + esc(x.reason) + " · " + esc(x.requested_by) + " · " + esc(x.requested_at) + "</span></li>"); }
+    h += "<details><summary>" + T("طلبات التعديل على هذا البند", "Change requests on this item") + " (" + a.length + ")</summary>" + (li(a) || '<p class="tx-m">' + T("لا يوجد", "None") + "</p>") + "</details>";
+    var f = function (kind, title, fields) {
+      return '<details class="tt-form"><summary>' + title + '</summary><form data-ttform="' + kind + '" data-node="' + esc(n.id) + '">' + fields +
+        '<label class="tx-fl">' + T("السبب (مطلوب)", "Reason (required)") + '<textarea name="reason" rows="2" maxlength="500" required></textarea></label><button type="submit" class="tx-btn">' + T("إرسال الطلب للاعتماد", "Send for approval") + '</button><p class="tt-fm" role="status"></p></form></details>';
+    };
+    var inp = function (name, label, val, dir) { return '<label class="tx-fl">' + label + '<input name="' + name + '" value="' + esc(val || "") + '" maxlength="160"' + (dir ? ' dir="' + dir + '"' : "") + "></label>"; };
+    if (n.level < 5) h += f("ADD_CHILD", T("اقتراح إضافة بند فرعي", "Propose a child item"), inp("ar", T("الاسم العربي", "Arabic name"), "") + inp("en", T("الاسم الإنجليزي", "English name"), "", "ltr"));
+    if (n.level > 0) {
+      h += f("EDIT_NAMES", T("اقتراح تعديل الاسم والوصف", "Propose a name or description change"), inp("ar", T("الاسم العربي", "Arabic name"), n.ar) + inp("en", T("الاسم الإنجليزي", "English name"), n.en, "ltr") +
+        '<label class="tx-fl">' + T("الوصف العربي", "Arabic description") + '<textarea name="description_ar" rows="2" maxlength="600">' + esc(n.description_ar || "") + '</textarea></label><label class="tx-fl">' + T("الوصف الإنجليزي", "English description") + '<textarea name="description_en" rows="2" maxlength="600" dir="ltr">' + esc(n.description_en || "") + "</textarea></label>");
+      h += f("MOVE_NODE", T("اقتراح نقله تحت أب آخر", "Propose moving it under another parent"), inp("new_parent_id", T("رمز الأب الجديد", "New parent code") + " (" + (n.level === 1 ? "G00" : "S000…") + ")", "", "ltr"));
+    }
+    return h + "</section>";
+  }
+  function sendForm(fm) {
+    var body = { kind: fm.getAttribute("data-ttform"), node_id: fm.getAttribute("data-node") }, els = fm.elements, i, out = fm.querySelector(".tt-fm");
+    for (i = 0; i < els.length; i++) if (els[i].name) body[els[i].name] = els[i].value;
+    out.className = "tt-fm tx-m"; out.textContent = "…";
+    post("/proposals", body, function (e, j) {
+      if (e) { out.className = "tt-fm tx-er"; out.textContent = e; return; }
+      out.className = "tt-fm"; out.textContent = T("حُفظ الطلب رقم " + j.id + " بانتظار الاعتماد. لم يتغير شيء في الشجرة.", "Request " + j.id + " saved, pending approval. Nothing in the tree changed.");
+    });
+  }
+  function search2(v) {
+    TS.q = v;
+    if (v.length < 2) { if (TS.mode === "search") clearSearch(); return; }
+    msg("…");
+    get("/search?tree=1&q=" + encodeURIComponent(v), function (e, j) {
+      if (e) { msg(e, true); return; }
+      if (TS.q !== v) return;
+      var sk = { ROOT: [] }, i, r, p, all = j.ancestors.concat(j.results), add = function (pid, id) { if (!sk[pid]) sk[pid] = []; if (sk[pid].indexOf(id) < 0) sk[pid].push(id); };
+      for (i = 0; i < j.groups.length; i++) put(j.groups[i]);
+      for (i = 0; i < all.length; i++) put(all[i]);
+      TS.hits = {}; TS.sopen = {};
+      for (i = 0; i < j.results.length; i++) TS.hits[j.results[i].id] = true;
+      for (i = 0; i < all.length; i++) {
+        r = all[i]; p = r.level === 1 ? r.group_id : r.id.slice(0, r.id.length - 3);
+        add(p, r.id); TS.sopen[p] = true;
+        add("ROOT", r.group_id); TS.sopen[r.group_id] = true;
+      }
+      for (p in sk) if (sk.hasOwnProperty(p)) sk[p].sort(function (a, b) { var A = TS.nodes[a], B = TS.nodes[b]; if (A.level === 0) return (A.sort_order || 0) - (B.sort_order || 0); return a < b ? -1 : a > b ? 1 : 0; });
+      TS.sk = sk; TS.mode = "search"; TS.focus = null;
+      msg(j.total ? T(j.total + " نتيجة", j.total + " results") + (j.total > j.shown ? T("، يُعرض أول " + j.shown + ". اكتب كلمة أدق.", "; the first " + j.shown + " are shown. Narrow the search.") : T("، والفروع التي تحتويها مفتوحة.", "; the branches holding them are open.")) : T("لا نتائج.", "No results."));
+      drawTree();
+    });
+  }
+  function clearSearch(keepInput) {
+    TS.mode = "tree"; TS.q = ""; TS.sk = null; TS.hits = {}; msg("");
+    if (!keepInput) { var q = document.getElementById("ttQ"); if (q) q.value = ""; }
+    drawTree();
+  }
+  function expandAll() {
+    if (TS.mode === "search") { var k; for (k in TS.sk) if (TS.sk.hasOwnProperty(k)) TS.sopen[k] = true; drawTree(); return; }
+    var s = TS.sel;
+    if (s && /^S/.test(s)) {
+      msg("…");
+      get("/tree?all=1&parent=" + encodeURIComponent(s), function (e, j) {
+        if (e) { msg(e, true); return; }
+        var by = {}, i, r, p;
+        for (i = 0; i < j.nodes.length; i++) { r = j.nodes[i]; put(r); p = r.id.slice(0, r.id.length - 3); if (!by[p]) by[p] = []; by[p].push(r.id); }
+        for (p in by) if (by.hasOwnProperty(p)) TS.kids[p] = by[p];
+        TS.open[s] = true; for (i = 0; i < j.nodes.length; i++) if (j.nodes[i].kids) TS.open[j.nodes[i].id] = true;
+        msg(T("فُتحت كل فروع البند المحدد.", "Every branch under the selected item is open.")); drawTree();
+      });
+      return;
+    }
+    if (s && /^G/.test(s)) { TS.open[s] = true; msg(""); drawTree(); return; }
+    var g = TS.kids.ROOT || [], i2; for (i2 = 0; i2 < g.length; i2++) TS.open[g[i2]] = true;
+    msg(T("فُتحت كل المجموعات. لفتح كل فروع قطاع، حدده ثم اضغط «توسيع الكل».", "Every group is open. To open every branch of a sector, select it and press Expand all."));
+    drawTree();
+  }
+  function collapseAll() { if (TS.mode === "search") TS.sopen = {}; else TS.open = {}; msg(""); drawTree(); }
+  function keys(ev) {
+    var k = ev.key, v = visible(), i, at = -1, n, fwd = RTL() ? "ArrowLeft" : "ArrowRight", back = RTL() ? "ArrowRight" : "ArrowLeft";
+    for (i = 0; i < v.length; i++) if (v[i].id === TS.focus) at = i;
+    if (at < 0) return;
+    n = TS.nodes[TS.focus];
+    if (k === "ArrowDown") { if (at < v.length - 1) focusRow(v[at + 1].id); }
+    else if (k === "ArrowUp") { if (at > 0) focusRow(v[at - 1].id); }
+    else if (k === "Home") focusRow(v[0].id);
+    else if (k === "End") focusRow(v[v.length - 1].id);
+    else if (k === fwd) { if (hasKids(n) && !isOpen(n.id)) toggle(n.id); else if (isOpen(n.id) && at < v.length - 1 && v[at + 1].depth > v[at].depth) focusRow(v[at + 1].id); }
+    else if (k === back) { if (hasKids(n) && isOpen(n.id)) toggle(n.id); else { var p = parentOf(n.id); if (p && rowEl(p)) focusRow(p); } }
+    else if (k === "Enter" || k === " ") select(TS.focus);
+    else return;
+    ev.preventDefault();
+  }
+  function tree(selId) {
+    TS.mode = "tree"; TS.q = ""; TS.sk = null;
+    var h = '<div class="tt">' +
+      '<div class="tt-sum" id="ttSum"></div>' +
+      '<div class="tt-bar"><label class="tt-q"><span class="tt-vh">' + T("بحث في الشجرة", "Search the tree") + '</span><input type="search" id="ttQ" autocomplete="off" placeholder="' + esc(T("ابحث بالعربي أو الإنجليزي أو بالرمز (S023)", "Search in Arabic, English or by code (S023)")) + '"></label>' +
+      '<button type="button" class="tx-btn" id="ttX">' + T("مسح", "Clear") + '</button><button type="button" class="tx-btn" id="ttE">' + T("توسيع الكل", "Expand all") + '</button><button type="button" class="tx-btn" id="ttC">' + T("طي الكل", "Collapse all") + "</button></div>" +
+      '<p id="ttMsg" class="tx-m" role="status" aria-live="polite"></p><nav id="ttCrumb" class="tt-crumb" aria-label="' + esc(T("مسار البند المحدد", "Path of the selected item")) + '"></nav>' +
+      '<div class="tt-main"><div class="tt-tree" id="ttTree" role="tree" aria-label="' + esc(T("شجرة القطاعات", "Sector tree")) + '"><p class="tx-m tt-empty">…</p></div>' +
+      '<div class="tt-back" id="ttBack"></div><aside class="tt-det" id="ttDet" aria-label="' + esc(T("تفاصيل البند", "Item details")) + '"><div class="tt-sh"><span class="tt-grab" aria-hidden="true"></span><button type="button" class="tx-btn tt-close" id="ttClose">' + T("إغلاق", "Close") + '</button></div><div id="ttDetIn"><p class="tx-m">' +
+      T("اختر بنداً من الشجرة لعرض تفاصيله: الاسمان والرمز والأب والفروع والأنشطة والمنتجات والسجلات المرتبطة وحالة التصنيف.", "Pick an item to see its names, code, parent, children, activities, products, linked records and classification status.") + "</p></div></aside></div></div>";
+    inner(h);
+    var tr = document.getElementById("ttTree"), det = document.getElementById("ttDet"), q = document.getElementById("ttQ"), tm = 0;
+    tr.onclick = function (ev) {
+      var t = ev.target;
+      while (t && t !== tr && !t.getAttribute("data-ttt") && !t.getAttribute("data-tt")) t = t.parentNode;
+      if (!t || t === tr) return;
+      if (t.getAttribute("data-ttt")) { TS.focus = t.getAttribute("data-ttt"); toggle(t.getAttribute("data-ttt")); }
+      else select(t.getAttribute("data-tt"));
+    };
+    tr.onkeydown = keys;
+    det.onclick = function (ev) {
+      var t = ev.target;
+      while (t && t !== det && !t.getAttribute("data-ttsel")) t = t.parentNode;
+      if (t && t !== det) { ev.preventDefault(); reveal(t.getAttribute("data-ttsel")); }
+    };
+    det.onsubmit = function (ev) { ev.preventDefault(); sendForm(ev.target); };
+    det.onkeydown = function (ev) { if (ev.key === "Escape" && mobile()) sheet(false); };
+    document.getElementById("ttCrumb").onclick = det.onclick;
+    document.getElementById("ttClose").onclick = function () { sheet(false); };
+    document.getElementById("ttBack").onclick = function () { sheet(false); };
+    document.getElementById("ttE").onclick = expandAll;
+    document.getElementById("ttC").onclick = collapseAll;
+    document.getElementById("ttX").onclick = function () { clearSearch(); q.focus(); };
+    q.oninput = function () { clearTimeout(tm); var v = q.value.replace(/^\s+|\s+$/g, ""); tm = setTimeout(function () { search2(v); }, 250); };
+    var go = function () {
+      var s = TS.tot, lv = {}, i;
+      for (i = 0; i < TS.levels.length; i++) lv[TS.levels[i].level] = TS.levels[i].n;
+      document.getElementById("ttSum").innerHTML = '<div class="tt-tiles tt-top">' + tile((TS.kids.ROOT || []).length, T("مجموعة", "groups")) + tile(lv[1] || 0, T("قطاع رئيسي", "sectors")) + tile(lv[3] || 0, T("نشاط", "activities")) +
+        tile(lv[5] || 0, T("منتج وخدمة", "products & services")) + tile(s.linked, T("سجل مرتبط", "linked records"), s.linked ? "g" : "") + tile(s.pending, T("بند بانتظار المراجعة", "items pending review"), s.pending ? "w" : "") + "</div>";
+      crumbs(TS.sel); drawTree();
+      if (selId) reveal(selId); else if (TS.sel) select(TS.sel);
+    };
+    if (TS.loaded) { go(); return; }
+    get("/tree", function (e, j) {
       if (e) { inner(err(e)); return; }
-      var n = j.node, h = '<div class="tx-n"><div class="tx-path"><a data-tab-go="tree">' + T("المجموعات", "Groups") + "</a>", i;
-      for (i = 0; i < j.path.length; i++) h += " › " + link(j.path[i]);
-      h += "</div><h3>" + NM(n) + " " + badge(n) + "</h3>";
-      if (n.ar && n.en) h += '<p class="tx-m">' + esc(T(n.en, n.ar)) + "</p>";
-      var d = T(n.description_ar, n.description_en); if (d) h += "<p>" + esc(d) + "</p>";
-      if (n.approval_note) h += '<p class="tx-m">' + esc(n.approval_note) + "</p>";
-      if (n.replaced_by) h += "<p>" + T("حل محله: ", "Replaced by: ") + '<a data-id="' + esc(n.replaced_by) + '">' + esc(n.replaced_by) + "</a></p>";
-      if (n.hs) h += '<p class="tx-m">HS: ' + esc(n.hs) + (n.isic ? " · ISIC: " + esc(n.isic) : "") + T(" (اقتراح بانتظار المراجعة)", " (suggestion, pending review)") + "</p>";
-      if (j.children.length) {
-        h += "<h4>" + T("ما تحته", "Children") + " (" + j.children.length + ')</h4><ul class="tx-l">';
-        for (i = 0; i < j.children.length; i++) h += "<li>" + link(j.children[i]) + " " + badge(j.children[i]) + "</li>";
-        h += "</ul>";
-      }
-      if (j.related.length) {
-        h += "<h4>" + T("روابط", "Links") + '</h4><ul class="tx-l">';
-        for (i = 0; i < j.related.length; i++) h += "<li>" + L(KIND, j.related[i].kind) + ": " + (/^G\d/.test(j.related[i].id) ? esc(j.related[i].id) : link(j.related[i])) + "</li>";
-        h += "</ul>";
-      }
-      if (j.replaces && j.replaces.length) {
-        h += "<h4>" + T("أكواد موقوفة تحولت إليه", "Deprecated codes moved here") + '</h4><ul class="tx-l">';
-        for (i = 0; i < j.replaces.length; i++) h += "<li>" + link(j.replaces[i]) + " " + badge(j.replaces[i]) + "</li>";
-        h += "</ul>";
-      }
-      if (j.legacy.length) {
-        h += "<h4>" + T("تصنيفات قديمة مربوطة به", "Legacy categories mapped here") + '</h4><div class="tx-tw"><table class="tx-tb"><tr><th>' + T("المنصة", "Platform") + "</th><th>" + T("القيمة الأصلية", "Original value") + "</th><th>" + T("المصدر", "Source") + "</th><th>" + T("الربط", "Match") + "</th></tr>";
-        for (i = 0; i < j.legacy.length; i++) { var r = j.legacy[i]; h += "<tr><td>" + esc(r.platform) + "</td><td>" + esc(r.legacy_key) + (r.legacy_label_en ? " / " + esc(r.legacy_label_en) : "") + "</td><td>" + src(r) + "</td><td>" + L(MATCH, r.match) + "</td></tr>"; }
-        h += "</table></div>";
-      }
-      inner(h + "</div>");
+      var i, g;
+      TS.kids.ROOT = [];
+      for (i = 0; i < j.groups.length; i++) { g = j.groups[i]; put({ id: g.id, level: 0, ar: g.ar, en: g.en, kids: g.kids, counts: g.counts, sort_order: g.sort_order }); TS.kids.ROOT.push(g.id); setKids(g.id, g.sectors); }
+      TS.tot = j.totals; TS.levels = j.levels; TS.loaded = true;
+      go();
     });
   }
   function search() {
@@ -375,10 +657,10 @@
       inner(h + "</table></div>");
     });
   }
-  function show() {
+  function show(sel) {
     var b = box.querySelectorAll("[data-tab]"), i;
     for (i = 0; i < b.length; i++) b[i].setAttribute("aria-selected", String(b[i].getAttribute("data-tab") === tab));
-    if (tab === "tree") tree(); else if (tab === "search") search(); else if (tab === "legacy") legacy(); else if (tab === "review") review(); else if (tab === "rules") rules(); else changes();
+    if (tab === "tree") tree(sel); else if (tab === "search") search(); else if (tab === "legacy") legacy(); else if (tab === "review") review(); else if (tab === "rules") rules(); else changes();
   }
   box.onclick = function (ev) {
     var t = ev.target;
@@ -386,7 +668,7 @@
     if (!t || t === box) return;
     if (t.getAttribute("data-tab")) { tab = t.getAttribute("data-tab"); show(); }
     else if (t.getAttribute("data-tab-go")) { tab = "tree"; show(); }
-    else if (t.getAttribute("data-id")) node(t.getAttribute("data-id"));
+    else if (t.getAttribute("data-id")) { ev.preventDefault(); tab = "tree"; show(t.getAttribute("data-id")); }
     else if (t.getAttribute("data-pg")) { st.page += parseInt(t.getAttribute("data-pg"), 10); if (st.run) st.run(); }
   };
   header(show);

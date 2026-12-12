@@ -10,7 +10,7 @@ for f in sorted(os.listdir(d)):
     if not f.endswith('.png'):
         continue
     im = Image.open(os.path.join(d, f)).convert('RGB')
-    w = 720 if im.width > 900 else im.width
+    w = (1080 if f.startswith('tree-') else 720) if im.width > 900 else im.width
     im = im.resize((w, int(im.height * w / im.width)))
     im = im.crop((0, 0, im.width, min(im.height, 5200)))
     b = io.BytesIO(); im.save(b, 'JPEG', quality=62, optimize=True)

@@ -37,6 +37,72 @@ PAGES['master-taxonomy'] = ('التصنيف الموحد لمنصات Made in �
 .tx-wn { color: #9A5B00; } .tx-sc { font-variant-numeric: tabular-nums; } .tx-key { margin: 8px 0; font-size: .86rem; } .tx-key summary { cursor: pointer; color: #00843D; font-weight: 700; }
 .tx-crit td, .tx-crit th { font-size: .8rem; } .tx-crit td:nth-child(3) { white-space: nowrap; }
 @media (min-width: 960px) { .tx-cards { display: none; } .tx-desk { display: block; } }
+/* the sector tree (owner 2026-12-12 22:45): deep industrial green, white, soft gray; light green for the selection, amber for pending, red only for errors */
+.tt { display: flex; flex-direction: column; gap: 10px; }
+.tt-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.tt-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; min-width: 0; }
+.tt-tile b { display: block; font-size: 1.15rem; color: var(--green-deep, #005A2B); font-variant-numeric: tabular-nums; } .tt-tile span { color: var(--muted); font-size: .8rem; }
+.tt-tile.g b { color: var(--green); } .tt-tile.w { background: #FFF8E8; border-color: #F3DDA8; } .tt-tile.w b { color: #A16207; }
+.tt-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: sticky; top: 0; z-index: 2; background: var(--bg); padding-block: 6px; }
+.tt-q { flex: 1 1 260px; display: flex; } .tt-q input { font: inherit; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; background: var(--surface); color: var(--fg); }
+.tt-q input:focus { outline: 2px solid var(--green); outline-offset: 1px; border-color: var(--green); }
+.tt-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tt-bar .tx-btn { min-height: 44px; border-radius: 12px; background: var(--surface); color: var(--fg); font-weight: 700; }
+.tt-bar .tx-btn:hover { border-color: var(--green); color: var(--green); }
+#ttMsg { margin: 0; font-size: .85rem; min-height: 1.2em; }
+.tt-crumb { font-size: .85rem; } .tt-bc { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 0; }
+.tt-bc li { display: inline-flex; align-items: center; } .tt-bc li + li::before { content: "›"; color: var(--muted); padding-inline: 6px; }
+html[dir="rtl"] .tt-bc li + li::before { content: "‹"; } .tt-bc a { color: var(--green); text-decoration: none; } .tt-bc a:hover { text-decoration: underline; } .tt-bc [aria-current] { font-weight: 800; }
+.tt-main { display: block; }
+.tt-tree { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.tt-row { display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; padding-inline-start: calc(8px + var(--d, 0) * 14px); min-height: 48px; border-bottom: 1px solid var(--line);
+  cursor: pointer; border-inline-start: 3px solid transparent; outline: none; flex-wrap: wrap; }
+.tt-row:last-child { border-bottom: 0; } .tt-row:hover { background: var(--sunken); }
+.tt-row:focus-visible { box-shadow: inset 0 0 0 2px var(--green); }
+.tt-row[aria-selected="true"] { background: var(--green-soft); border-inline-start-color: var(--green); }
+.tt-row[aria-level="1"] { background: var(--sunken); } .tt-row[aria-level="1"][aria-selected="true"] { background: var(--green-soft); }
+.tt-row[aria-level="1"] .tt-ar { color: var(--green-deep, #005A2B); font-weight: 800; }
+.tt-tog { flex: 0 0 32px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: var(--green); cursor: pointer; padding: 0; margin-top: 0; }
+.tt-tog:hover { background: var(--green-soft); } .tt-tog svg { transition: transform .15s ease; }
+html[dir="rtl"] .tt-tog svg { transform: scaleX(-1); } .tt-row[aria-expanded="true"] > .tt-tog svg, html[dir="rtl"] .tt-row[aria-expanded="true"] > .tt-tog svg { transform: rotate(90deg); }
+.tt-leaf::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.tt-nm { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; padding-top: 4px; overflow-wrap: anywhere; }
+.tt-ar { font-weight: 700; line-height: 1.45; } .tt-en { color: var(--muted); font-size: .8rem; line-height: 1.4; unicode-bidi: isolate; }
+html[dir="rtl"] .tt-en { text-align: right; }
+.tt-meta { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding-top: 4px; margin-inline-start: auto; justify-content: flex-end; }
+.tt-code, .tt-det code { direction: ltr; unicode-bidi: isolate; font-size: .76rem; background: var(--sunken); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; white-space: nowrap; }
+.tt-c { font-size: .72rem; font-weight: 700; color: var(--muted); background: var(--sunken); border-radius: 99px; padding: 1px 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tt-c.tt-g { color: var(--green); background: var(--green-soft); } .tt-c.tt-w { color: #A16207; background: #FFF4DB; }
+.tt-dep .tt-ar { text-decoration: line-through; color: var(--muted); }
+mark.tt-hl { background: #CDEFD9; color: inherit; border-radius: 3px; padding: 0 1px; } .tt-hit { box-shadow: inset 0 -1px 0 var(--line); }
+.tt-empty { padding: 14px; }
+.tt-det { display: none; } .tt-back { display: none; }
+.tt-det.open { display: block; position: fixed; inset-inline: 0; bottom: 0; z-index: 2147483000; max-height: 88vh; overflow: auto; background: var(--surface); color: var(--fg);
+  border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(0, 40, 20, .25); padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+.tt-back.open { display: block; position: fixed; inset: 0; z-index: 2147482999; background: rgba(6, 25, 15, .45); }
+html.tt-lock, html.tt-lock body { overflow: hidden; }
+.tt-sh { position: sticky; top: 0; background: var(--surface); display: flex; justify-content: space-between; align-items: center; padding-block: 10px 6px; z-index: 1; }
+.tt-grab { width: 44px; height: 5px; border-radius: 99px; background: var(--line); margin-inline: auto; }
+.tt-close { min-height: 40px; }
+.tt-dh { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.tt-lv { margin: 0; color: var(--green); font-size: .78rem; font-weight: 800; } .tt-dt { margin: 0; font-size: 1.25rem; line-height: 1.45; color: var(--green-deep, #005A2B); overflow-wrap: anywhere; }
+.tt-de { margin: 0; color: var(--muted); unicode-bidi: isolate; overflow-wrap: anywhere; } html[dir="rtl"] .tt-de { text-align: right; }
+.tt-sec { padding-block: 10px; border-bottom: 1px dashed var(--line); } .tt-sec:last-child { border-bottom: 0; }
+.tt-sec h3 { margin: 0 0 6px; font-size: .95rem; } .tt-sec p { margin: 0; }
+.tt-ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .88rem; } .tt-ul li { overflow-wrap: anywhere; }
+.tt-det a { color: var(--green); text-decoration: none; } .tt-det a:hover { text-decoration: underline; }
+.tt-adm { background: var(--sunken); border-radius: 12px; padding: 10px 12px; margin-top: 8px; border: 0; }
+.tt-adm details { margin-block: 6px; } .tt-adm summary { cursor: pointer; color: var(--green); font-weight: 700; min-height: 32px; }
+.tt-form form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; } .tt-form textarea { font: inherit; font-size: .88rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; }
+.tt-fm { margin: 0; font-size: .85rem; color: var(--green); }
+@media (min-width: 960px) {
+  .tt-main { display: grid; grid-template-columns: minmax(420px, 1.05fr) minmax(380px, 1fr); gap: 16px; align-items: start; }
+  .tt-tree { max-height: calc(100vh - 150px); overflow: auto; }
+  .tt-det, .tt-det.open { display: block; position: sticky; top: 12px; inset: auto; z-index: auto; max-height: calc(100vh - 150px); overflow: auto; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 24px rgba(0, 60, 30, .06); padding: 4px 18px 18px; }
+  .tt-sh { display: none; } .tt-back.open { display: none; }
+  .tt-row { flex-wrap: nowrap; } .tt-meta { flex: 0 1 auto; max-width: 46%; }
+}
 ''', '''
 <main class="wrap tx" id="top" translate="no"><div class="tx-top"><h1>التصنيف الموحد لمنصات Made in</h1><p>المرجع الواحد للقطاعات والأنشطة والمنتجات والخدمات، وربط تصنيفات المنصات الست القديمة به.</p></div>
 <div class="tx-warn" id="txVer">نسخة تجريبية للمراجعة على بيئة التجربة فقط. كل البنود بحالة «مقترح» حتى الاعتماد النهائي للمنصات الحية.</div>
