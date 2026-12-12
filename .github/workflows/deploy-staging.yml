@@ -49,7 +49,7 @@ jobs:
       - name: Tests (Functions)
         run: node --test functions/_tests/*.test.mjs
       - name: Check the schema files (additive and idempotent only)
-        run: python3 deploy/check_schema.py schema && python3 deploy/check_schema.py schema-taxonomy && python3 deploy/check_schema.py schema-staging && python3 tools/master_taxonomy.py --check && node tools/dup_review.mjs --check && node tools/owner_decisions_r5.mjs --check
+        run: python3 deploy/check_schema.py schema && python3 deploy/check_schema.py schema-taxonomy && python3 deploy/check_schema.py schema-staging && python3 tools/master_taxonomy.py --check && node tools/dup_review.mjs --check && node tools/owner_decisions_r5.mjs --check && node tools/owner_decisions_r6.mjs --check && node tools/owner_decisions_r7.mjs --check
       - name: Build and check
         run: bash deploy/build.sh _stage
       - name: Point wrangler.toml at the staging project and database
