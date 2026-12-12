@@ -117,16 +117,16 @@ def build_tax_records(OUT):
         k = _rec_key(x[0])
         if not k: continue
         cl = _rec_iso(x[9] if len(x) > 9 else '')
-        add('t', node(REC_LISTS['t'], x[6] if len(x) > 6 else None), x[3], x[5] if len(x) > 5 else '', cl, 'x' if (not cl and len(x) > 2 and x[2] == 'منتهية') else '', 'tenders.html#no-' + k, 't', x[6])
+        add('t', node(REC_LISTS['t'], x[6] if len(x) > 6 else None), x[3], x[5] if len(x) > 5 else '', cl, 'x' if (not cl and len(x) > 2 and x[2] == 'منتهية') else '', 'tenders.html#no-' + k, 't', x[6] if len(x) > 6 else None)
     for x in d['rfq']:
         if not x or not x[0]: continue
         k = _rec_key(x[0])
         if not k: continue
         cl = _rec_iso(x[6] if len(x) > 6 else '')
-        add('r', node(REC_LISTS['r'], x[9] if len(x) > 9 else None), x[2], x[4] if len(x) > 4 else '', cl or _rec_iso(x[1]), '' if cl else 'p', 'rfqs.html#no-' + k, 'r', x[9])
+        add('r', node(REC_LISTS['r'], x[9] if len(x) > 9 else None), x[2], x[4] if len(x) > 4 else '', cl or _rec_iso(x[1]), '' if cl else 'p', 'rfqs.html#no-' + k, 'r', x[9] if len(x) > 9 else None)
     for p in d['proj']:
         if not p or not p[0]: continue
-        add('p', node(REC_LISTS['p'], p[4] if len(p) > 4 else None), p[1], p[2] if len(p) > 2 else '', '', '', 'project.html#' + str(p[0]), 'p', p[4])
+        add('p', node(REC_LISTS['p'], p[4] if len(p) > 4 else None), p[1], p[2] if len(p) > 2 else '', '', '', 'project.html#' + str(p[0]), 'p', p[4] if len(p) > 4 else None)
     n = {}
     for r in out: n[r[0]] = n.get(r[0], 0) + 1
     if not n.get('c'): raise SystemExit('records index: no company was linked (check fac-paths.js and the legacy map)')
