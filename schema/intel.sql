@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS intel_jobs (
 );
 CREATE INDEX IF NOT EXISTS intel_jobs_source ON intel_jobs (source_id, started_at);
 
--- the unified opportunity. kind: gov-tender | semi-gov-tender | private-rfq | supply | project | award | intl
+-- the unified opportunity. kind: gov-tender | semi-gov-tender | private-rfq | supply | project | award | intl | news (procurement news, owner 2026-12-12)
 -- basis: 'source' = published by the source (confirmed) | 'ai_inferred' = estimated by AI from a project / tender (never confirmed)
 CREATE TABLE IF NOT EXISTS intel_opps (
   id             TEXT PRIMARY KEY,

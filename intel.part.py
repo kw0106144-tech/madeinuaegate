@@ -1,4 +1,5 @@
-# intel.html: the Industrial Intelligence Center's members-only opportunities (owner 2026-12-12, Middle East pilot first). A shell in the
+# intel.html: the Industrial Intelligence Center (owner 2026-12-12): visitors see the overview of GET /api/intel/public (government
+# tenders in full, the other sections by name, details ask to register); members see their plan's full view (/api/intel/opps). A shell in the
 # site's frame, noindex (seo.part.py NOINDEX) and not in the menu until the owner decides where it goes. data/intel.js signs the member in
 # with the usual e-mail code (data/mig-api.js) and draws the list from GET /api/intel/opps (functions/_lib/intel-opps.js), which decides
 # on the server what the member's plan may see: premium the GCC, partner the GCC and Africa, strategic the world.
@@ -16,8 +17,9 @@ PAGES['intel'] = ('مركز المعلومات الصناعية – صنع في 
 .it-k.ok { background: #E3F6EA; color: #00843D; } .it-k.w { background: #FFF4DB; color: #A16207; } .it-k.x { background: #FDECEC; color: #B42318; }
 .it-f { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: .84rem; margin: 0; } .it-f dt { color: var(--muted); } .it-f dd { margin: 0; overflow-wrap: anywhere; }
 .it-pg { display: flex; gap: 8px; justify-content: center; }
+.it-tab[aria-selected="true"] { background: #00843D; color: #fff; border-color: #00843D; }
 ''', '''
-<main class="wrap itl" id="top" translate="no"><div class="it-top"><h1>مركز المعلومات الصناعية</h1><p>مناقصات وطلبات أسعار وفرص توريد من مصادرها الرسمية، للأعضاء حسب باقتهم.</p></div>
+<main class="wrap itl" id="top" translate="no"><div class="it-top"><h1>مركز المعلومات الصناعية</h1><p>مناقصات حكومية وشبه حكومية، مشاريع، طلبات عروض أسعار، أخبار مشتريات وترسيات من مصادرها الرسمية.</p></div>
 <div id="itBox" aria-live="polite"><p class="it-m">…</p></div></main>
 <script src="data/intel.js" defer></script>
 ''', '')

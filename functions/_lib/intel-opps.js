@@ -23,7 +23,7 @@ import DATA from "./regions-data.js";
 
 export const REGISTER = "register.html#plans";
 export const PER = 25, MAX_PAGE = 40;
-export const KINDS = Object.freeze(["gov-tender", "semi-gov-tender", "private-rfq", "supply", "project", "award", "intl"]);
+export const KINDS = Object.freeze(["gov-tender", "semi-gov-tender", "private-rfq", "supply", "project", "award", "intl", "news"]);
 export const STATUSES = Object.freeze(["open", "closing_soon", "closed", "no_deadline", "awarded", "cancelled"]);
 export const SOON_DAYS = 7;
 /* the credit a source's license asks for, shown with each of its records (the World Bank dataset is CC BY 4.0) */
