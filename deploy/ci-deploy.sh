@@ -84,6 +84,17 @@ if printf '%s' "$DBID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
       echo "schema $f: FAILED"; tail -8 "$TMP/exec.log"; echo "- schema \`$f\`: **failed** (see the log; the APIs answer 503 db_off until it is applied)" >> "$SUM"
     fi
   done
+  # schema-staging/*.sql (the master taxonomy v0.3, owner 2026-12-12): applied on the staging copy only, never by the production workflow
+  if [ "${STAGING:-}" = "1" ] && printf '%s' "$D1_NAME" | grep -q -- '-staging$'; then
+    for f in schema-staging/*.sql; do
+      [ -f "$f" ] || continue
+      if $WR d1 execute "$D1_NAME" --remote --yes --file "$f" > "$TMP/exec.log" 2>&1; then
+        echo "staging schema $f: applied"; echo "- staging schema \`$f\`: applied" >> "$SUM"
+      else
+        echo "staging schema $f: FAILED"; tail -8 "$TMP/exec.log"; echo "- staging schema \`$f\`: **failed**" >> "$SUM"
+      fi
+    done
+  fi
 else
   strip_d1
   echo "- **not reachable**: the site deploys without the binding DB; the APIs answer 503 \`db_off\` (does the API token have D1 edit rights?)" >> "$SUM"
