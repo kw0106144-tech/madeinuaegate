@@ -1,7 +1,7 @@
 name: intel-worldbank
 
 # The Industrial Intelligence Center (owner 2026-12-12: «Yes, start World Bank»): once a day, the World Bank's procurement notices for the
-# Middle East pilot countries go into D1 as records waiting for the team's review (tools/intel_worldbank.mjs,
+# countries of config/regions.json (the Middle East pilot, widened on 2026-12-12 to Africa, Asia, Europe and the Americas) go into D1 as records waiting for the team's review (tools/intel_worldbank.mjs,
 # functions/_lib/intel-worldbank.js). The dataset is licensed CC BY 4.0; members see the credit "The World Bank: Procurement Notice".
 # Owner 2026-12-12 «Yes, publish daily»: after each daily run the new notices are published to members straight away, marked not
 # verified (tools/intel_publish_pending.mjs); admins can still refuse one in /admin → «مراجعة الفرص».
@@ -41,7 +41,7 @@ jobs:
           set -o pipefail
           node tools/intel_worldbank.mjs 60 > wb.sql 2> wb.log
           cat wb.log
-          { echo "### World Bank procurement notices (Middle East)"; echo '```'; tail -1 wb.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### World Bank procurement notices (all our countries)"; echo '```'; tail -1 wb.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Add them to D1 for review
         if: inputs.publish_through == '' || inputs.publish_through == null
         env:

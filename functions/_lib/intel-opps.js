@@ -26,8 +26,13 @@ export const PER = 25, MAX_PAGE = 40;
 export const KINDS = Object.freeze(["gov-tender", "semi-gov-tender", "private-rfq", "supply", "project", "award", "intl", "news"]);
 export const STATUSES = Object.freeze(["open", "closing_soon", "closed", "no_deadline", "awarded", "cancelled"]);
 export const SOON_DAYS = 7;
-/* the credit a source's license asks for, shown with each of its records (the World Bank dataset is CC BY 4.0) */
-export const CREDIT = Object.freeze({ "world-bank-procurement-notices": "The World Bank: Procurement Notice" });
+/* the credit a source's license asks for, shown with each of its records (the World Bank dataset is CC BY 4.0; TED's notices are free
+   to reuse with credit; Find a Tender is under the UK Open Government Licence v3.0, which asks for its attribution statement) */
+export const CREDIT = Object.freeze({
+  "world-bank-procurement-notices": "The World Bank: Procurement Notice",
+  "eu-ted": "TED (Tenders Electronic Daily), Publications Office of the European Union",
+  "gb-find-a-tender": "Find a Tender (UK). Contains public sector information licensed under the Open Government Licence v3.0.",
+});
 const NAME = new Map(DATA.countries.map((c) => [c.code, c]));
 const ISO2 = /^[A-Z]{2}$/, DAY = /^\d{4}-\d\d-\d\d$/;
 
