@@ -13,6 +13,7 @@
 import sqlite3 as _rsql, json as _rjson, subprocess as _rsub, glob as _rglob
 
 REC_PLATFORM = 'UAE'
+REC_COMPANY_PAGES = 'fac-paths'  # how this platform addresses a company page (_rec_companies)
 REC_LISTS = {'c_old': 'data/oldfac.js:MIGOLDFAC[i][1] (sector)', 'c_dir': 'data/factories.js:MIGFAC[].sector_ar / sector_en',
              't': 'data/oldtend.js:MIGTEND[i][6] (tender sector)', 'r': 'data/oldrfq.js:MIGRFQ[i][9] (RFQ category)',
              'p': 'data/projects.js:MIG.SECTORS'}
@@ -71,6 +72,32 @@ def _rec_company_paths(OUT):
     return _rjson.JSONDecoder().raw_decode(s[i:])[0]
 
 
+def _rec_companies(OUT, d):
+    """[(list, category, its other-language label, name, page)]: one row per company page, so each company once and only the ones the
+    platform publishes a page for (the platform's own country)"""
+    out = []
+    if REC_COMPANY_PAGES == 'fac-paths':
+        # the directory's public-source rows first, then the members' rows; fac-paths aliases a member row to the public-source page of the
+        # same company, and the page dedupe in build_tax_records keeps it once
+        fp = _rec_company_paths(OUT)
+        for f in d['dir']:
+            if f and f.get('slug') and fp.get('x', {}).get(f['slug']):
+                out.append(('c_dir', f.get('sec'), f.get('sece'), f.get('ar') or f.get('en'), fp['x'][f['slug']] + '.html'))
+        for i, o in enumerate(d['old']):
+            if o and fp.get('m', {}).get(str(i)):
+                out.append(('c_old', o[1] if len(o) > 1 else None, None, o[0], fp['m'][str(i)] + '.html'))
+    elif REC_COMPANY_PAGES == 'companies/':
+        # profiles.part.py PROFILE_MAP: the directory's entries (MIGLIST.dir(), duplicates already merged) → companies/<slug>.html
+        ents, M = PROFILE_MAP
+        for e in ents:
+            kind, i, row = e[0], e[1], e[2]
+            sl = M.get(kind, {}).get(str(i))
+            if not sl: continue
+            if kind == 'f': out.append(('c_dir', row.get('sector_ar'), row.get('sector_en'), row.get('name_ar'), 'companies/' + sl + '.html'))
+            else: out.append(('c_old', row[1] if len(row) > 1 else None, None, row[0], 'companies/' + sl + '.html'))
+    return out
+
+
 def build_tax_records(OUT):
     m, ws, groups = _rec_map()
     d = _rec_rows()
@@ -83,19 +110,8 @@ def build_tax_records(OUT):
         k = (t, href, n)
         if not title or not href or k in seen: return
         seen.add(k); out.append([t, n, title, place or '', date or '', st, href])
-    fp = _rec_company_paths(OUT)
-    # companies: the directory's public-source rows first, then the members' rows; one page = one company (fac-paths aliases a member
-    # row to the public-source page of the same company)
-    for f in d['dir']:
-        if not f or not f.get('slug'): continue
-        href = fp.get('x', {}).get(f['slug'])
-        if not href: continue
-        add('c', node(REC_LISTS['c_dir'], f.get('sec')) or node(REC_LISTS['c_dir'], f.get('sece')), f.get('ar') or f.get('en'), '', '', '', href + '.html', 'c_dir', f.get('sec'))
-    for i, o in enumerate(d['old']):
-        if not o: continue
-        href = fp.get('m', {}).get(str(i))
-        if not href: continue
-        add('c', node(REC_LISTS['c_old'], o[1] if len(o) > 1 else None), o[0], o[2] if len(o) > 2 else '', '', '', href + '.html', 'c_old', o[1])
+    for lst, cat, cat2, name, href in _rec_companies(OUT, d):
+        add('c', node(REC_LISTS[lst], cat) or node(REC_LISTS[lst], cat2), name, '', '', '', href, lst, cat)
     for x in d['tend']:
         if not x or not x[0]: continue
         k = _rec_key(x[0])
