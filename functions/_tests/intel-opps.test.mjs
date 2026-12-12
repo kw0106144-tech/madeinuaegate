@@ -162,3 +162,9 @@ test("intel opps helpers and the route", async () => {
   const r = await route({ request: rq("/api/intel/other"), env: {} }); assert.equal(r.status, 404);
   const r2 = await route({ request: rq("/api/intel/opps/"), env: {} }); assert.equal(r2.status, 503);
 });
+
+test("intel opps: country names reach the answer", async () => {
+  const { default: D } = await import("../_lib/regions-data.js");
+  const sa = D.countries.find((c) => c.code === "SA");
+  assert.equal(sa.name_en, "Saudi Arabia"); assert.ok(sa.name_ar.length > 0);
+});

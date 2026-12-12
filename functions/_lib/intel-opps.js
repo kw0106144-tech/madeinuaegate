@@ -26,6 +26,8 @@ export const PER = 25, MAX_PAGE = 40;
 export const KINDS = Object.freeze(["gov-tender", "semi-gov-tender", "private-rfq", "supply", "project", "award", "intl"]);
 export const STATUSES = Object.freeze(["open", "closing_soon", "closed", "no_deadline", "awarded", "cancelled"]);
 export const SOON_DAYS = 7;
+/* the credit a source's license asks for, shown with each of its records (the World Bank dataset is CC BY 4.0) */
+export const CREDIT = Object.freeze({ "world-bank-procurement-notices": "The World Bank: Procurement Notice" });
 const NAME = new Map(DATA.countries.map((c) => [c.code, c]));
 const ISO2 = /^[A-Z]{2}$/, DAY = /^\d{4}-\d\d-\d\d$/;
 
@@ -61,6 +63,7 @@ export function out(r, now = today()) {
     published: s(r.published), closing: s(r.closing), value: r.value == null ? null : Number(r.value), currency: s(r.currency),
     status: statusOf(r.closing, d ? r.outcome : "", now),
     source_id: s(r.source_id), has_source_link: !!s(r.source_url),
+    credit: CREDIT[r.source_id] || "",
     collected_on: s(r.created_at).slice(0, 10),
     verify: d ? (["new", "checking", "verified"].includes(r.verify_state) ? r.verify_state : "new") : "new",
     verified_on: d ? s(r.verified_on) : "",

@@ -61,6 +61,7 @@
       + row(T("تاريخ الجمع", "Collected"), o.collected_on) + row(T("آخر تحقق", "Last checked"), o.verified_on);
     if (o.contact) f += row(T("التواصل الرسمي", "Official contact"), [o.contact.name, o.contact.email, o.contact.phone].filter(Boolean).join(" · "));
     f += "</dl>";
+    if (o.credit) f += "<small>" + esc(T("المصدر: ", "Source: ") + o.credit) + "</small>";
     var note = est ? '<small>' + esc(T("هذا تقدير وليس أمر شراء فعلي.", "This is an estimate, not an actual purchase order.")) + "</small>" : "";
     return '<article class="it-c"><h3>' + esc(T(o.title_ar || o.title_en, o.title_en || o.title_ar)) + "</h3>" + b + (T(o.summary_ar, o.summary_en) ? "<p class=\"it-m\">" + esc(T(o.summary_ar || o.summary_en, o.summary_en || o.summary_ar)) + "</p>" : "") + f + note + "</article>";
   }
