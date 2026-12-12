@@ -42,6 +42,8 @@ test("source registry rules", () => {
   for (const s of sources) {
     assert.ok(!ids.has(s.id), "duplicate " + s.id); ids.add(s.id);
     if (s.access === "not reachable") assert.equal(s.collect, "manual", s.id);
+    // a link copied from the owner's sheets stays as written there until it is checked (one Chinese portal is http only)
+    else if (s.check_result === "not checked") assert.match(s.official_url, /^https?:\/\//, s.id);
     else assert.match(s.official_url, /^https:\/\//, s.id);
     assert.ok(["auto", "link", "manual"].includes(s.collect), s.id);
     assert.ok([1, 2, 3].includes(s.priority), s.id);
@@ -51,8 +53,12 @@ test("source registry rules", () => {
     assert.ok(s.data_kind, "data_kind " + s.id);
     if (s.owner_sheet) assert.match(s.owner_priority, /^P[0-2]$/, s.id);
   }
-  // the owner's UAE sheet (2026-12-12): all 30 of its sources are in the registry
-  assert.equal(sources.filter((s) => s.owner_sheet === 1).length, 30);
+  // the owner's 13 source workbooks (2026-12-12): every row is in the registry, once (320 sources after duplicates were merged)
+  assert.equal(sources.filter((s) => s.owner_sheet === 1).length, 320);
+  // a source added from those sheets is never collected until its link and terms are checked
+  for (const s of sources.filter((x) => x.check_result === "not checked")) {
+    assert.equal(s.collect, "manual", s.id); assert.equal(s.in_daily, 0, s.id);
+  }
 });
 
 test("taxonomy: matching rules", () => {
