@@ -16,8 +16,8 @@
   var PLAN = { visitor: ["بلا باقة", "No plan"], profile: ["بيانات الشركة فقط", "Company profile only"], basic: ["الأساسية", "Basic"], premium: ["المميزة", "Premium"], partner: ["الشريك الأساسي", "Core Partner"], strategic: ["الشريك الاستراتيجي", "Strategic Partner"] };
   var STATE = { active: ["مفعّل", "Active", "ok"], expired: ["منتهية", "Expired", "w"], no_plan: ["بلا باقة", "No plan", "g"], paused: ["موقوف", "Paused", "x"] };
   var TABS = [["overview", "📊", "نظرة عامة", "Overview"], ["companies", "🏭", "الشركات (العملاء)", "Companies (clients)"], ["content", "✏️", "تعديل الموقع", "Edit the site"], ["requests", "📨", "الطلبات", "Requests"], ["orders", "🧾", "الطلبيات وأوامر الشراء", "Orders & POs"], ["members", "👥", "الأعضاء", "Members"],
-    ["directory", "📇", "عناوين الدليل الرسمية", "Directory addresses"], ["invoices", "💳", "الفواتير", "Invoices"], ["intel", "🔎", "مراجعة الفرص", "Review opportunities"], ["audit", "🗂️", "سجل العمليات", "Audit log"]];
-  var ACTION = { member_add: ["إضافة عضو", "Member added"], member_edit: ["تعديل بيانات عضو", "Member edited"], member_plan: ["تفعيل / تمديد باقة يدوياً", "Plan set by hand"], member_pause: ["إيقاف عضو", "Member paused"], member_resume: ["إعادة تفعيل عضو", "Member resumed"], export: ["تنزيل ملف", "Export"], content_draft: ["مسودة تعديل للموقع", "Site edit drafted"], content_publish: ["نشر تعديل للموقع", "Site edit published"], content_revert: ["تراجع عن تعديل للموقع", "Site edit reverted"], intel_publish: ["نشر فرصة بعد التحقق", "Opportunity checked and published"], intel_refuse: ["رفض فرصة", "Opportunity refused"] };
+    ["directory", "📇", "عناوين الدليل الرسمية", "Directory addresses"], ["invoices", "💳", "الفواتير", "Invoices"], ["intel", "🔎", "مراجعة الفرص", "Review opportunities"], ["sources", "🧭", "سجل مصادر القطاع الخاص", "Private source registry"], ["audit", "🗂️", "سجل العمليات", "Audit log"]];
+  var ACTION = { member_add: ["إضافة عضو", "Member added"], member_edit: ["تعديل بيانات عضو", "Member edited"], member_plan: ["تفعيل / تمديد باقة يدوياً", "Plan set by hand"], member_pause: ["إيقاف عضو", "Member paused"], member_resume: ["إعادة تفعيل عضو", "Member resumed"], export: ["تنزيل ملف", "Export"], content_draft: ["مسودة تعديل للموقع", "Site edit drafted"], content_publish: ["نشر تعديل للموقع", "Site edit published"], content_revert: ["تراجع عن تعديل للموقع", "Site edit reverted"], intel_publish: ["نشر فرصة بعد التحقق", "Opportunity checked and published"], intel_ownership: ["قرار ملكية مصدر", "Source ownership decided"], intel_approval: ["قرار في طابور الموافقات", "Approval queue decision"], intel_flag: ["إغلاق ملاحظة على مصدر", "Source flag closed"], intel_refuse: ["رفض فرصة", "Opportunity refused"] };
 
   function api(path, body) {
     return W.MIGAPI.request("/me/admin" + path, body ? { method: "POST", body: body } : {});
@@ -112,7 +112,7 @@
       }));
     }
   };
-  var PATH = { overview: "/overview", requests: "/requests", orders: "/orders", members: "/members", directory: "/directory", invoices: "/invoices", audit: "/audit", content: "/content", companies: "", intel: "/intel" };
+  var PATH = { overview: "/overview", requests: "/requests", orders: "/orders", members: "/members", directory: "/directory", invoices: "/invoices", audit: "/audit", content: "/content", companies: "", intel: "/intel", sources: "/intel/registry" };
 
   function nav() { return '<nav class="ad-n" aria-label="' + esc(T("أقسام لوحة الإدارة", "Admin sections")) + '">' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on" aria-current="page"' : "") + '><span aria-hidden="true">' + t[1] + "</span> " + esc(T(t[2], t[3])) + "</button>"; }).join("") + "</nav>"; }
   function shell(inner) {
@@ -124,6 +124,7 @@
     if (S.tab === "requests") p += "?days=" + encodeURIComponent(S.days || 30) + (S.q ? "&q=" + encodeURIComponent(S.q) : "");
     if (S.tab === "members" && S.mq) p += "?q=" + encodeURIComponent(S.mq);
     if (S.tab === "intel") p += "?review=" + encodeURIComponent(S.rv || "pending");
+    if (S.tab === "sources") p = S.sv === "approvals" ? "/intel/approvals?state=" + encodeURIComponent(S.ast || "pending") : S.sv === "excluded" ? "/intel/exclusions" : "/intel/registry" + (S.cty ? "?country=" + encodeURIComponent(S.cty) : "");
     shell('<p class="ad-m">' + T("جارٍ التحميل…", "Loading…") + "</p>");
     if (S.tab === "content" && !C.sch) { api("/content/schema").then(function (j) { C.sch = j; load(); }, function (e) { shell('<p class="ad-er" role="alert">' + esc(pick(e)) + "</p>"); }); return; }
     if (S.tab === "companies") { coLoad(); return; }
@@ -185,6 +186,30 @@
     if (t.getAttribute("data-go")) { var q = BOX.querySelector('[data-ad="q"]'), d = BOX.querySelector('[data-ad="days"]'), mq = BOX.querySelector('[data-ad="mq"]'); if (q) S.q = q.value; if (d) S.days = d.value; if (mq) S.mq = mq.value; load(); return; }
     if (t.getAttribute("data-csv")) { csv(t.getAttribute("data-csv")); return; }
     if (t.getAttribute("data-rv")) { S.rv = t.getAttribute("data-rv"); load(); return; }
+    if (t.getAttribute("data-sv")) { S.sv = t.getAttribute("data-sv"); load(); return; }
+    if (t.hasAttribute("data-cty")) { S.cty = t.getAttribute("data-cty"); load(); return; }
+    if (t.getAttribute("data-ast")) { S.ast = t.getAttribute("data-ast"); load(); return; }
+    if (t.getAttribute("data-own")) {
+      var dec = t.getAttribute("data-dec"), nt = W.prompt(dec === "private" ? T("اكتب دليل الملكية الخاصة (رابط سجل تجاري أو مستند المساهمين). لن يُعتمد بدونه:", "Write the private-ownership evidence (registry link or shareholder document). Required:") : T("ملاحظة (اختيارية):", "Note (optional):"), "");
+      if (nt === null) return;
+      api("/intel/registry/" + encodeURIComponent(t.getAttribute("data-own")) + "/ownership", { decision: dec, note: nt }).then(load, function (er) { W.alert(pick(er)); });
+      return;
+    }
+    if (t.getAttribute("data-apv")) {
+      var st = t.getAttribute("data-st"), b = { state: st };
+      if (st === "approved") {
+        if (!W.confirm(T("الموافقة تسجّل قرار الإدارة فقط. لن يُسجَّل حساب ولن يُدفع اشتراك ولن تُرسل أي بيانات من هنا. متابعة؟", "Approving only records the management's decision. No account is registered, nothing is paid and no data is sent from here. Continue?"))) return;
+        b.legal_entity = W.prompt(T("الكيان القانوني الذي سيتقدم (اختياري):", "Legal entity that will apply (optional):"), "") || "";
+      }
+      var n2 = W.prompt(T("ملاحظة (اختيارية):", "Note (optional):"), ""); if (n2 === null) return; b.note = n2;
+      api("/intel/approvals/" + encodeURIComponent(t.getAttribute("data-apv")), b).then(load, function (er) { W.alert(pick(er)); });
+      return;
+    }
+    if (t.getAttribute("data-flg")) {
+      var n3 = W.prompt(T("ملاحظة على الإغلاق (اختيارية):", "Note (optional):"), ""); if (n3 === null) return;
+      api("/intel/flags", { ref: t.getAttribute("data-flg"), kind: t.getAttribute("data-kind"), state: t.getAttribute("data-fst"), note: n3 }).then(load, function (er) { W.alert(pick(er)); });
+      return;
+    }
     if (t.getAttribute("data-intel")) {
       var pub = t.getAttribute("data-act") === "publish";
       if (!W.confirm(pub ? T("هل فتحت المصدر وتحققت من هذه الفرصة؟ ستظهر للأعضاء حسب باقاتهم.", "Did you open the source and check this record? Members will see it by their plan.") : T("رفض هذه الفرصة؟ لن تظهر للأعضاء.", "Refuse this record? Members will not see it."))) return;
@@ -297,6 +322,53 @@
       var src = /^https:\/\//.test(o.source_url || "") ? '<a href="' + esc(o.source_url) + '" target="_blank" rel="noopener noreferrer nofollow">' + esc(T("افتح المصدر", "Open the source")) + "</a>" : esc(T("بلا رابط", "No link"));
       var act = rv === "pending" ? '<button type="button" class="btn btn-sm" data-intel="' + esc(o.id) + '" data-act="publish">' + esc(T("تحققت، انشر", "Checked, publish")) + '</button> <button type="button" class="btn btn-line btn-sm" data-intel="' + esc(o.id) + '" data-act="refuse">' + esc(T("رفض", "Refuse")) + "</button>" : esc(o.reviewed_by || "");
       return "<tr>" + td((o.title_ar || o.title_en) + (o.summary_en ? " — " + o.summary_en : "")) + td(o.country) + td((o.published || "—") + " / " + (o.closing || "—")) + td(src + (o.credit ? "<br><small>" + esc(o.credit) + "</small>" : ""), true) + td(act, true) + "</tr>";
+    }));
+  };
+  /* «سجل مصادر القطاع الخاص» (functions/_lib/intel-private.js): the 96 reviewed sources, the government sources kept aside, and the
+     management's approval queue. Every button records a decision only: nothing here collects, registers, pays or sends anything. */
+  var PX = {
+    acc: { PUBLIC_AUTOMATED: ["جمع آلي مسموح", "Public, automation allowed"], OFFICIAL_API: ["واجهة API رسمية", "Official API"], RSS_FEED: ["خلاصة RSS", "RSS feed"], AUTHORIZED_ACCOUNT: ["يحتاج حساباً معتمداً", "Authorized account"], PAID_LICENSE: ["اشتراك أو ترخيص مدفوع", "Paid licence"], PARTNERSHIP_REQUIRED: ["يحتاج شراكة أو إذناً مكتوباً", "Partnership required"], MANUAL_VERIFICATION: ["تحقق يدوي", "Manual verification"], INACTIVE: ["غير نشط أو غير مناسب", "Inactive"] },
+    typ: { "public": ["مصدر عام", "Public source"], supplier_portal: ["بوابة تسجيل موردين", "Supplier portal"], paid_database: ["قاعدة بيانات مدفوعة", "Paid database"], buyer_company: ["شركة مشترية", "Buyer company"] },
+    own: { PRIVATE_VERIFIED: ["خاص (موثّق بالمصدر)", "Private (evidenced)"], PRIVATE_LISTED_MAJORITY: ["مدرجة بأغلبية خاصة", "Listed, private majority"], STATE_OWNED_REVIEW: ["مملوك للدولة – مراجعة", "State-owned – review"], EXCLUDED_GOVERNMENT: ["حكومي – مستبعد", "Government – excluded"], UNKNOWN: ["المالك غير معروف", "Owner unknown"] },
+    dec: { pending: ["بانتظار قرار الإدارة", "Waiting for a decision"], "private": ["اعتمدته الإدارة قطاعاً خاصاً", "Approved as private"], state_owned: ["مملوك للدولة", "State-owned"], government: ["حكومي", "Government"] },
+    act: { REAL_RFQ: ["طلبات عروض أسعار", "RFQs"], PRIVATE_PURCHASE_REQUESTS: ["طلبات شراء خاصة", "Private purchase requests"], PRIVATE_COMPANY_PROCUREMENT: ["مشتريات شركة خاصة", "Company procurement"], CONTRACT_AWARDS_WINNERS: ["ترسيات وفائزون", "Awards and winners"], PROJECT_NEWS_STAGES: ["أخبار ومراحل مشاريع", "Project news and stages"], PROJECT_MATERIAL_NEEDS: ["احتياجات مشاريع", "Project needs"], SUPPLIER_REGISTRATION_ONLY: ["تسجيل موردين فقط", "Supplier registration only"] },
+    flg: { registration_not_rfq: ["صفحة تسجيل وليست طلبات شراء", "Registration page, not RFQs"], possible_duplicate: ["تكرار محتمل", "Possible duplicate"], dead_link: ["رابط لا يعمل", "Dead link"] },
+    kind: { registration: ["تسجيل حساب", "Account registration"], subscription: ["اشتراك أو ترخيص", "Subscription / licence"], partnership: ["شراكة أو إذن مكتوب", "Partnership / written permission"], api_licence: ["ترخيص API", "API licence"] },
+    ast: { pending: ["بانتظار الموافقة", "Pending"], approved: ["موافق عليها", "Approved"], refused: ["مرفوضة", "Refused"], on_hold: ["مؤجلة", "On hold"] }
+  };
+  function px(g, k) { var x = PX[g][k]; return x ? T(x[0], x[1]) : (k || "—"); }
+  function link(u, a, e) { return /^https:\/\//.test(u || "") ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer nofollow">' + esc(T(a, e)) + "</a>" : esc(T("بلا رابط", "No link")); }
+  function sbtn(attr, val, on, label) { return '<button type="button" class="btn btn-sm' + (on ? "" : " btn-line") + '" ' + attr + '="' + esc(val) + '">' + label + "</button>"; }
+  V.sources = function (j) {
+    var sv = S.sv || "registry";
+    var h = '<p class="ad-m">' + T("مصادر القطاع الخاص التي راجعناها في السعودية ومصر والإمارات وقطر وعُمان والكويت. لا يُجمع أي مصدر آلياً حتى تعتمد الإدارة ملكيته كقطاع خاص، وتكون طريقة الوصول مسموحة، وتُراجع شروطه، ويُعتمد أي ترخيص يحتاجه. الأزرار هنا تسجّل قرار الإدارة فقط.", "The private-sector sources reviewed in SA, EG, AE, QA, OM and KW. No source is collected until the management approves its private ownership, the access method is allowed, its terms are checked and any licence it needs is approved. The buttons here only record the management's decision.") + "</p>"
+      + '<div class="ad-bar">' + sbtn("data-sv", "registry", sv === "registry", esc(T("السجل", "Registry"))) + sbtn("data-sv", "approvals", sv === "approvals", esc(T("طابور موافقات الإدارة", "Management approval queue"))) + sbtn("data-sv", "excluded", sv === "excluded", esc(T("مستبعد حكومي", "Excluded government"))) + "</div>";
+    if (sv === "excluded") {
+      return h + '<p class="ad-m">' + T("مصادر حكومية مستبعدة من نظام الجمع الجديد ومحفوظة للمراجعة بحالة EXCLUDED_GOVERNMENT. لم يُحذف أي منها من السجل القائم.", "Government sources excluded from the new collection and kept for review as EXCLUDED_GOVERNMENT. None was deleted from the existing registry.") + " (" + nf((j.items || []).length) + ")</p>"
+        + table([["المصدر", "Source"], ["الدولة", "Country"], ["أين هو", "Where"], ["الرابط", "Link"]], (j.items || []).map(function (r) { return "<tr>" + td(r.name) + td(r.country) + td(r.origin === "registry" ? T("السجل القائم (لم يتغير)", "Existing registry (unchanged)") : T("قائمة المراجعة", "Review list")) + td(link(r.url, "افتح", "Open"), true) + "</tr>"; }));
+    }
+    if (sv === "approvals") {
+      var c = j.counts || {}, ast = j.state || "pending";
+      h += '<p class="ad-m">' + T("كل بند هنا تسجيل حساب أو اشتراك أو شراكة أو ترخيص API يحتاجه مصدر. الموافقة تسجّل القرار فقط: لا يُسجَّل حساب ولا يُدفع اشتراك ولا تُرسل بيانات الشركة من هنا. لا تُقبل الموافقة قبل اعتماد ملكية المصدر كقطاع خاص. الرسوم والمستندات تبقى فارغة حتى تكتبها الإدارة.", "Each item is an account, subscription, partnership or API licence a source needs. Approving records the decision only. It is refused until the source's private ownership is approved. Fees and documents stay empty until the management fills them in.") + "</p>"
+        + '<div class="ad-bar">' + ["pending", "approved", "on_hold", "refused"].map(function (k) { return sbtn("data-ast", k, k === ast, esc(px("ast", k)) + " (" + nf(c[k] || 0) + ")"); }).join("") + "</div>";
+      return h + table([["المصدر", "Source"], ["الدولة", "Country"], ["المطلوب", "Needed"], ["الملكية", "Ownership"], ["الغرض", "Purpose"], ["الكيان / الرسوم / المستندات", "Entity / fees / documents"], ["", ""]], (j.items || []).map(function (a) {
+        var btn = ast === "pending" || ast === "on_hold" ? sbtn("data-apv", a.id, true, esc(T("موافقة", "Approve"))).replace("<button", '<button data-st="approved"') + " " + sbtn("data-apv", a.id, false, esc(T("تأجيل", "Hold"))).replace("<button", '<button data-st="on_hold"') + " " + sbtn("data-apv", a.id, false, esc(T("رفض", "Refuse"))).replace("<button", '<button data-st="refused"') : esc(a.decided_by || "") + "<br><small>" + esc(day(a.decided_at)) + "</small>";
+        return "<tr>" + td(a.name) + td(a.country) + td(px("kind", a.kind)) + td(px("dec", a.ownership_decision) + " · " + px("own", a.ownership)) + td('<small>' + esc(a.purpose) + "</small><br>" + link(a.url, "افتح المصدر", "Open the source"), true) + td([a.legal_entity, a.fees, a.documents].map(function (x) { return x || "—"; }).join(" / ")) + td(btn, true) + "</tr>";
+      }));
+    }
+    var it = j.items || [], cnt = {};
+    it.forEach(function (r) { cnt[r.access_status] = (cnt[r.access_status] || 0) + 1; });
+    h += '<div class="ad-bar">' + sbtn("data-cty", "", !S.cty, esc(T("كل الدول", "All countries"))) + ["SA", "EG", "AE", "QA", "OM", "KW"].map(function (k) { return sbtn("data-cty", k, S.cty === k, k); }).join("") + "</div>"
+      + '<p class="ad-m">' + nf(it.length) + " " + T("مصدر", "sources") + " · " + Object.keys(cnt).map(function (k) { return esc(px("acc", k)) + ": " + nf(cnt[k]); }).join(" · ") + " · " + T("يُجمع آلياً الآن: ", "Collected automatically now: ") + nf(it.filter(function (r) { return r.collect_allowed; }).length) + "</p>";
+    return h + table([["المصدر", "Source"], ["الدولة", "Country"], ["النوع / الوصول", "Type / access"], ["ما ينشره فعلاً", "What it publishes"], ["الملكية", "Ownership"], ["الحالة / آخر تحقق", "Status / verified"], ["ملاحظات مفتوحة", "Open flags"], ["قرار الإدارة", "Decision"]], it.map(function (r) {
+      var acts = (r.activities || []).map(function (a) { return esc(px("act", a.type)); }).join("، ") || esc(T("لا شيء منشور", "Nothing published"));
+      var fl = (r.flags || []).map(function (f) { return '<small>' + esc(px("flg", f.kind)) + "</small> " + sbtn("data-flg", r.id, false, esc(T("أُغلق", "Close"))).replace("<button", '<button data-kind="' + esc(f.kind) + '" data-fst="resolved"'); }).join("<br>") || "—";
+      var dec = r.excluded ? esc(T("مستبعد حكومي", "Excluded government")) : esc(px("dec", r.ownership_decision)) + (r.ownership_decided_by ? "<br><small>" + esc(r.ownership_decided_by) + " " + esc(day(r.ownership_decided_at)) + "</small>" : "")
+        + "<br>" + ["private", "state_owned", "government", "pending"].filter(function (k) { return k !== r.ownership_decision; }).map(function (k) { return sbtn("data-own", r.id, false, esc(px("dec", k))).replace("<button", '<button data-dec="' + k + '"'); }).join(" ");
+      return "<tr>" + td("<b>" + esc(r.name) + "</b><br>" + link(r.final_url || r.url, "افتح المصدر", "Open the source") + "<br><small>" + esc(r.recommendation) + "</small>", true) + td(r.country)
+        + td(esc(px("typ", r.source_type)) + "<br><small>" + esc(px("acc", r.access_status)) + "</small>", true) + td(acts + "<br><small>" + esc(r.items_seen) + "</small>", true)
+        + td(esc(px("own", r.ownership)) + "<br><small>" + esc(r.ownership_evidence) + "</small>", true) + td(esc(r.status) + "<br><small>" + esc(r.last_verified) + " · " + esc(r.newest_item) + "</small>", true)
+        + td(fl, true) + td(dec, true) + "</tr>";
     }));
   };
   BOX.addEventListener("click", function (e) {
