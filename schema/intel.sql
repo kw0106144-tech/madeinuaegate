@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS intel_sources (
   id            TEXT PRIMARY KEY,                 -- stable slug, e.g. mof-federal-tenders
   name_ar       TEXT NOT NULL,
   name_en       TEXT NOT NULL,
-  section       TEXT NOT NULL,                    -- gov | semi-gov | private-rfq | projects | procurement-news | international | industrial
+  section       TEXT NOT NULL,                    -- gov | semi-gov | private-rfq | projects | procurement-news | international | industrial | contractors | statistics
   official_url  TEXT NOT NULL DEFAULT '',
   opps_url      TEXT NOT NULL DEFAULT '',
   public        TEXT NOT NULL DEFAULT 'no',       -- yes | partly | no: does it publish opportunities publicly

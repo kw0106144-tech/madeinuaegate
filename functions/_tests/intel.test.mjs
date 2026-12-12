@@ -11,7 +11,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { sectorsOf, hsOf, sectorName, norm, SECTOR_KEYS, TAXONOMY } from "../_lib/taxonomy.js";
+import { sectorsOf, hsOf, sectorName, norm, SECTOR_KEYS, TAXONOMY, GROUPS, PRODUCTS, groupsOf, productsOf } from "../_lib/taxonomy.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -22,6 +22,8 @@ test("intel schema + seed: load on sqlite, idempotent, pass check_schema", () =>
   for (let i = 0; i < 2; i++) for (const f of files) db.exec(read("schema/" + f)); // twice: every deploy re-applies them
   const n = db.prepare("SELECT COUNT(*) AS n FROM intel_sources").get().n;
   assert.equal(n, JSON.parse(read("config/intel-sources.json")).sources.length);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM intel_source_meta").get().n, n);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM intel_sources s LEFT JOIN intel_source_meta m ON m.source_id = s.id WHERE m.source_id IS NULL").get().n, 0);
   for (const t of ["intel_jobs", "intel_opps", "intel_projects", "intel_matches", "intel_saved", "intel_requests", "intel_notify", "admin_roles"])
     assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(t), t);
   // an AI estimate is stored as such, never as a sourced opportunity
@@ -44,7 +46,13 @@ test("source registry rules", () => {
     assert.ok(["auto", "link", "manual"].includes(s.collect), s.id);
     assert.ok([1, 2, 3].includes(s.priority), s.id);
     if (/paid|subscription|مدفوع|اشتراك/i.test(s.access)) assert.notEqual(s.collect, "auto", "paid source collected automatically: " + s.id);
+    assert.ok(["daily", "weekly", "monthly", "subscription"].includes(s.frequency), "frequency " + s.id);
+    assert.match(s.country, /^[A-Z]{2}$/, s.id);
+    assert.ok(s.data_kind, "data_kind " + s.id);
+    if (s.owner_sheet) assert.match(s.owner_priority, /^P[0-2]$/, s.id);
   }
+  // the owner's UAE sheet (2026-12-12): all 30 of its sources are in the registry
+  assert.equal(sources.filter((s) => s.owner_sheet === 1).length, 30);
 });
 
 test("taxonomy: matching rules", () => {
@@ -59,6 +67,27 @@ test("taxonomy: matching rules", () => {
   assert.equal(norm("الإمارات"), norm("الامارات"));
   assert.ok(hsOf(["metals"]).includes("76"));
   assert.equal(sectorName("metals", "en").length > 0, true);
+});
+
+test("taxonomy: the owner's 23 sectors and product groups", () => {
+  assert.equal(GROUPS.length, 23);
+  const gk = new Set();
+  for (const g of GROUPS) {
+    assert.ok(!gk.has(g.key), "duplicate group " + g.key); gk.add(g.key);
+    assert.ok(g.ar && g.en && g.sectors.length, g.key);
+    for (const k of g.sectors) assert.ok(SECTOR_KEYS.includes(k), g.key + " -> " + k);
+  }
+  for (const name of ["الحديد والصلب والمعادن", "الأسمنت والخرسانة", "الزجاج والسيراميك", "الصناعات البحرية", "الصناعات البيئية وإعادة التدوير"])
+    assert.ok(GROUPS.some((g) => g.ar === name), name);
+  assert.ok(PRODUCTS.length >= 16);
+  for (const p of PRODUCTS) {
+    assert.ok(SECTOR_KEYS.includes(p.sector), p.key);
+    assert.equal(p.items_ar.length, p.items_en.length, p.key);
+    assert.equal(p.spec_ar.length, p.spec_en.length, p.key);
+  }
+  assert.ok(groupsOf(sectorsOf("توريد حديد تسليح")).includes("steel_metals"));
+  assert.ok(sectorsOf("Supply of rebar").includes("metals"));
+  assert.ok(productsOf("building_materials").some((p) => p.key === "cement_concrete"));
 });
 
 test("taxonomy covers every sector string of the site's data", () => {

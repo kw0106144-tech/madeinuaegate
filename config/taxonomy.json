@@ -1,6 +1,6 @@
 {
- "_note": "The industrial taxonomy of the Industrial Intelligence Center (owner 2026-12-11): one key per sector, Arabic and English names, the HS chapters (2-digit Harmonized System chapters, a public WCO standard) and the words that place a free-text sector, a title or a product in it (functions/_lib/taxonomy.js: Arabic is normalised first: hamza forms, taa marbuta, alef maqsura, diacritics). A text can belong to several sectors. functions/_tests/intel.test.mjs checks that every sector written in the data files belongs to at least one key. Matching: a word matches at the start of a word of the text (Arabic may carry و / ف and ال / لل / بال in front); a word that starts with ال must carry it; a word ending in $ must be the whole word.",
- "version": 1,
+ "_note": "The industrial taxonomy of the Industrial Intelligence Center (owner 2026-12-11): one key per sector, Arabic and English names, the HS chapters (2-digit Harmonized System chapters, a public WCO standard) and the words that place a free-text sector, a title or a product in it (functions/_lib/taxonomy.js: Arabic is normalised first: hamza forms, taa marbuta, alef maqsura, diacritics). A text can belong to several sectors. functions/_tests/intel.test.mjs checks that every sector written in the data files belongs to at least one key. Matching: a word matches at the start of a word of the text (Arabic may carry و / ف and ال / لل / بال in front); a word that starts with ال must carry it; a word ending in $ must be the whole word. 2026-12-12: \"groups\" = the owner's 23 sectors (instructions, section 5), each placed on one or more sector keys above; \"products\" = the owner's product groups from the country source sheets, with products and the specification a request should state (matching still uses the sector words only).",
+ "version": 2,
  "sectors": [
   {
    "key": "food",
@@ -318,7 +318,9 @@
     "صناعات معدنية",
     "الألواح المعدنية",
     "الصفائح",
-    "أبواب"
+    "أبواب",
+    "حديد تسليح",
+    "حديد التسليح"
    ],
    "words_en": [
     "metal",
@@ -333,7 +335,8 @@
     "door",
     "barrier",
     "bollard",
-    "fence"
+    "fence",
+    "rebar"
    ]
   },
   {
@@ -905,6 +908,759 @@
     "signage",
     "media",
     "advertis"
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "key": "steel_metals",
+   "ar": "الحديد والصلب والمعادن",
+   "en": "Iron, steel and metals",
+   "sectors": [
+    "metals"
+   ]
+  },
+  {
+   "key": "building_construction",
+   "ar": "مواد البناء والتشييد",
+   "en": "Building and construction materials",
+   "sectors": [
+    "building_materials",
+    "construction"
+   ]
+  },
+  {
+   "key": "cement_concrete",
+   "ar": "الأسمنت والخرسانة",
+   "en": "Cement and concrete",
+   "sectors": [
+    "building_materials"
+   ]
+  },
+  {
+   "key": "bricks_blocks",
+   "ar": "الطابوق والبلوك",
+   "en": "Bricks and blocks",
+   "sectors": [
+    "building_materials"
+   ]
+  },
+  {
+   "key": "engineering",
+   "ar": "الصناعات الهندسية",
+   "en": "Engineering industries",
+   "sectors": [
+    "machinery",
+    "metals",
+    "services_maintenance"
+   ]
+  },
+  {
+   "key": "equipment_machinery",
+   "ar": "المعدات والآلات",
+   "en": "Equipment and machinery",
+   "sectors": [
+    "machinery"
+   ]
+  },
+  {
+   "key": "electrical",
+   "ar": "الصناعات الكهربائية",
+   "en": "Electrical industries",
+   "sectors": [
+    "electrical"
+   ]
+  },
+  {
+   "key": "cables_electronics",
+   "ar": "الكابلات والإلكترونيات",
+   "en": "Cables and electronics",
+   "sectors": [
+    "electrical",
+    "it_telecom"
+   ]
+  },
+  {
+   "key": "oil_gas",
+   "ar": "البترول والغاز",
+   "en": "Oil and gas",
+   "sectors": [
+    "oil_gas"
+   ]
+  },
+  {
+   "key": "energy_renewables",
+   "ar": "الطاقة والطاقة المتجددة",
+   "en": "Energy and renewables",
+   "sectors": [
+    "energy"
+   ]
+  },
+  {
+   "key": "chemicals",
+   "ar": "الصناعات الكيميائية",
+   "en": "Chemical industries",
+   "sectors": [
+    "chemicals"
+   ]
+  },
+  {
+   "key": "plastics_polymers",
+   "ar": "البلاستيك والبوليمرات",
+   "en": "Plastics and polymers",
+   "sectors": [
+    "plastics_rubber"
+   ]
+  },
+  {
+   "key": "pharma_medical",
+   "ar": "الصناعات الدوائية والطبية",
+   "en": "Pharmaceutical and medical industries",
+   "sectors": [
+    "pharma_medical"
+   ]
+  },
+  {
+   "key": "food",
+   "ar": "الصناعات الغذائية",
+   "en": "Food industries",
+   "sectors": [
+    "food",
+    "agriculture"
+   ]
+  },
+  {
+   "key": "textiles_clothing",
+   "ar": "المنسوجات والملابس",
+   "en": "Textiles and clothing",
+   "sectors": [
+    "textiles"
+   ]
+  },
+  {
+   "key": "wood_furniture",
+   "ar": "الأخشاب والأثاث",
+   "en": "Wood and furniture",
+   "sectors": [
+    "wood_furniture"
+   ]
+  },
+  {
+   "key": "glass_ceramics",
+   "ar": "الزجاج والسيراميك",
+   "en": "Glass and ceramics",
+   "sectors": [
+    "building_materials"
+   ]
+  },
+  {
+   "key": "paper_packaging",
+   "ar": "الورق والتعبئة والتغليف",
+   "en": "Paper and packaging",
+   "sectors": [
+    "paper_packaging"
+   ]
+  },
+  {
+   "key": "mining_quarrying",
+   "ar": "التعدين والمحاجر",
+   "en": "Mining and quarrying",
+   "sectors": [
+    "mining"
+   ]
+  },
+  {
+   "key": "marine",
+   "ar": "الصناعات البحرية",
+   "en": "Marine industries",
+   "sectors": [
+    "logistics_marine"
+   ]
+  },
+  {
+   "key": "transport_auto",
+   "ar": "النقل والسيارات وقطع الغيار",
+   "en": "Transport, vehicles and spare parts",
+   "sectors": [
+    "vehicles_transport"
+   ]
+  },
+  {
+   "key": "defence",
+   "ar": "الصناعات الدفاعية وفق الضوابط القانونية",
+   "en": "Defence industries, within the legal controls",
+   "sectors": [
+    "defence_aero"
+   ]
+  },
+  {
+   "key": "environment_recycling",
+   "ar": "الصناعات البيئية وإعادة التدوير",
+   "en": "Environmental industries and recycling",
+   "sectors": [
+    "environment_waste"
+   ]
+  }
+ ],
+ "products": [
+  {
+   "key": "steel_metals",
+   "ar": "الحديد والمعادن",
+   "en": "Steel and metals",
+   "sector": "metals",
+   "items_ar": [
+    "حديد تسليح",
+    "حديد إنشائي",
+    "ألواح",
+    "قطاعات",
+    "مواسير",
+    "أسلاك",
+    "ألمنيوم",
+    "نحاس",
+    "ستانلس ستيل"
+   ],
+   "items_en": [
+    "rebar",
+    "structural steel",
+    "plates",
+    "sections",
+    "pipes",
+    "wire rod",
+    "aluminium",
+    "copper",
+    "stainless steel"
+   ],
+   "spec_ar": [
+    "الكمية بالطن",
+    "الدرجة",
+    "المواصفة القياسية",
+    "القطر",
+    "الطلاء",
+    "مكان التسليم"
+   ],
+   "spec_en": [
+    "tonnes",
+    "grade",
+    "standard",
+    "diameter",
+    "coating",
+    "delivery location"
+   ]
+  },
+  {
+   "key": "cement_concrete",
+   "ar": "الأسمنت والخرسانة",
+   "en": "Cement and concrete",
+   "sector": "building_materials",
+   "items_ar": [
+    "أسمنت",
+    "خرسانة جاهزة",
+    "خرسانة مسبقة الصب",
+    "بلوك خرساني",
+    "خرسانة خلوية",
+    "إضافات خرسانة"
+   ],
+   "items_en": [
+    "cement",
+    "ready-mix",
+    "precast",
+    "concrete blocks",
+    "AAC",
+    "admixtures"
+   ],
+   "spec_ar": [
+    "الدرجة",
+    "المقاومة",
+    "تصميم الخلطة",
+    "الحجم",
+    "جدول التسليم"
+   ],
+   "spec_en": [
+    "grade",
+    "strength",
+    "mix design",
+    "volume",
+    "delivery schedule"
+   ]
+  },
+  {
+   "key": "bricks_blocks",
+   "ar": "الطابوق والبلوك",
+   "en": "Bricks and blocks",
+   "sector": "building_materials",
+   "items_ar": [
+    "طوب طيني",
+    "بلوك مفرغ",
+    "بلوك مصمت",
+    "إنترلوك",
+    "بلاط أرصفة"
+   ],
+   "items_en": [
+    "clay bricks",
+    "hollow blocks",
+    "solid blocks",
+    "interlock",
+    "paving"
+   ],
+   "spec_ar": [
+    "الأبعاد",
+    "المقاومة",
+    "الكمية",
+    "التحميل على المنصات"
+   ],
+   "spec_en": [
+    "dimensions",
+    "strength",
+    "quantity",
+    "palletization"
+   ]
+  },
+  {
+   "key": "pipes_fittings",
+   "ar": "المواسير والوصلات",
+   "en": "Pipes and fittings",
+   "sector": "building_materials",
+   "items_ar": [
+    "مواسير HDPE",
+    "مواسير PVC",
+    "مواسير UPVC",
+    "مواسير GRP",
+    "حديد دكتايل",
+    "حديد كربوني",
+    "وصلات",
+    "محابس"
+   ],
+   "items_en": [
+    "HDPE",
+    "PVC",
+    "UPVC",
+    "GRP",
+    "ductile iron",
+    "carbon steel",
+    "fittings",
+    "valves"
+   ],
+   "spec_ar": [
+    "القطر",
+    "فئة الضغط",
+    "المادة",
+    "المواصفة",
+    "الطول"
+   ],
+   "spec_en": [
+    "diameter",
+    "pressure class",
+    "material",
+    "standards",
+    "length"
+   ]
+  },
+  {
+   "key": "electrical",
+   "ar": "الكهرباء",
+   "en": "Electrical",
+   "sector": "electrical",
+   "items_ar": [
+    "كابلات قوى",
+    "كابلات تحكم",
+    "محولات",
+    "مفاتيح توزيع",
+    "لوحات كهربائية",
+    "إنارة",
+    "حوامل كابلات"
+   ],
+   "items_en": [
+    "power cables",
+    "control cables",
+    "transformers",
+    "switchgear",
+    "panels",
+    "lighting",
+    "trays"
+   ],
+   "spec_ar": [
+    "الجهد",
+    "الموصل",
+    "السعة",
+    "المواصفة",
+    "الشهادة"
+   ],
+   "spec_en": [
+    "voltage",
+    "conductor",
+    "capacity",
+    "standard",
+    "certification"
+   ]
+  },
+  {
+   "key": "mechanical_hvac",
+   "ar": "الميكانيكا والتكييف",
+   "en": "Mechanical and HVAC",
+   "sector": "hvac",
+   "items_ar": [
+    "مضخات",
+    "محركات",
+    "مبردات",
+    "وحدات مناولة هواء",
+    "مجاري هواء",
+    "مراوح",
+    "ضواغط",
+    "غلايات"
+   ],
+   "items_en": [
+    "pumps",
+    "motors",
+    "chillers",
+    "AHUs",
+    "ducts",
+    "fans",
+    "compressors",
+    "boilers"
+   ],
+   "spec_ar": [
+    "السعة",
+    "نقطة التشغيل",
+    "الكفاءة",
+    "الشهادة"
+   ],
+   "spec_en": [
+    "capacity",
+    "duty point",
+    "efficiency",
+    "certification"
+   ]
+  },
+  {
+   "key": "glass_facade",
+   "ar": "الزجاج والواجهات",
+   "en": "Glass and facades",
+   "sector": "building_materials",
+   "items_ar": [
+    "زجاج مسطح",
+    "زجاج عازل",
+    "قطاعات ألمنيوم",
+    "حوائط ستائرية",
+    "تكسيات"
+   ],
+   "items_en": [
+    "float glass",
+    "insulated glass",
+    "aluminium profiles",
+    "curtain wall",
+    "cladding"
+   ],
+   "spec_ar": [
+    "السماكة",
+    "الأبعاد",
+    "الأداء",
+    "التشطيب"
+   ],
+   "spec_en": [
+    "thickness",
+    "dimensions",
+    "performance",
+    "finish"
+   ]
+  },
+  {
+   "key": "finishing",
+   "ar": "التشطيبات",
+   "en": "Finishing",
+   "sector": "building_materials",
+   "items_ar": [
+    "بلاط",
+    "حجر",
+    "أدوات صحية",
+    "أبواب",
+    "نوافذ",
+    "دهانات",
+    "عزل مائي",
+    "جبس"
+   ],
+   "items_en": [
+    "tiles",
+    "stone",
+    "sanitaryware",
+    "doors",
+    "windows",
+    "paints",
+    "waterproofing",
+    "gypsum"
+   ],
+   "spec_ar": [
+    "الموديل",
+    "المقاس",
+    "التشطيب",
+    "مقاومة الحريق",
+    "الكمية"
+   ],
+   "spec_en": [
+    "model",
+    "size",
+    "finish",
+    "fire rating",
+    "quantity"
+   ]
+  },
+  {
+   "key": "chemicals_industrial",
+   "ar": "الكيماويات الصناعية",
+   "en": "Chemicals and industrial materials",
+   "sector": "chemicals",
+   "items_ar": [
+    "راتنجات",
+    "بوليمرات",
+    "طلاءات",
+    "زيوت تشحيم",
+    "غازات صناعية",
+    "مواد لاصقة"
+   ],
+   "items_en": [
+    "resins",
+    "polymers",
+    "coatings",
+    "lubricants",
+    "industrial gases",
+    "adhesives"
+   ],
+   "spec_ar": [
+    "الدرجة",
+    "رقم CAS عند الحاجة",
+    "التعبئة",
+    "بيانات السلامة"
+   ],
+   "spec_en": [
+    "grade",
+    "CAS where relevant",
+    "packaging",
+    "safety data"
+   ]
+  },
+  {
+   "key": "construction_equipment",
+   "ar": "معدات الإنشاء",
+   "en": "Construction equipment",
+   "sector": "machinery",
+   "items_ar": [
+    "رافعات",
+    "مصاعد",
+    "مولدات",
+    "ضواغط",
+    "سقالات",
+    "قوالب"
+   ],
+   "items_en": [
+    "cranes",
+    "lifts",
+    "generators",
+    "compressors",
+    "scaffolding",
+    "formwork"
+   ],
+   "spec_ar": [
+    "السعة",
+    "الموديل",
+    "الشهادة",
+    "إيجار أو بيع"
+   ],
+   "spec_en": [
+    "capacity",
+    "model",
+    "certification",
+    "rental or sale"
+   ]
+  },
+  {
+   "key": "packaging",
+   "ar": "التعبئة والتغليف",
+   "en": "Packaging",
+   "sector": "paper_packaging",
+   "items_ar": [
+    "كراتين",
+    "عبوات بلاستيكية",
+    "براميل",
+    "منصات تحميل",
+    "ملصقات",
+    "تغليف مرن"
+   ],
+   "items_en": [
+    "cartons",
+    "plastic packaging",
+    "drums",
+    "pallets",
+    "labels",
+    "flexible packaging"
+   ],
+   "spec_ar": [
+    "المادة",
+    "الأبعاد",
+    "ملاءمة ملامسة الغذاء",
+    "الطباعة"
+   ],
+   "spec_en": [
+    "material",
+    "dimensions",
+    "food-contact status",
+    "print"
+   ]
+  },
+  {
+   "key": "food_agriculture",
+   "ar": "تصنيع الأغذية والزراعة",
+   "en": "Food and agriculture manufacturing",
+   "sector": "food",
+   "items_ar": [
+    "أغذية مصنعة",
+    "زيوت",
+    "ألبان",
+    "حبوب",
+    "أعلاف",
+    "أسمدة"
+   ],
+   "items_en": [
+    "processed foods",
+    "oils",
+    "dairy",
+    "grains",
+    "feed",
+    "fertilizers"
+   ],
+   "spec_ar": [
+    "المواصفة",
+    "مدة الصلاحية",
+    "الشهادات",
+    "الكمية"
+   ],
+   "spec_en": [
+    "specification",
+    "shelf life",
+    "certificates",
+    "volume"
+   ]
+  },
+  {
+   "key": "pharma_medical",
+   "ar": "تصنيع الأدوية والمستلزمات الطبية",
+   "en": "Pharma and medical manufacturing",
+   "sector": "pharma_medical",
+   "items_ar": [
+    "أجهزة طبية",
+    "مستلزمات تستخدم مرة واحدة",
+    "عبوات دوائية",
+    "أثاث مستشفيات"
+   ],
+   "items_en": [
+    "medical devices",
+    "disposables",
+    "packaging",
+    "hospital furniture"
+   ],
+   "spec_ar": [
+    "التسجيل لدى الجهة الرقابية",
+    "المواصفات",
+    "رقم التشغيلة ومدة الصلاحية"
+   ],
+   "spec_en": [
+    "regulatory registration",
+    "standards",
+    "batch and shelf life"
+   ]
+  },
+  {
+   "key": "textiles_furniture",
+   "ar": "المنسوجات والأثاث",
+   "en": "Textiles and furniture",
+   "sector": "textiles",
+   "items_ar": [
+    "زي موحد",
+    "منسوجات تقنية",
+    "أثاث",
+    "مراتب",
+    "تجهيزات"
+   ],
+   "items_en": [
+    "uniforms",
+    "technical textiles",
+    "furniture",
+    "mattresses",
+    "fixtures"
+   ],
+   "spec_ar": [
+    "القماش",
+    "التركيب",
+    "الأبعاد",
+    "مقاومة الحريق"
+   ],
+   "spec_en": [
+    "fabric",
+    "composition",
+    "dimensions",
+    "fire performance"
+   ]
+  },
+  {
+   "key": "renewables",
+   "ar": "الطاقة المتجددة",
+   "en": "Renewables",
+   "sector": "energy",
+   "items_ar": [
+    "ألواح شمسية",
+    "هياكل تركيب",
+    "محولات عاكسة",
+    "بطاريات",
+    "كابلات"
+   ],
+   "items_en": [
+    "solar panels",
+    "mounting structures",
+    "inverters",
+    "batteries",
+    "cables"
+   ],
+   "spec_ar": [
+    "القدرة بالواط",
+    "نوع البطارية",
+    "الضمان",
+    "الشهادة"
+   ],
+   "spec_en": [
+    "wattage",
+    "chemistry",
+    "warranty",
+    "certification"
+   ]
+  },
+  {
+   "key": "mining_minerals",
+   "ar": "التعدين والمعادن",
+   "en": "Mining and minerals",
+   "sector": "mining",
+   "items_ar": [
+    "ركام",
+    "سيليكا",
+    "جبس",
+    "حجر جيري",
+    "معادن صناعية"
+   ],
+   "items_en": [
+    "aggregates",
+    "silica",
+    "gypsum",
+    "limestone",
+    "industrial minerals"
+   ],
+   "spec_ar": [
+    "النقاوة",
+    "التدرج",
+    "حجم الحبيبات",
+    "الكمية بالطن"
+   ],
+   "spec_en": [
+    "purity",
+    "grading",
+    "particle size",
+    "tonnage"
    ]
   }
  ]

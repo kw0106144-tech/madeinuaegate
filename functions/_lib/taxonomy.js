@@ -33,6 +33,16 @@ export function hsOf(keys) {
   (keys || []).forEach(k => (HS[k] || []).forEach(h => out.add(h)));
   return [...out].sort();
 }
+// The owner's 23 sectors (groups, each on one or more sector keys) and product groups (products + the specification a request states).
+export const GROUPS = Object.freeze(TAX.groups || []);
+export const PRODUCTS = Object.freeze(TAX.products || []);
+export function groupsOf(keys) {
+  const ks = new Set(keys || []);
+  return GROUPS.filter(g => g.sectors.some(k => ks.has(k))).map(g => g.key);
+}
+export function productsOf(sectorKey) {
+  return PRODUCTS.filter(p => p.sector === sectorKey);
+}
 export function sectorName(key, lang) {
   const s = TAX.sectors.find(x => x.key === key);
   return s ? (lang === "en" ? s.en : s.ar) : "";
