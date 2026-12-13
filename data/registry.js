@@ -15,10 +15,13 @@ if (window.REAL && REAL.awards && REAL.awards.length) {
   REAL.awards.slice().reverse().forEach(function (a, k) {
     /* an award outside the UAE (a.market: gulf / africa / asia / europe, no emirate): its country and city, and its value in its own currency */
     var out = a.market && a.market !== "local" && !a.region_code && a.country_ar;
-    var i = REAL.awards.length - k, rg = out ? a.country_ar + (a.city ? " – " + a.city : "") : window.MIGREG ? MIGREG.name(a.region_code) : "";
+    /* an award abroad (data/regions.js MIGREG.intl: no emirate and a country that is not the UAE) is labelled «دولية · <country>» where a
+       local award shows its emirate (owner 2026-12-13 «بدل محلية اكتب دولية»), then its city; the label is also kept as the award's column 10 */
+    var il = window.MIGREG && MIGREG.intlLabel ? MIGREG.intlLabel(a) : "", ilc = il && a.city && (window.MIGLANG !== "en" || !/[\u0600-\u06FF]/.test(a.city)) ? " – " + a.city : "";
+    var i = REAL.awards.length - k, rg = il ? il + ilc : out ? a.country_ar + (a.city ? " – " + a.city : "") : window.MIGREG ? MIGREG.name(a.region_code) : "";
     var fx = out && a.value_million && a.currency && a.currency !== "AED" ? Math.round(a.value_million * 1e6).toLocaleString("en-US") + " " + a.currency : "";
     REG.companies.unshift(["rc" + i, a.winner_ar, "مقاولات", rg, "—", "", a.source_url]);
     REG.agencies.unshift(["ra" + i, a.awarding_entity_ar, "جهة مُرسية", rg, "جهة"]);
-    REG.awards.unshift(["RW-" + i, a.title_ar, "ra" + i, "rc" + i, (a.value_aed_million || a.value_sar_million || 0) * 1e6, a.date, "مقاولات", "—", a.source_url, fx]);
+    REG.awards.unshift(["RW-" + i, a.title_ar, "ra" + i, "rc" + i, (a.value_aed_million || a.value_sar_million || 0) * 1e6, a.date, "مقاولات", "—", a.source_url, fx, il]);
   });
 }

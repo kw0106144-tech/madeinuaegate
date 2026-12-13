@@ -47,7 +47,7 @@ jobs:
       - name: Tests (Functions)
         run: node --test functions/_tests/*.test.mjs
       - name: Check the schema files (additive and idempotent only)
-        run: python3 deploy/check_schema.py schema && python3 deploy/check_schema.py schema-taxonomy && python3 tools/master_taxonomy.py --check && node tools/dup_review.mjs --check && node tools/owner_decisions_r5.mjs --check && node tools/owner_decisions_r6.mjs --check && node tools/owner_decisions_r7.mjs --check
+        run: python3 deploy/check_schema.py schema && python3 deploy/check_schema.py schema-taxonomy && python3 tools/master_taxonomy.py --check && node tools/dup_review.mjs --check && node tools/owner_decisions_r5.mjs --check && node tools/owner_decisions_r6.mjs --check && node tools/owner_decisions_r7.mjs --check && node tools/owner_decisions_r8.mjs --check
       - name: Build and check
         # _stage/ = pages_build_output_dir of wrangler.toml (git-ignored)
         run: bash deploy/build.sh _stage
@@ -126,5 +126,5 @@ jobs:
           try: g("rules"); hidden = False
           except urllib.error.HTTPError as e: hidden = e.code == 403
           print("- /api/taxonomy/rules hidden from visitors:", hidden, "| public stats:", s.get("public"))
-          assert s["env"] == "live" and lv.get(1) == 120 and r.get("total") == 167 and r.get("decisions") == 167 and (s.get("version") or {}).get("version") == "0.3-r7" and (r.get("counts") or {}).get("APPROVED") == 136 and not (r.get("counts") or {}).get("PENDING_RULE") and hidden and s.get("public") is True
+          assert s["env"] == "live" and lv.get(1) == 120 and r.get("total") == 167 and r.get("decisions") == 167 and (s.get("version") or {}).get("version") == "0.3-r8" and (r.get("counts") or {}).get("APPROVED") == 138 and not (r.get("counts") or {}).get("PENDING_RULE") and not (r.get("counts") or {}).get("PENDING_HUMAN_REVIEW") and hidden and s.get("public") is True
           PY
