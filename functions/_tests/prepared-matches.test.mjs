@@ -19,7 +19,7 @@ test("every item keeps its original link or none, never a made-up one", () => {
   for (const p of PREPARED) for (const it of p.items) {
     assert.ok(it.title && it.ref, "title and reference");
     assert.ok(it.source === "" || /^https:\/\//.test(it.source), it.ref);
-    assert.ok(it.fit === "direct" || it.fit === "partial", it.ref);
+    assert.ok(it.fit === "direct" || it.fit === "partial" || (it.fit === "estimated" && it.kind === "project"), it.ref);
   }
 });
 
@@ -32,9 +32,19 @@ test("a closed item is never shown as open; undated and old items say so", () =>
   const later = preparedFor("a@fpgulf.com", "", Date.parse("2026-12-16T08:00:00Z"));
   assert.equal(later.items.find(i => i.ref === "820902-2").state, "closed");
   const p = preparedFor("a@fpgulf.com", "", AT);
-  assert.deepEqual(p.counts, { open: 3, undated: 2, closed: 9 });
+  assert.deepEqual(p.counts, { open: 18, undated: 2, projects: 8, closed: 13 });
   assert.equal(p.items[0].state, "open");
   for (const it of p.items.filter(i => i.state === "open")) assert.ok(it.deadline >= p.day);
+});
+
+test("a project is an estimated need, never an RFQ, with no deadline", () => {
+  const p = preparedFor("a@fpgulf.com", "", AT);
+  const pj = p.items.filter(i => i.kind === "project");
+  assert.ok(pj.length > 0);
+  for (const it of pj) { assert.equal(it.state, "project"); assert.equal(it.fit, "estimated"); assert.equal(it.deadline, ""); assert.ok(/^https:\/\//.test(it.source), it.ref); }
+  for (const it of p.items.filter(i => i.kind !== "project")) assert.notEqual(it.fit, "estimated");
+  const order = p.items.map(i => i.state), firstProject = order.indexOf("project"), lastOpen = order.lastIndexOf("open");
+  assert.ok(lastOpen < firstProject);
 });
 
 test("memberOut carries the list only for that company", () => {

@@ -313,16 +313,18 @@ body.lg-on{overflow:hidden}
      each public notice with its source link; open / closed / no closing date as the server worked it out today; nothing is hidden or added */
   function prepCard(m) {
     var p = m && m.prepared; if (!p || !p.items || !p.items.length) return "";
-    var ST = { open: [L("مفتوحة", "Open"), "#067647"], undated: [L("بدون موعد إغلاق منشور", "No published closing date"), "#B54708"], closed: [L("منتهية", "Closed"), "#667085"], old: [L("قديمة", "Old"), "#667085"] };
+    var ST = { open: [L("مفتوحة", "Open"), "#067647"], undated: [L("بدون موعد إغلاق منشور", "No published closing date"), "#B54708"], closed: [L("منتهية", "Closed"), "#667085"], old: [L("قديمة", "Old"), "#667085"], project: [L("مشروع منشور", "Published project"), "#175CD3"] };
+    var KD = { tender: L("مناقصة", "Tender"), rfq: L("طلب أسعار", "Quote request"), project: L("مشروع", "Project") };
     var c = p.counts || {};
     return '<div class="card" translate="no"><h2>' + L("فرص جهّزناها لشركتكم", "Opportunities prepared for your company") + '</h2>' +
-      '<p class="sub" style="margin:0">' + L("مناقصات وطلبات أسعار منشورة على منصات «صنع في» تطابق نشاط " + esc(p.company) + " (حواجز ومصدات المركبات والبوابات الأمنية والبوابات الدوارة): " + c.open + " مفتوحة، و" + c.undated + " بدون موعد إغلاق منشور، و" + c.closed + " منتهية للاطلاع. التقديم لدى الجهة الطارحة عبر رابط المصدر.", "Tenders and quote requests published on the Made in platforms that match " + esc(p.company) + "'s activity (vehicle barriers and bollards, security gates and turnstiles): " + c.open + " open, " + c.undated + " with no published closing date, " + c.closed + " closed, for reference. Apply with the issuing body through the source link.") + '</p>' +
+      '<p class="sub" style="margin:0">' + L("مناقصات وطلبات أسعار ومشاريع منشورة على منصات «صنع في» تطابق نشاط " + esc(p.company) + " (حواجز ومصدات المركبات والبوابات الأمنية والبوابات الدوارة): " + c.open + " مفتوحة، و" + c.undated + " بدون موعد إغلاق منشور، و" + (c.projects || 0) + " مشروع منشور احتياجه تقديري، و" + c.closed + " منتهية للاطلاع. التقديم لدى الجهة الطارحة عبر رابط المصدر.", "Tenders, quote requests and projects published on the Made in platforms that match " + esc(p.company) + "'s activity (vehicle barriers and bollards, security gates and turnstiles): " + c.open + " open, " + c.undated + " with no published closing date, " + (c.projects || 0) + " published projects with an estimated need, " + c.closed + " closed, for reference. Apply with the issuing body through the source link.") + '</p>' +
       p.items.map(function (it) {
         var s = ST[it.state] || ST.undated, dl = it.state === "open" && it.days_left != null;
         return '<div class="opp"><span class="m num">' + (dl ? it.days_left + '<small>' + L("يوم", "days") + '</small>' : '—') + '</span><div><b dir="auto">' + esc(it.title) + '</b>' +
           '<span class="sub" dir="auto">' + esc([it.entity, it.market, it.ref].filter(function (x) { return x; }).join(" · ")) + '</span>' +
-          '<span class="sub"><b style="color:' + s[1] + '">' + s[0] + '</b>' + (it.deadline ? " · " + L("آخر موعد ", "closing ") + '<span class="num" dir="ltr">' + esc(it.deadline) + '</span>' : "") +
+          '<span class="sub">' + (KD[it.kind] ? esc(KD[it.kind]) + ' · ' : '') + '<b style="color:' + s[1] + '">' + s[0] + '</b>' + (it.stage ? ' · ' + L('المرحلة: ', 'Stage: ') + esc(it.stage) : '') + (it.deadline ? " · " + L("آخر موعد ", "closing ") + '<span class="num" dir="ltr">' + esc(it.deadline) + '</span>' : "") +
           (it.fit === "partial" ? " · " + L("قريبة من نشاطكم وليست منتجكم الأساسي", "near your activity, not your core product") : "") +
+          (it.fit === "estimated" ? " · " + L("احتياج تقديري: لا يوجد طلب شراء منشور لمنتجاتكم في هذا المشروع", "estimated need: no purchase request for your products is published for this project") : "") +
           (it.source ? ' · <a href="' + esc(it.source) + '" target="_blank" rel="noopener nofollow">' + L("المصدر", "Source") + '</a>' : "") + '</span></div></div>';
       }).join("") + '</div>';
   }
