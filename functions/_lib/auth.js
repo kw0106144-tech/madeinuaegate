@@ -34,6 +34,7 @@
      It creates the member row when the address has none (the payer then signs in with an e-mail code to that address and finds the
      plan), else sets plan + plan_until on the existing row exactly as given: the caller computes renewals / upgrades. Idempotent. */
 import { mailOn, sendMail, bilingual } from "./mail.js";
+import { preparedFor } from "./prepared-matches.js";
 
 export const PLANS = Object.freeze(["visitor", "profile", "basic", "premium", "partner", "strategic"]);
 const CODE_MIN = 10, MAX_ATTEMPTS = 5, TOKEN_DAYS = 30;
@@ -118,7 +119,9 @@ export function effPlan(m, nowIso = now()) {
 export function memberOut(m) {
   const plan = effPlan(m);
   return { id: m.id, email: m.email, name: m.name || "", company: m.company || "", phone: m.phone || "", plan, plan_saved: m.plan || "visitor",
-    plan_until: m.plan_until || "", role: plan === "visitor" ? "visitor" : "member", created_at: m.created_at || "", last_login: m.last_login || "" };
+    plan_until: m.plan_until || "", role: plan === "visitor" ? "visitor" : "member", created_at: m.created_at || "", last_login: m.last_login || "",
+    /* the opportunities prepared for an invited company, by its e-mail domain or name (functions/_lib/prepared-matches.js); absent for everyone else */
+    ...(() => { const pr = preparedFor(m.email, m.company); return pr ? { prepared: pr } : {}; })() };
 }
 const byEmail = (env, email) => env.DB.prepare("SELECT * FROM members WHERE email = ?").bind(email).first();
 const byId = (env, id) => env.DB.prepare("SELECT * FROM members WHERE id = ?").bind(id).first();
