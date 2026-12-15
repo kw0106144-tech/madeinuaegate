@@ -173,7 +173,9 @@ export async function authMember(req, env, token) {
   if (!s || s.member_id !== t.memberId || s.revoked_at || s.expires_at < now()) return null;
   const m = await byId(env, t.memberId);
   if (!m) return null;
-  if (!(await mayEnter(env, m.email))) return null; // a session of somebody who is no longer allowed (unpaid, paused) ends here
+  // a session of somebody who is no longer allowed (unpaid, paused) ends here; a team-portal session (functions/_lib/portal-sso.js) is
+  // the platform team's, not a client's: it lives only while its portal_sessions row does (8 h) and opens /admin's assigned sections only
+  if (!(await mayEnter(env, m.email))) { const ps = await portalRow(env, sh); if (!ps || (await isPaused(env, m.id))) return null; m._portal = ps; }
   const hourAgo = iso(Date.now() - 3600000);
   if (!s.last_seen_at || s.last_seen_at < hourAgo) await env.DB.prepare("UPDATE auth_sessions SET last_seen_at = ? WHERE sid_hash = ?").bind(now(), sh).run();
   m._sid_hash = sh;
@@ -184,6 +186,27 @@ async function issueSession(env, m) {
   await env.DB.prepare("INSERT INTO auth_sessions (sid_hash, member_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256(sid), m.id, now(), iso(exp * 1000)).run();
   return { token: await signSession(secretOf(env), m.id, sid, exp), expires_at: iso(exp * 1000), member: memberOut(m) };
 }
+
+/* the team portal's sessions (functions/_lib/portal-sso.js): its sections, or null (no row, ended, or no table yet) */
+export async function portalRow(env, sidHash) {
+  try {
+    const r = await env.DB.prepare("SELECT email, sections, expires_at FROM portal_sessions WHERE sid_hash = ?").bind(sidHash).first();
+    if (!r || r.expires_at < now()) return null;
+    let s = {}; try { s = JSON.parse(r.sections || "{}"); } catch (e) { s = {}; }
+    return { email: r.email, sections: s && typeof s === "object" ? s : {} };
+  } catch (e) { return null; }
+}
+/* a session the team portal opened (functions/_lib/portal-sso.js): the same signed token and auth_sessions row as an e-mail-code session,
+   `hours` long; for a staff member also the portal_sessions row with his sections (in one batch) */
+export async function issuePortalSession(env, m, hours, sections) {
+  const sid = hex(16), ts = Date.now(), exp = Math.floor(ts / 1000) + hours * 3600, sh = await sha256(sid);
+  const st = [env.DB.prepare("INSERT INTO auth_sessions (sid_hash, member_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(sh, m.id, iso(ts), iso(exp * 1000))];
+  if (sections) st.push(env.DB.prepare("INSERT INTO portal_sessions (sid_hash, member_id, email, sections, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(sh, m.id, m.email, JSON.stringify(sections), iso(ts), iso(exp * 1000)));
+  await env.DB.batch(st);
+  return { token: await signSession(secretOf(env), m.id, sid, exp), sid_hash: sh, expires_at: iso(exp * 1000) };
+}
+export const findMember = (env, email) => byEmail(env, email);
 
 /* the end-to-end test (functions/_lib/e2e.js) signs in its own synthetic members: a staging copy only, an address of the reserved
    .invalid domain only (no mailbox can ever receive a code there, so the test makes the session itself) */
@@ -238,6 +261,8 @@ export async function handleAuth(req, env) {
   const path = new URL(req.url).pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "") || "/";
   try {
     if (path === "/health" || path === "/") return json({ ok: !!(env.DB && secretOf(env) && mailOn(env)), db: !!env.DB, auth: !!secretOf(env), mail: mailOn(env) });
+    // the team portal (panel.gcctendersgate.org) posts a one-time signed form here from its own site: functions/_lib/portal-sso.js
+    if (path === "/portal") return await (await import("./portal-sso.js")).handlePortalSso(req, env);
     if (req.method !== "POST") return err(405, "method", "POST فقط / POST only");
     if (!sameOrigin(req)) return err(403, "origin", "غير مسموح / forbidden");
     if (!env.DB) return err(503, "db_off", "الدخول غير متاح بعد / sign-in is not available yet");

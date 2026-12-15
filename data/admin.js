@@ -414,7 +414,7 @@
   function start() {
     if (!W.MIGAPI) { BOX.innerHTML = '<p class="ad-er">' + T("تعذّر التحميل، حدّث الصفحة.", "Could not load, please reload the page.") + "</p>"; return; }
     if (!W.MIGAPI.token()) { signin(""); return; }
-    api("/whoami").then(function (j) { S.email = j.email; if (j.token) { try { localStorage.setItem("mig-tok", j.token); } catch (x) {} } var h = (location.hash || "").slice(1); go(h); },
+    api("/whoami").then(function (j) { S.email = j.email; if (j.portal && j.tabs) { /* a team-portal account (functions/_lib/portal-sso.js): only its sections */ TABS = TABS.filter(function (t) { return j.tabs.indexOf(t[0]) >= 0; }); for (var k in PATH) { if (Object.prototype.hasOwnProperty.call(PATH, k) && j.tabs.indexOf(k) < 0) delete PATH[k]; } } if (j.token) { try { localStorage.setItem("mig-tok", j.token); } catch (x) {} } var h = (location.hash || "").slice(1); go(h); },
       function (e) { if (e && e.code === "not_admin") { signin(pick(e)); return; } if (e && e.code === "unauthorized") { signin(""); return; } BOX.innerHTML = '<p class="ad-er" role="alert">' + esc(pick(e)) + "</p>"; });
   }
   /* ---------- «الشركات (العملاء)»: every directory company the public site shows (data/factories.js MIGFAC + data/oldfac.js MIGOLDFAC, with
