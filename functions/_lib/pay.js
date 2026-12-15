@@ -97,15 +97,19 @@ export async function invoiceView(env, request, url) {
   if (activation && activation.status === "pending" && (await rateOk(env, "act|" + inv.id, 3, 300))) { await activate(env, inv); activation = await activationState(env, inv); }
   const rv = await reviewState(env, inv);
   return {
-    activation, method: "bank_transfer", review: rv,
+    activation, method: "bank_transfer", card: cardOn(env), review: rv,
     invoice: { no: inv.no, status: rv.state === "proof_submitted" ? "proof_submitted" : inv.status, plan: inv.plan, plan_name: inv.plan_name_ar, plan_name_en: inv.plan_name_en, period_days: inv.period_days, net_minor: inv.net_minor, vat_bp: inv.vat_bp,
       vat_minor: inv.vat_minor, total_minor: inv.total_minor, currency: inv.currency, company: inv.company, issued_at: inv.issued_at, paid_at: inv.paid_at, method: inv.provider === "bank_transfer" ? "bank_transfer" : inv.provider || "" },
   };
 }
 
-/* online card payment is off (owner decision 2026-11-26): every checkout is refused with the bank-transfer instructions */
+/* card payment through N-Genius is back ON (owner 2026-12-15 «اه»: «بوابه الدفع بترفض علي صنع في الامارات»), next to the bank
+   transfer: whenever the Pages secrets NGENIUS_API_KEY + NGENIUS_OUTLET_REF are set (NGENIUS_ENV = "live" for real cards). Without them
+   every checkout is refused with the bank-transfer instructions, as under the 2026-11-26 decision. */
+export const cardOn = env => ngConfig(env).ready;
 export async function checkout(env, request, url, body) {
   needDb(env);
+  if (cardOn(env)) return ngeniusCheckout(env, request, url, body);
   const inv = await invByToken(env, line(body && body.t, 64)).catch(() => null);
   if (inv && (await rateOk(env, "paychk|" + inv.id, 5, 3600))) await audit(env, inv.id, "checkout_refused", "customer", "online payment is off", "");
   throw new ApiError(410, "bank_transfer_only", BANK_ONLY);
@@ -176,4 +180,4 @@ export async function webhook(env, request, body) {
   return { ok: true, result: r.duplicate ? "duplicate" : r.result };
 }
 
-export function payHealth(env) { return { ok: true, db: !!(env && env.DB), method: "bank_transfer", review: !!String((env && env.AUTH_SECRET) || "").trim() }; }
+export function payHealth(env) { return { ok: true, db: !!(env && env.DB), method: "bank_transfer", card: cardOn(env), card_mode: cardOn(env) ? ngConfig(env).mode : "", review: !!String((env && env.AUTH_SECRET) || "").trim() }; }
