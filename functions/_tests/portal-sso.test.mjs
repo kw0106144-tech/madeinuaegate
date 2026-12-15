@@ -62,9 +62,7 @@ test("staff sign-in: one use, an 8 h session limited to his sections; the owner 
   assert.equal((await A(env, "/whoami", st)).status, 401);
   // a staff member with no section of this site is refused
   assert.equal((await handleAuth(post(await tok({ p: { plans: "r" } })), env)).status, 403);
-  // the owner: refused until his admin mailbox has an account here, then the full /admin
-  assert.equal((await handleAuth(post(await tok({ own: 1, u: "owner@elhousenigroup.com" })), env)).status, 403);
-  await env.DB.prepare("INSERT INTO members (id, email, created_at) VALUES ('uboss', 'boss@madeinuaegate.ae', ?)").bind(new Date().toISOString()).run();
+  // the owner: his admin mailbox's account is made on the first portal sign-in (an admin mailbox only), then the full /admin
   const o = await handleAuth(post(await tok({ own: 1, u: "owner@elhousenigroup.com" })), env); assert.equal(o.status, 200);
   const ot = tokenOf(await o.text());
   const ow = await A(env, "/whoami", ot); assert.equal(ow.status, 200); assert.equal(ow.j.portal, undefined); assert.equal(ow.j.email, "boss@madeinuaegate.ae");
