@@ -1,5 +1,5 @@
-// node --test functions/_tests/  — /api/pay: the public invoice view, online checkout refused (bank transfer only, owner decision
-// 2026-11-26), the former N-Genius return / webhook unreachable, fail soft without D1; the N-Genius adapter helpers (code kept, unused).
+// node --test functions/_tests/  — /api/pay: the public invoice view, bank transfer (2026-11-26) and card payment
+// through N-Genius again when its keys are set (owner 2026-12-15), fail soft without D1; the N-Genius adapter helpers (code kept, unused).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequest as inquiries } from "../api/inquiries/[[path]].js";
@@ -30,26 +30,37 @@ test("public invoice view: amounts and status, bank transfer, no personal data b
   assert.equal((await view(env, "short")).status, 404);
 });
 
-test("online checkout is refused with the bank-transfer answer, even with the N-Genius keys set; nothing reaches the gateway", async () => {
-  for (const env of [envOf(), payEnv({ NGENIUS_ENV: "live" })]) {
-    const s = await signup(env), ng = mockNgenius({ state: "PURCHASED" });
-    try {
-      const r = await checkout(env, s.t);
-      assert.equal(r.status, 410); assert.equal(r.data.code, "bank_transfer_only");
-      assert.match(r.data.error, /الدفع بالتحويل البنكي فقط/); assert.match(r.data.error, /bank transfer only/);
-      assert.equal(ng.calls.length, 0);
-      assert.equal(env.DB.rows("SELECT * FROM payments").length, 0);
-      assert.equal(env.DB.rows("SELECT status FROM invoices")[0].status, "open");
-      assert.equal(env.DB.rows("SELECT action FROM pay_audit")[0].action, "checkout_refused");
-      // the former gateway paths: the return lands on the invoice page without any query; the webhook is refused
-      const back = await call(pay, env, `/api/pay/return/ngenius?t=${s.t}?ref=ord-1`);
-      assert.equal(back.status, 303); assert.equal(back.headers.get("Location"), "/pay.html#inv=" + s.t);
-      const w = await call(pay, env, "/api/pay/webhook/ngenius", { method: "POST", body: { order: { reference: "ord-0001-aaaa-bbbb" } } });
-      assert.equal(w.status, 410);
-      assert.equal(ng.calls.length, 0);
-      assert.equal((await call(pay, env, "/api/pay/checkout")).status, 405);
-    } finally { ng.restore(); }
-  }
+test("without the N-Genius keys online checkout is refused with the bank-transfer answer; nothing reaches the gateway", async () => {
+  const env = envOf(), s = await signup(env), ng = mockNgenius({ state: "PURCHASED" });
+  try {
+    const r = await checkout(env, s.t);
+    assert.equal(r.status, 410); assert.equal(r.data.code, "bank_transfer_only");
+    assert.match(r.data.error, /الدفع بالتحويل البنكي فقط/); assert.match(r.data.error, /bank transfer only/);
+    assert.equal(ng.calls.length, 0);
+    assert.equal(env.DB.rows("SELECT * FROM payments").length, 0);
+    assert.equal(env.DB.rows("SELECT action FROM pay_audit")[0].action, "checkout_refused");
+    assert.equal((await view(env, s.t)).data.card, false);
+    const back = await call(pay, env, `/api/pay/return/ngenius?t=${s.t}?ref=ord-1`);
+    assert.equal(back.status, 303); assert.equal(back.headers.get("Location"), "/pay.html#inv=" + s.t);
+    assert.equal((await call(pay, env, "/api/pay/webhook/ngenius", { method: "POST", body: { order: { reference: "ord-0001-aaaa-bbbb" } } })).status, 410);
+    assert.equal(ng.calls.length, 0);
+    assert.equal((await call(pay, env, "/api/pay/checkout")).status, 405);
+  } finally { ng.restore(); }
+});
+
+test("card payment on again with the N-Genius keys (owner 2026-12-15): checkout → the gateway page; the return verifies and activates", async () => {
+  const env = payEnv({ NGENIUS_ENV: "live" }), s = await signup(env), ng = mockNgenius({ state: "PURCHASED" });
+  try {
+    assert.equal((await view(env, s.t)).data.card, true);
+    const r = await checkout(env, s.t);
+    assert.equal(r.status, 200); assert.match(r.data.redirect_url, /^https:\/\/paypage\./);
+    const ref = Object.keys(ng.orders)[0]; assert.ok(ref);
+    assert.ok(ng.calls.some(c => /api-gateway\.ngenius-payments\.com/.test(c.url)));
+    const back = await call(pay, env, `/api/pay/return/ngenius?t=${s.t}?ref=${ref}`);
+    assert.equal(back.status, 303); assert.match(back.headers.get("Location"), /done=1/);
+    assert.equal(env.DB.rows("SELECT status FROM invoices")[0].status, "paid");
+    assert.equal((await call(pay, env, "/api/pay/health")).data.card, true);
+  } finally { ng.restore(); }
 });
 
 test("fail soft without D1: 503 db_off; health says bank transfer", async () => {
@@ -57,7 +68,7 @@ test("fail soft without D1: 503 db_off; health says bank transfer", async () => 
   assert.equal((await view({}, t)).data.code, "db_off");
   assert.equal((await checkout({}, t)).data.code, "db_off");
   assert.equal((await call(pay, {}, "/api/pay/proof", { method: "POST", body: { t } })).data.code, "db_off");
-  assert.deepEqual((await call(pay, {}, "/api/pay/health")).data, { ok: true, db: false, method: "bank_transfer", review: false });
+  assert.deepEqual((await call(pay, {}, "/api/pay/health")).data, { ok: true, db: false, method: "bank_transfer", card: false, card_mode: "", review: false });
 });
 
 test("adapter helpers", () => {

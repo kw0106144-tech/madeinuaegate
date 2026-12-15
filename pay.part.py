@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-# Invoice payment page: pay.html#inv=<pay_token>. Owner decision (final, 2026-11-26): payment is by BANK TRANSFER only.
+# Invoice payment page: pay.html#inv=<pay_token>. Payment by BANK TRANSFER (2026-11-26) and, when the N-Genius secrets are set, by CARD
+# too (owner 2026-12-15: «💳 ادفع بالبطاقة» above the bank details, POST /api/pay/checkout → the gateway's page).
 # The token lives only in the address hash (never in a page URL's query, never in a Referer); the page reads the invoice with
 # GET /api/pay/invoice?t=<token> (functions/api/pay/[[path]].js) and shows:
 #   open             → the invoice + the bank details (data/bank.js, copy buttons for the IBAN, the account number and the invoice number
@@ -205,8 +206,31 @@ function show(j) {
   if (st !== "open") { bad(); return; }
   box(card(i)
     + (rv.state === "rejected" ? msg("err", "✕", T("لم يتأكد التحويل السابق", "The previous transfer was not confirmed"), (rv.reason ? rv.reason + " — " : "") + T("ارفع إيصالاً صحيحاً أو تواصل معنا.", "Upload a correct receipt or contact us.")) : "")
-    + bankCard(i) + uploadForm(false));
-  wireCopies(); wireUpload();
+    + (j.card ? cardBox() : "") + bankCard(i) + uploadForm(false));
+  wireCopies(); wireUpload(); wireCard();
+}
+/* card payment through N-Genius (owner 2026-12-15): shown only when the server says it is on (j.card); the bank transfer stays below */
+function cardBox() {
+  return '<div style="display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:16px;padding:14px 16px"><h3 style="margin:0;font-size:1.05rem;font-weight:800">💳 ' + T("ادفع بالبطاقة الآن", "Pay by card now") + "</h3>"
+    + '<p style="margin:0;color:var(--muted)">' + T("دفع آمن ببطاقة فيزا أو ماستركارد عبر بوابة الدفع، ويُفعَّل حسابك تلقائياً بعد نجاح الدفع.", "A secure Visa or Mastercard payment through the payment gateway; your account is activated automatically once it succeeds.") + "</p>"
+    + '<div class="paya"><button class="paybtn" type="button" id="cardGo">💳 ' + T("ادفع بالبطاقة", "Pay by card") + "</button></div>"
+    + '<div id="cardEr" role="alert"></div>'
+    + '<p style="margin:0;color:var(--muted);font-size:.9rem">' + T("أو ادفع بالتحويل البنكي وارفع الإيصال:", "Or pay by bank transfer and upload the receipt:") + "</p></div>";
+}
+function wireCard() {
+  var b = $("#cardGo"); if (!b) return;
+  b.onclick = function () {
+    var er = $("#cardEr"), label = b.innerHTML;
+    er.innerHTML = ""; b.disabled = true; b.innerHTML = '<span class="paysp" aria-hidden="true"></span> ' + T("جارٍ فتح بوابة الدفع…", "Opening the payment gateway…");
+    req("/pay/checkout", { method: "POST", timeout: 30000, body: { t: TOKEN, lang: W.MIGLANG === "en" ? "en" : "ar" } }).then(function (j) {
+      if (j && j.redirect_url && /^https:\/\//.test(j.redirect_url)) { location.href = j.redirect_url; return; }
+      throw { error: T("تعذّر فتح بوابة الدفع، حاول مرة أخرى أو ادفع بالتحويل البنكي.", "The payment gateway could not be opened; try again or pay by bank transfer.") };
+    }).then(null, function (e) {
+      b.disabled = false; b.innerHTML = label;
+      var t = e && e.code === "offline" ? T("تعذّر الوصول إلى خادم المنصة الآن؛ حاول مرة أخرى.", "We could not reach the platform's server; please try again.") : (e && e.error ? String(e.error).split(" / ")[W.MIGLANG === "en" ? 1 : 0] || e.error : T("تعذّر فتح بوابة الدفع.", "The payment gateway could not be opened."));
+      er.innerHTML = msg("err", "⚠️", t, "");
+    });
+  };
 }
 function paidMsg(i, j) {
   var a = j && j.activation, t = a && a.status === "done" ? T("باقتك مفعّلة حتى ", "Your plan is active until ") + day(a.plan_until) + T(". ادخل إلى حسابك ببريد الشركة الذي سجّلت به.", ". Sign in with the company e-mail you registered with.")
