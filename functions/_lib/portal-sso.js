@@ -115,6 +115,12 @@ export async function handlePortalSso(req, env) {
     if (c.own) {
       const list = adminEmails(env), want = list.includes(c.u) ? [c.u, ...list.filter(x => x !== c.u)] : list;
       for (const e of want) { m = await findMember(env, e); if (m) break; }
+      // no account yet for an admin mailbox (owner 2026-12-15 «اه بسرعه»: the e-mail code could not reach him): the portal's signed owner
+      // token is the proof, so the account of the first admin mailbox is created here — an admin mailbox only, never another address
+      if (!m && want.length) {
+        await env.DB.prepare("INSERT INTO members (id, email, created_at) VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING").bind("u" + hex(8), want[0], now()).run();
+        m = await findMember(env, want[0]); created = true;
+      }
       if (!m) return fail(403, "حساب الإدارة مش متسجّل على المنصة — ادخل مرة بكود على الإيميل الأول.");
       s = await issuePortalSession(env, m, HOURS, null);
     } else {
