@@ -20,7 +20,11 @@
      intel/registry/<id>/ownership · intel/approvals/<id> · intel/flags → the private-sector source registry's decisions
        (functions/_lib/intel-private.js; read: intel/registry, intel/registry/summary, intel/approvals, intel/exclusions). A record of
        the management's decision only: nothing is collected, registered, paid or sent from there.
-   Nothing here deletes a member, an invoice or a request. Never logs an address or a body. */
+   Nothing here deletes a member, an invoice or a request. Never logs an address or a body.
+   The team portal's staff (owner 2026-12-15, functions/_lib/portal-sso.js): a session the portal opened for a mailbox that is not an
+   admin mailbox sees only the tabs of the sections the portal gave it (whoami answers {portal: true, tabs, colls}); its writes are
+   limited to members (with "members" = w) and the site-edit kinds of its sections — never plans, invoices, the audit log, the
+   intelligence review or the source registry. The portal's owner signs in as the admin mailbox and keeps the full panel. */
 import { ApiError, json, errOut, needDb, readJson, sameOrigin, line, lines, now, iso, rateOk, ipHash } from "./db.js";
 import { authMember, bearer, secretOf, isAdminEmail, activatePlan, effPlan, PLANS, isEmail, renewSession } from "./auth.js";
 import { SITE } from "./mail-center.js";
@@ -34,6 +38,7 @@ import { reviewKey, reviewUrl } from "./pay-bank.js";
 import { registryList, registrySummary, approvalList, exclusionList, setOwnership, setApproval, setFlag } from "./intel-private.js";
 import { schema as contentSchema, listEdits, saveDraft, setStatus, compileOverlay } from "./content.js";
 import { reviewList, reviewSet } from "./intel-review.js";
+import { accessOf } from "./portal-sso.js";
 
 export const ADM = Object.freeze({ readsPerHour: 900, writesPerHour: 150, rows: 2000 });
 export const REGIONS = EMIRATES;
@@ -53,6 +58,21 @@ export async function audit(env, actor, action, target, before, after, ih) {
   } catch (e) { console.warn("admin audit", action, e && e.name); }
 }
 
+/* ---------- the team portal's staff (functions/_lib/portal-sso.js accessOf) ---------- */
+const NO_SECTION = () => err(403, "no_section", "هذا القسم غير متاح لحسابك من بوابة الفريق / this section is not open to your team-portal account");
+const READ_TAB = { "/overview": "overview", "/requests": "requests", "/orders": "orders", "/orders.csv": "orders", "/members": "members", "/members.csv": "members",
+  "/directory": "directory", "/content/schema": "content", "/content": "content" };
+async function portalWriteOk(env, acc, p, b) {
+  if (p === "/members" || /^\/members\/[A-Za-z0-9_-]{2,40}(\/pause)?$/.test(p)) { if (acc.members_w) return; throw NO_SECTION(); }
+  if (p === "/content") { if (acc.colls.includes(line(b && b.coll, 20))) return; throw NO_SECTION(); }
+  const c = /^\/content\/(\d{1,12})\/(publish|revert)$/.exec(p);
+  if (c) {
+    let coll = ""; try { coll = (await env.DB.prepare("SELECT coll FROM site_edits WHERE id = ?").bind(+c[1]).first("coll")) || ""; } catch (e) { coll = ""; }
+    if (acc.colls.includes(coll)) return; throw NO_SECTION();
+  }
+  throw NO_SECTION(); // plans, invoices, the intelligence review, the source registry: the management's own mailboxes only
+}
+
 /* ---------- the router ---------- */
 export async function handleAdmin(request, env) {
   env = env || {};
@@ -62,12 +82,19 @@ export async function handleAdmin(request, env) {
     if (!secretOf(env)) throw err(503, "auth_off", "الحسابات غير متاحة بعد / accounts are not available yet");
     const me = bearer(request) ? await authMember(request, env) : null;
     if (!me) throw err(401, "unauthorized", "سجّل الدخول أولاً / sign in first");
-    if (!isAdminEmail(env, me.email)) throw err(403, "not_admin", "هذه الصفحة لإدارة المنصة فقط / this page is for the platform's management only");
+    /* the team portal's staff (functions/_lib/portal-sso.js): only the tabs and writes of the sections the portal gave them */
+    const acc = isAdminEmail(env, me.email) ? null : me._portal ? accessOf(me._portal.sections) : undefined;
+    if (acc === undefined) throw err(403, "not_admin", "هذه الصفحة لإدارة المنصة فقط / this page is for the platform's management only");
     const ih = await ipHash(request, env), write = M === "POST";
     if (M !== "GET" && M !== "POST") return json(405, { error: "GET / POST only", code: "method" });
     if (write) sameOrigin(request, url);
     if (!(await rateOk(env, (write ? "admw|" : "admr|") + me.id, write ? ADM.writesPerHour : ADM.readsPerHour, 3600))) throw err(429, "rate_limited", "طلبات كثيرة، حاول بعد قليل / too many requests, try again later");
     const actor = String(me.email).toLowerCase();
+    if (acc && !write) {
+      if (p === "/" || p === "/whoami" || p === "/me") return json(200, { ok: true, admin: true, portal: true, email: actor, tabs: acc.tabs, colls: acc.colls, members_write: acc.members_w });
+      const tab = READ_TAB[p];
+      if (!tab || !acc.tabs.includes(tab)) throw NO_SECTION();
+    }
     if (!write) {
       /* the sign-in does not run out on the owner: under 20 days left → a fresh 30-day session the page keeps (auth.js renewSession) */
       if (p === "/" || p === "/whoami" || p === "/me") { const fresh = await renewSession(env, me); return json(200, { ok: true, admin: true, email: actor, ...(fresh ? { token: fresh.token, expires_at: fresh.expires_at } : {}) }); }
@@ -99,6 +126,7 @@ export async function handleAdmin(request, env) {
       throw err(404, "not_found", "غير موجود / not found");
     }
     const b = await readJson(request, 16384);
+    if (acc) await portalWriteOk(env, acc, p, b);
     if (p === "/members") return json(201, await addMember(env, actor, b, ih));
     /* site edits (functions/_lib/content.js): a draft, then «نشر» / «تراجع» */
     if (p === "/content") { const e = await saveDraft(env, actor, b); await audit(env, actor, "content_draft", `${e.coll} ${e.key}`, null, e, ih); return json(201, { ok: true, edit: e }); }
