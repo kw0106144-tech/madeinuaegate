@@ -17,6 +17,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import path from "node:path";
 import crypto from "node:crypto";
+import { isSourceKey, SOURCE_KINDS } from "../functions/_lib/hide-source.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, "_stage"));
@@ -41,6 +42,9 @@ const empty = v => (Array.isArray(v) ? [] : typeof v === "number" ? null : v ===
 export const titleOf = (kind, x) => s(kind === "tend" ? x[3] : kind === "rfq" ? x[2] : kind === "pr" ? x[1] : x.title_ar).slice(0, 24);
 export const idOf = (kind, x) => s(kind === "tend" || kind === "rfq" || kind === "pr" ? x[0] : kind === "aw" || kind === "nw" ? x.date + "|" + s(x.title_ar).slice(0, 40) : x.ref || x.title_ar);
 
+/* «اقفل المصدر» (owner 2026-12-17, functions/_lib/hide-source.js): a tender's / an RFQ's source (its name, its links) is emptied
+   in the public file AND left out of the members' details: nobody outside the team sees it; the repository keeps it */
+const hid = (kind, f) => SOURCE_KINDS.includes(kind) && isSourceKey(kind, f);
 /* one list → [teaser list, {key: patch}] */
 export function split(kind, list) {
   const seen = {}, det = {}, pub = [];
@@ -52,11 +56,11 @@ export function split(kind, list) {
     let t;
     if (Array.isArray(x)) {
       t = x.slice();
-      for (const c of LOCK[kind]) if (c < t.length) { patch[c] = t[c]; t[c] = empty(t[c]); }
+      for (const c of LOCK[kind]) if (c < t.length) { if (!hid(kind, String(c))) patch[c] = t[c]; t[c] = empty(t[c]); }
       if (kind === "pr" && Array.isArray(t[14])) { patch[14] = x[14]; t[14] = x[14].map(u => [Array.isArray(u) ? u[0] : "", ""]); }
     } else {
       t = { ...x };
-      for (const f of Object.keys(t)) if (LOCK[kind].includes(f) || LOCKED_NAME.test(f)) { patch[f] = t[f]; t[f] = empty(t[f]); }
+      for (const f of Object.keys(t)) if (LOCK[kind].includes(f) || LOCKED_NAME.test(f) || hid(kind, f)) { if (!hid(kind, f)) patch[f] = t[f]; t[f] = empty(t[f]); }
       if (kind === "nw") t.locked = true;
       if (kind === "ri") patch._m = s(x.market); // the server gives a plan only the markets it includes
     }
@@ -138,8 +142,44 @@ function main() {
     }
   }
   if (leaks) die(leaks + " locked value(s) are still in the public data files");
+
+  /* 5. «اقفل المصدر»: no source link of a tender / an RFQ in the members' details, nor anywhere in the built site */
+  for (const kind of SOURCE_KINDS) for (const key of Object.keys(D[kind])) for (const f of Object.keys(D[kind][key])) if (hid(kind, f)) die("source field " + f + " of " + kind + " " + key + " in the members' details");
+  const srcLinks = new Set();
+  const addSrc = (kind, x) => { if (!x) return; for (const f of Array.isArray(x) ? (kind === "tend" ? [11] : [8]).map(String) : Object.keys(x)) if (hid(kind, f)) { const v = s(x[f]).trim(); if (/^https?:\/\//.test(v)) srcLinks.add(v); } };
+  (box.MIGTEND || []).forEach(x => addSrc("tend", x)); (box.MIGRFQ || []).forEach(x => addSrc("rfq", x));
+  (R.tenders || []).forEach(x => addSrc("rt", x)); (R.tenders_intl || []).forEach(x => addSrc("ri", x));
+  /* the hosts are the tenders' and RFQs' sites; an award's link is often a news article, so only the award's own link is checked */
+  const tenderLinks = new Set(srcLinks);
+  (R.awards || []).forEach(x => addSrc("aw", x));
+  /* our own pages (the old site's addresses on the platform's domain) and links that are public elsewhere (a news item's) are fine */
+  const own = u => { try { return /(^|\.)madein[a-z]*gate\.[a-z.]+$|(^|\.)madesaudi\.org$|(^|\.)madeinqatar\.qa$|\.pages\.dev$/.test(new URL(u).hostname); } catch (e) { return false; } };
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.(html|js|json|xml|txt)$/.test(e.name) ? [path.join(d, e.name)] : []);
+  /* the sites the tenders / RFQs come from (their hosts); a page that links one of them deep (a notice, a registration page) gives the source away */
+  const host = u => { try { return new URL(u).hostname.replace(/^www\./, "").toLowerCase(); } catch (e) { return ""; } };
+  const srcHosts = new Set([...tenderLinks].filter(u => !own(u)).map(host).filter(Boolean));
+  const deep = u => { if (own(u) || allowed.has(u) || !srcHosts.has(host(u))) return false; try { const x = new URL(u); return srcLinks.has(u) || x.pathname.replace(/\/+$/, "") !== "" || x.search !== ""; } catch (e) { return false; } };
+  /* the English dictionary carries the translations of the details too: an entry that names a source page goes */
+  const i18n = path.join(OUT, "data", "i18n-en.js");
+  if (fs.existsSync(i18n)) {
+    const raw = fs.readFileSync(i18n, "utf8"), m = /^([\s\S]*?window\.I18N_EN=)(\{[\s\S]*\})(;\s*)$/.exec(raw);
+    if (m) {
+      const dict = JSON.parse(m[2]); let cut = 0;
+      for (const k of Object.keys(dict)) if ([k, String(dict[k])].some(t => [...t.matchAll(/https?:\/\/[^\s"'<>\\)]+/g)].some(x => deep(x[0])))) { delete dict[k]; cut++; }
+      if (cut) { fs.writeFileSync(i18n, m[1] + JSON.stringify(dict) + m[3]); console.log("opps_split: " + cut + " English translation(s) that named a tender's source page taken out"); }
+    }
+  }
+  /* the page of official references (useful-links) lists the portals by name on purpose: it is no tender's source */
+  const REF_PAGES = new Set(["useful-links.html"]);
+  let srcLeaks = 0;
+  for (const f of walk(OUT)) {
+    if (REF_PAGES.has(path.relative(OUT, f))) continue;
+    const txt = fs.readFileSync(f, "utf8").replace(/\\\//g, "/");
+    for (const m of txt.matchAll(/https?:\/\/[^\s"'<>\\)]+/g)) if (deep(m[0])) { if (srcLeaks++ < 8) console.error("opps_split: source link still in " + path.relative(OUT, f) + ": " + m[0].slice(0, 80)); }
+  }
+  if (srcLeaks) die(srcLeaks + " source link(s) of tenders / RFQs are still in the built site");
   const n = k => Object.keys(D[k]).length;
-  console.log(`opps_split: members-only details of ${n("tend") + n("rt") + n("ri")} tenders, ${n("rfq")} RFQs, ${n("aw")} awards, ${n("pr")} projects, ${n("nw")} procurement news moved to functions/_gen/opps.js (${(body.length / 1024) | 0} KB, v ${v}); ${checked} values checked, none public; intl markets: ${Object.keys(mk).join(",")}`);
+  console.log(`opps_split: members-only details of ${n("tend") + n("rt") + n("ri")} tenders, ${n("rfq")} RFQs, ${n("aw")} awards, ${n("pr")} projects, ${n("nw")} procurement news moved to functions/_gen/opps.js (${(body.length / 1024) | 0} KB, v ${v}); ${checked} values checked, none public; ${srcLinks.size} source links of tenders / RFQs / awards kept out of the site; intl markets: ${Object.keys(mk).join(",")}`);
 }
 
 if (import.meta.url === "file://" + process.argv[1]) main();
