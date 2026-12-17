@@ -552,8 +552,8 @@ export function preparedFor(email, company, nowMs = Date.now()) {
   const p = PREPARED.find(x => (dom && x.domains.includes(dom)) || (co && x.names.some(re => re.test(co))));
   if (!p) return null;
   const day = uaeDay(nowMs);
-  /* «اقفل المصدر» (owner 2026-12-17, hide-source.js): a tender's or an RFQ's original link stays with the team, never in the member's list */
-  const items = p.items.map(it => ({ ...it, ...(it.kind === "tender" || it.kind === "rfq" ? { source: "" } : {}), state: itemState(it, day), days_left: DAY.test(it.deadline || "") ? daysBetween(day, it.deadline) : null }))
+  /* «اقفل المصدر» (owner 2026-12-17, hide-source.js): a tender's original link stays with the team (an RFQ keeps its own), never in the member's list */
+  const items = p.items.map(it => ({ ...it, ...(it.kind === "tender" ? { source: "" } : {}), state: itemState(it, day), days_left: DAY.test(it.deadline || "") ? daysBetween(day, it.deadline) : null }))
     .sort((a, b) => (ORDER[a.state] - ORDER[b.state]) || String(a.deadline || "9").localeCompare(String(b.deadline || "9")));
   const count = s => items.filter(x => x.state === s).length;
   return { key: p.key, company: p.company, activity_ar: p.activity_ar, activity_en: p.activity_en, sectors: p.sectors, gathered: p.gathered, day,

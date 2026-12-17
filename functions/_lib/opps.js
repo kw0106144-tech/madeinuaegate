@@ -90,7 +90,7 @@ export async function handleOpps(request, env) {
   const onlyWeb = kinds.length === 1 && kinds[0] === "web";
   const data = await oppsData();
   if (!data && !onlyWeb) return err(503, "opps_off", "التفاصيل غير متاحة مؤقتاً / details temporarily unavailable");
-  /* «اقفل المصدر» (owner 2026-12-17): never a tender's or an RFQ's source, even if a build let one through (hide-source.js) */
+  /* «اقفل المصدر» (owner 2026-12-17): never a tender's source (an RFQ keeps its own), even if a build let one through (hide-source.js) */
   const d = scrubOpps(data ? forPlan(data, plan, kinds) : {});
   /* the opportunities found outside and published (webopps.js): the details of the markets his plan includes */
   if (!kinds.length || kinds.includes("web")) {

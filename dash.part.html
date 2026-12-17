@@ -325,7 +325,7 @@ body.lg-on{overflow:hidden}
           '<span class="sub">' + (KD[it.kind] ? esc(KD[it.kind]) + ' · ' : '') + '<b style="color:' + s[1] + '">' + s[0] + '</b>' + (it.stage ? ' · ' + L('المرحلة: ', 'Stage: ') + esc(it.stage) : '') + (it.deadline ? " · " + L("آخر موعد ", "closing ") + '<span class="num" dir="ltr">' + esc(it.deadline) + '</span>' : "") +
           (it.fit === "partial" ? " · " + L("قريبة من نشاطكم وليست منتجكم الأساسي", "near your activity, not your core product") : "") +
           (it.fit === "estimated" ? " · " + L("احتياج تقديري: لا يوجد طلب شراء منشور لمنتجاتكم في هذا المشروع", "estimated need: no purchase request for your products is published for this project") : "") +
-          (it.source && it.kind !== "tender" && it.kind !== "rfq" ? ' · <a href="' + esc(it.source) + '" target="_blank" rel="noopener nofollow">' + L("المصدر", "Source") + '</a>' : "") + '</span></div></div>';
+          (it.source && it.kind !== "tender" ? ' · <a href="' + esc(it.source) + '" target="_blank" rel="noopener nofollow">' + L("المصدر", "Source") + '</a>' : "") + '</span></div></div>';
       }).join("") + '</div>';
   }
   var V = {
