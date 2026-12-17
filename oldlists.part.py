@@ -208,7 +208,7 @@ function detail(o) {
     body = head + '<dl>' + dlRow(KIND === "t" ? "رقم المنافسة" : "رقم الطلب", o.ref ? '<bdi dir="ltr" class="num">' + esc(o.ref) + '</bdi>' : "") + dlRow("نوع الطرح", x.procurement_type ? '<span translate="no">' + esc(x.procurement_type) + '</span>' : "") +
       dlRow("الجهة", o.ent ? bi(o.ent, o.ente) : "") + dlRow("السوق", mkName(o.mk)) + dlRow(o.mk === "local" ? "الإمارة" : "البلد", bi(o.pl, o.ple)) + dlRow("النشاط", o.sec ? bi(o.sec, o.sece) : "") +
       dlRow("تاريخ النشر", o.pub) + dlRow("آخر موعد", o.close || "—") + dlRow("القيمة التقديرية", v ? '<bdi dir="ltr">' + fmt(v) + (cur ? " " + esc(cur) : "") + '</bdi>' : "") +
-'</dl>'' + (o.to && o.to !== o.ti && o.to !== o.te ? '<p class="muted" translate="no" dir="auto" style="margin:0;font-size:.86rem">' + esc(o.to) + '</p>' : '') + act +
+      '</dl>' + (o.to && o.to !== o.ti && o.to !== o.te ? '<p class="muted" translate="no" dir="auto" style="margin:0;font-size:.86rem">' + esc(o.to) + '</p>' : '') + act +
       (o.oid && FULL ? '<a class="btn btn-line btn-sm" href="opportunity.html#' + esc(o.oid) + '" style="align-self:flex-start">صفحة الفرصة على المنصة</a>' : '') +
       '<small class="muted">للاستفسار عن هذه الفرصة أو المساعدة في التقديم، تواصل مع فريق المنصة.</small>';
   } else if (KIND === "t") {

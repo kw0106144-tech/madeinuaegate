@@ -157,8 +157,12 @@ function main() {
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.(html|js|json|xml|txt)$/.test(e.name) ? [path.join(d, e.name)] : []);
   /* the sites the tenders / RFQs come from (their hosts); a page that links one of them deep (a notice, a registration page) gives the source away */
   const host = u => { try { return new URL(u).hostname.replace(/^www\./, "").toLowerCase(); } catch (e) { return ""; } };
-  const srcHosts = new Set([...tenderLinks].filter(u => !own(u)).map(host).filter(Boolean));
-  const deep = u => { if (own(u) || allowed.has(u) || !srcHosts.has(host(u))) return false; try { const x = new URL(u); return srcLinks.has(u) || x.pathname.replace(/\/+$/, "") !== "" || x.search !== ""; } catch (e) { return false; } };
+  /* a news site that the public pages cite anyway (a news item, a company's press) is no tender portal: only its exact tender links count */
+  const pubHosts = new Set([...allowed].filter(u => typeof u === "string" && /^https?:/.test(u)).map(host));
+  const srcHosts = new Set([...tenderLinks].filter(u => !own(u)).map(host).filter(h => h && !pubHosts.has(h)));
+  const deep = u => { if (own(u) || allowed.has(u) || !(srcHosts.has(host(u)) || srcLinks.has(u))) return false; try { const x = new URL(u); const p = x.pathname.replace(/\/+$/, "").replace(/^\/(en|ar)$/i, "");
+    /* a company's home page (the buyer's own site, as its profile links it) is no tender notice */
+    return p !== "" || x.search !== ""; } catch (e) { return false; } };
   /* the English dictionary carries the translations of the details too: an entry that names a source page goes */
   const i18n = path.join(OUT, "data", "i18n-en.js");
   if (fs.existsSync(i18n)) {
@@ -169,13 +173,14 @@ function main() {
       if (cut) { fs.writeFileSync(i18n, m[1] + JSON.stringify(dict) + m[3]); console.log("opps_split: " + cut + " English translation(s) that named a tender's source page taken out"); }
     }
   }
-  /* the page of official references (useful-links) lists the portals by name on purpose: it is no tender's source */
+  /* the site may cite a buyer's own pages (a company profile, an industrial zone): only a tender's / an RFQ's / an award's own link counts here;
+     the page of official references (useful-links) lists the portals on purpose */
   const REF_PAGES = new Set(["useful-links.html"]);
   let srcLeaks = 0;
   for (const f of walk(OUT)) {
     if (REF_PAGES.has(path.relative(OUT, f))) continue;
     const txt = fs.readFileSync(f, "utf8").replace(/\\\//g, "/");
-    for (const m of txt.matchAll(/https?:\/\/[^\s"'<>\\)]+/g)) if (deep(m[0])) { if (srcLeaks++ < 8) console.error("opps_split: source link still in " + path.relative(OUT, f) + ": " + m[0].slice(0, 80)); }
+    for (const m of txt.matchAll(/https?:\/\/[^\s"'<>\\)]+/g)) if (srcLinks.has(m[0]) && deep(m[0])) { if (srcLeaks++ < 8) console.error("opps_split: source link still in " + path.relative(OUT, f) + ": " + m[0].slice(0, 80)); }
   }
   if (srcLeaks) die(srcLeaks + " source link(s) of tenders / RFQs are still in the built site");
   const n = k => Object.keys(D[k]).length;
