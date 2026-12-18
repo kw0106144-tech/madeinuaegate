@@ -1,0 +1,47 @@
+name: tax-design-preview
+
+# Before / after pictures of the public sector tree (master-taxonomy) for the owner's design review (khaled 2026-12-18). It builds main and
+# this branch on the runner, serves each from 127.0.0.1 with an in-memory copy of the taxonomy schema (tools/tax_design_screens.mjs) and
+# keeps the pictures as an artifact. It deploys nothing and touches no database, live or staging. Remove before the branch is merged.
+on:
+  push:
+    branches: ["claude/taxonomy-redesign"]
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Tests (Functions)
+        run: node --test functions/_tests/*.test.mjs
+      - name: Build main and this branch
+        run: |
+          set -euo pipefail
+          MIG_OVERLAY_PULL=0 bash deploy/build.sh "$RUNNER_TEMP/after"
+          git worktree add "$RUNNER_TEMP/main-src" origin/main
+          (cd "$RUNNER_TEMP/main-src" && MIG_OVERLAY_PULL=0 bash deploy/build.sh "$RUNNER_TEMP/before")
+      - name: Pictures
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-audit --no-fund playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node tools/tax_design_screens.mjs "$RUNNER_TEMP/before" shots/before
+          node tools/tax_design_screens.mjs "$RUNNER_TEMP/after" shots/after
+          ls -la shots/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tax-design-${{ github.sha }}
+          path: shots/
+          retention-days: 14
