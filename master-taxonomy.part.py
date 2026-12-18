@@ -46,8 +46,8 @@ PAGES['master-taxonomy'] = ('التصنيف الموحد لمنصات Made in', 
 /* the sector tree */
 .tt { display: flex; flex-direction: column; gap: 12px; }
 .tt-sum:empty, #ttMsg:empty, .tt-crumb:empty { display: none; }
-.tt-tiles { display: flex; flex-wrap: wrap; background: var(--sunken); border-radius: 12px; padding: 4px; gap: 4px; }
-.tt-tile { flex: 1 1 110px; background: var(--surface); border-radius: 9px; padding: 8px 12px; min-width: 0; display: flex; flex-direction: column; }
+.tt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); background: var(--sunken); border-radius: 12px; padding: 4px; gap: 4px; }
+.tt-tile { background: var(--surface); border-radius: 9px; padding: 8px 12px; min-width: 0; display: flex; flex-direction: column; }
 .tt-tile b { font-size: 1.15rem; line-height: 1.3; color: var(--fg); font-variant-numeric: tabular-nums; } .tt-tile span { color: var(--muted); font-size: .78rem; line-height: 1.4; }
 .tt-tile.g b { color: var(--green); } .tt-tile.w { background: #FFF8E8; } .tt-tile.w b { color: #A16207; }
 .tt-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: sticky; top: 0; z-index: 3; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 8px; box-shadow: 0 2px 10px rgba(15, 23, 42, .04); }
@@ -122,7 +122,7 @@ html.tt-lock, html.tt-lock body { overflow: hidden; }
 .tt-rh { margin: 14px 0 6px; font-size: .85rem; color: var(--fg); display: flex; align-items: center; gap: 6px; } .tt-rh:first-child { margin-top: 0; }
 .tt-rh .tt-n { font-size: .74rem; font-weight: 800; color: var(--green); background: var(--green-soft); border-radius: 99px; padding: 0 8px; }
 .tt-rec { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; } .tt-rec:last-child { border-bottom: 0; }
-.tt-rec > a { font-weight: 700; line-height: 1.5; color: var(--fg); } .tt-rec > a:hover { color: var(--green); }
+.tt-det .tt-rec > a { font-weight: 700; line-height: 1.5; color: var(--fg); } .tt-det .tt-rec > a:hover { color: var(--green); }
 .tt-rm { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: .78rem; color: var(--muted); }
 .tt-more { margin-top: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--green); border-radius: 99px; padding: 5px 16px; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .tt-more:hover { border-color: var(--green); }
@@ -136,10 +136,13 @@ html.tt-lock, html.tt-lock body { overflow: hidden; }
   .tt-row { padding-block: 10px; } .tt-meta { flex-basis: 100%; justify-content: flex-start; margin-inline-start: 40px; }
   .tt-acts { flex: 1 1 100%; } .tt-acts .tx-btn { flex: 1 1 0; background: var(--sunken); }
 }
-@media (max-width: 520px) { .tx-top { padding: 16px; border-radius: 16px; } .tx-t { padding-inline: 10px; } .tx-t b { font-size: 1.1rem; } .tx-t span { font-size: .72rem; } }
+@media (max-width: 520px) { .tx-top { padding: 16px; border-radius: 16px; } .tx-ts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 0; }
+  .tx-t, .tx-t:first-child { padding-inline: 10px; border-inline-start: 1px solid rgba(255, 255, 255, .28); } .tx-t:nth-child(3n + 1) { padding-inline-start: 0; border-inline-start: 0; }
+  .tx-t b { font-size: 1.1rem; } .tx-t span { font-size: .74rem; } .tt-acts .tx-btn { min-height: 36px; } }
 @media (min-width: 960px) {
   .tt-main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(360px, .8fr); gap: 16px; align-items: start; }
-  .tt-det, .tt-det.open { display: block; position: sticky; top: 76px; inset: auto; z-index: auto; max-height: calc(100vh - 190px); overflow: auto; background: var(--surface);
+  .tt-tree { max-height: calc(100vh - 200px); min-height: 420px; overflow: auto; scrollbar-width: thin; }
+  .tt-det, .tt-det.open { display: block; position: static; inset: auto; z-index: auto; max-height: calc(100vh - 200px); min-height: 420px; overflow: auto; scrollbar-width: thin; background: var(--surface);
     border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 24px rgba(15, 23, 42, .05); padding: 18px 20px 24px; }
   .tt-sh { display: none; } .tt-back.open { display: none; }
   .tt-row { flex-wrap: nowrap; } .tt-meta { flex: 0 1 auto; max-width: 45%; }
