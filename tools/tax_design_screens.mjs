@@ -44,6 +44,8 @@ if (mode === "serve") { console.log(base); } else {
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
     await page.goto(base + "/master-taxonomy.html" + (lang === "en" ? "?lang=en" : ""), { waitUntil: "load" });
     await page.waitForSelector('#ttTree [role="treeitem"]', { timeout: 20000 });
+    // the site-wide assistant's greeting covers part of any page; close it as a visitor would, so the page itself shows
+    await page.waitForSelector(".shk-bx", { timeout: 8000 }).then(() => page.click(".shk-bx")).catch(() => {});
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${out}/${lang}-${name}-1-top.png` });
     for (const id of ["G01", "S023"]) { await page.locator(`[data-ttt="${id}"]`).click(); await page.waitForSelector(`#ttTree [data-tt="${id}"][aria-expanded="true"]`); }
