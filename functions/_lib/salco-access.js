@@ -103,7 +103,7 @@ export async function salcoGate(context) {
     const sent = await sendMail(env, { to: OWNER_TO, subject: "تعيين كلمة مرور صفحة فرص Salco Woods", log: { kind: "salco_setup", company: "", what: "set-password link" },
       text: "اسم المستخدم: " + SW_USER + "\n\nاختار كلمة المرور من الرابط ده (مرة واحدة، صالح 24 ساعة):\n" + link + "\n\nبعدها افتح الصفحة: " + url.origin + "/salco-woods",
       html: '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.8"><p>اسم المستخدم: <b dir="ltr">' + SW_USER + '</b></p><p>اختار كلمة المرور من الرابط ده (مرة واحدة، صالح 24 ساعة):<br><a href="' + link + '">تعيين كلمة المرور</a></p><p>بعدها افتح الصفحة: <a href="' + url.origin + '/salco-woods">' + url.origin + '/salco-woods</a></p></div>' });
-    if (!sent || !sent.sent) return shell("رابط كلمة المرور", '<h1>ماتبعتش</h1><p>الإيميل ماتبعتش دلوقتي.</p>', 502);
+    if (!sent || !sent.sent) { await env.DB.prepare("DELETE FROM salco_setup WHERE th = ?").bind(await sha(t)).run(); return shell("رابط كلمة المرور", '<h1>ماتبعتش</h1><p>الإيميل ماتبعتش دلوقتي (' + esc(String((sent && sent.error) || "?").slice(0, 80)) + ').</p>', 503); }
     return shell("رابط كلمة المرور", '<h1>الرابط اتبعت</h1><p>رابط تعيين كلمة المرور اتبعت لإيميل صاحب المنصة.</p>');
   }
   if (path === "/salco-access/setup") {
