@@ -21,7 +21,9 @@ export const WEB_SOURCE_KINDS = Object.freeze(["tenders", "tender"]);
 /* owner correction 2026-12-17 (khaled: «طلبات عروض اسعار عادي ... دي للعملاء كده عشان بيتواصلوا»): an RFQ keeps its source as before;
    only tenders (government, semi-government, any other) and their awards hide it. A radar row filed as an RFQ (category "rfq") among
    REAL.tenders / tenders_intl carries _r in its members' details, so the server keeps its link too. */
-export const keepsSource = x => !!x && typeof x === "object" && !Array.isArray(x) && x.category === "rfq";
+/* owner 2026-12-20 (khaled: «ارفعهم بدون مصدر»): an RFQ / buyer request that the team copied onto the platform from a marketplace or
+   another listing carries hide_source: true, and hides its source like a tender (the platform's own page is the request). */
+export const keepsSource = x => !!x && typeof x === "object" && !Array.isArray(x) && x.category === "rfq" && x.hide_source !== true;
 export function isSourceKey(kind, key) {
   if (key === "_t" || key === "_m" || key === "_r") return false;
   if (/^\d+$/.test(key)) return (SOURCE_COL[kind] || []).includes(Number(key));

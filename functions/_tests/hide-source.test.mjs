@@ -10,6 +10,7 @@ test("source keys of tenders are dropped, the rest stays; RFQs keep their source
   for (const k of ["source_url", "source_name", "detail_url", "via", "official"]) assert.equal(isSourceKey("rt", k), true, k);
   for (const k of ["entity_ar", "title_ar", "closing_date", "_t", "_m", "_r"]) assert.equal(isSourceKey("rt", k), false, k);
   assert.equal(keepsSource({ category: "rfq" }), true); assert.equal(keepsSource({ category: "tender" }), false); assert.equal(keepsSource(["x"]), false);
+  assert.equal(keepsSource({ category: "rfq", hide_source: true }), false); // a buyer request copied onto the platform (owner 2026-12-20)
   const d = scrubOpps({
     tend: { A: { 4: "entity", 11: "https://portal.example/notice", _t: 1 } },
     rfq: { B: { 3: "x", 8: "https://x.example" } },
