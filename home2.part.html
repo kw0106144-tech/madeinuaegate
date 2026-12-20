@@ -1475,6 +1475,14 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
 /* home videos (owner 2026-12-20): a click plays the film in its card; one plays at a time */
 (function () {
   var c = document.querySelectorAll(".miuv");
+  /* English site (owner 2026-12-20): the English cut of each film and its poster */
+  if (window.MIGLANG === "en") for (var j = 0; j < c.length; j++) {
+    var ve = c[j].querySelector("video"), se = ve && ve.querySelector("source");
+    if (!ve || !se) continue;
+    se.setAttribute("src", se.getAttribute("src").replace(/\.mp4/, "-en.mp4"));
+    ve.setAttribute("poster", ve.getAttribute("poster").replace(/\.jpg/, "-en.jpg"));
+    ve.load();
+  }
   function go(e) {
     var v = e.querySelector("video");
     if (!v || e.className.indexOf(" on") >= 0) return;
