@@ -607,6 +607,9 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
 .dl .pr { display: flex; gap: 6px; align-items: baseline; } .dl .pr b { color: #B42318; font-size: .95rem; } .dl .pr s { color: var(--muted); font-size: .74rem; }
 .dl .sl { font-size: .68rem; color: var(--green); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spimg { display: block; width: 100%; height: 100%; aspect-ratio: 1; background-size: 1000% 1000%; background-repeat: no-repeat; background-color: #fff; }
+/* home videos (owner 2026-12-20): two 45 s films play in place */
+.miuv video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #04190E; }
+.miuv.on .play, .miuv.on .cap, .miuv.on .sound { display: none; }
 </style>
 
 <div class="scroll-prog" id="sprog"></div><button class="totop" id="totop" aria-label="العودة للأعلى">↑</button>
@@ -677,8 +680,8 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
     <div class="wrap">
       <div class="sh" style="justify-content:center;text-align:center"><div style="align-items:center"><span class="eb">فيديو تعريفي</span><h2>من التسجيل إلى أول صفقة</h2><p>فيديوهات المنصة والمركز الإعلامي.</p></div></div>
       <div class="vids">
-        <a class="vid" href="media-center.html#videos" style="color:#fff;display:block"><span class="bg" style="background-image:url(img/hero-poster.jpg)"></span><span class="sound">🔇 شغّل الصوت</span><span class="play"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><div class="cap"><b>من المصنع الإماراتي إلى الأسواق الخليجية والعالمية</b><span class="chip chip-gold">فيلم المنصة</span></div></a>
-        <a class="vid" href="media-center.html#videos" style="color:#fff;display:block"><span class="bg" style="background-image:url(img/m0.jpg)"></span><span class="sound">🔇 شغّل الصوت</span><span class="play"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><div class="cap"><b>لقاءات وجولات مرئية في القطاع الصناعي الإماراتي</b><span class="chip chip-gold">المرئيات</span></div></a>
+        <div class="vid miuv" role="button" tabindex="0" aria-label="تشغيل الفيديو" style="color:#fff;display:block"><video preload="none" playsinline poster="img/miu-film.jpg"><source src="media/miu-film.mp4" type="video/mp4"></video><span class="sound">⏱ 0:45</span><span class="play"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><div class="cap"><b>من المصنع الإماراتي إلى الأسواق الخليجية والعالمية</b><span class="chip chip-gold">فيلم المنصة</span></div></div>
+        <div class="vid miuv" role="button" tabindex="0" aria-label="تشغيل الفيديو" style="color:#fff;display:block"><video preload="none" playsinline poster="img/miu-steps.jpg"><source src="media/miu-steps.mp4" type="video/mp4"></video><span class="sound">⏱ 0:45</span><span class="play"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><div class="cap"><b>من التسجيل إلى أول صفقة… خطوة بخطوة</b><span class="chip chip-gold">خطوات التسجيل</span></div></div>
       </div>
       <div class="vacts"><a class="btn btn-gold" href="dashboard.html">سجّل مصنعك الآن</a><a class="btn" style="background:rgba(255,255,255,.12);color:#fff" href="#steps">رحلة الصفقة</a><a class="btn" style="background:rgba(255,255,255,.12);color:#fff" href="dashboard.html#tenders">تصفح المناقصات</a></div>
     </div>
@@ -1465,5 +1468,23 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
   })();
 
 
+})();
+</script>
+
+<script>
+/* home videos (owner 2026-12-20): a click plays the film in its card; one plays at a time */
+(function () {
+  var c = document.querySelectorAll(".miuv");
+  function go(e) {
+    var v = e.querySelector("video");
+    if (!v || e.className.indexOf(" on") >= 0) return;
+    for (var i = 0; i < c.length; i++) { var o = c[i].querySelector("video"); if (o && c[i] !== e) o.pause(); }
+    e.className += " on"; v.setAttribute("controls", "controls");
+    try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (x) {}
+  }
+  for (var i = 0; i < c.length; i++) (function (e) {
+    e.addEventListener("click", function () { go(e); });
+    e.addEventListener("keydown", function (k) { if (k.keyCode === 13 || k.keyCode === 32) { k.preventDefault(); go(e); } });
+  })(c[i]);
 })();
 </script>
