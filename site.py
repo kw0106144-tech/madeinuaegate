@@ -35,6 +35,7 @@ exec(open(B + 'master-taxonomy.part.py', encoding='utf-8').read())  # master-tax
 exec(open(B + 'e2e.part.py', encoding='utf-8').read())  # e2e.html: the end-to-end staging test report, staging only (functions/_lib/e2e.js)
 # exec(open(B + 'admin.part.py', encoding='utf-8').read())
 exec(open(B + 'legal.part.py', encoding='utf-8').read())
+exec(open(B + 'salco.part.py', encoding='utf-8').read())  # salco-woods.html: the Salco Woods opportunities (noindex)
 exec(open(B + 'oldlists.part.py', encoding='utf-8').read())
 exec(open(B + 'company.part.py', encoding='utf-8').read())
 exec(open(B + 'sellers.part.py', encoding='utf-8').read())
