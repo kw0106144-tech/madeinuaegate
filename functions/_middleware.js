@@ -18,6 +18,7 @@ import { blocked } from "./_lib/guard.js";
 import { followupTick } from "./_lib/rfq-followup.js";
 import { dailyTick } from "./_lib/member-daily.js";
 import { COPIER, PROBE, WP_OLD, screen, apiScreen, stopPage } from "./_lib/shield.js";
+import { salcoGate } from "./_lib/salco-access.js";
 export { COPIER };
 let NEXT_TICK = 0;   // this isolate's next follow-up tick (ms)
 
@@ -135,6 +136,8 @@ export async function onRequest(context) {
   if (url.hostname.toLowerCase() === "www." + APEX && (m === "GET" || m === "HEAD"))
     return new Response(null, { status: 301, headers: { Location: "https://" + APEX + path + url.search, "Cache-Control": "public, max-age=86400" } });
   if (PROBE.test(path) && !path.startsWith("/media/")) { await blocked(env, request, "probe", wait); return plain(403, "Forbidden"); }
+  // salco-woods.html and its sign-in (functions/_lib/salco-access.js): the page only with a valid session (khaled 2026-12-20)
+  if (!api) { const g = await salcoGate(context); if (g) { const gh = new Headers(g.headers); for (const k in SEC) if (!gh.has(k)) gh.set(k, SEC[k]); return new Response(g.body, { status: g.status, statusText: g.statusText, headers: gh }); } }
   if (api) {
     const s = apiScreen(request, { path });
     if (s) { if (s.first) await blocked(env, request, "burst", wait); return apiBusy(s.retry); }
