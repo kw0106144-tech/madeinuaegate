@@ -4,11 +4,16 @@
    false and nothing is sent (functions/_lib/auth.js answers 503 mail_off).
    Sender: «منصة صنع في الإمارات» <no-reply@madeinuaegate.ae> — the owner must verify madeinuaegate.ae in his Resend account
    (Resend → Domains: the SPF / DKIM records it shows go into the domain's DNS), else Resend refuses every message (403).
-   Never logs an address, a subject or a body: only the provider's status. */
+   Never logs an address, a subject or a body: only the provider's status.
+   Our own mail server (owner 2026-12-21, «شغل ده بس الي من سرفرنا»): when the Pages secret MAIL_RELAY_TOKEN is set, every message goes
+   to the relay on the VPS (srv2142320, /var/www/html/mua-mail-*.php, header X-Relay-Token) → Postfix → DKIM d=madeinuaegate.ae →
+   BulkResponse, from the same no-reply@madeinuaegate.ae. Resend is then not used. Same as Made in Saudi (madesaudi.org, 2026-12-08). */
 export const SENDER = Object.freeze({ name: "منصة صنع في الإمارات", email: "no-reply@madeinuaegate.ae" });
 const RESEND_URL = "https://api.resend.com/emails";
 
-export const mailOn = env => !!String((env && env.RESEND_API_KEY) || "").trim();
+const RELAY_URL = "https://srv2142320.hstgr.cloud/mua-mail-383b6f.php";
+const relayOn = env => !!String((env && env.MAIL_RELAY_TOKEN) || "").trim();
+export const mailOn = env => relayOn(env) || !!String((env && env.RESEND_API_KEY) || "").trim();
 const clip = (s, n) => String(s == null ? "" : s).slice(0, n);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 /* RFC 5322 display name: quoted when it holds a special character */
@@ -61,12 +66,14 @@ async function deliver(env, m) {
   const hdr = {};
   if (m.headers && typeof m.headers === "object") for (const [k, v] of Object.entries(m.headers)) if (HEADER_OK.test(k) && v) hdr[k] = line1(v, 900);
   const att = Array.isArray(m.attachments) && m.attachments.length ? m.attachments.map(a => ({ filename: clip(a.filename, 120), content: String(a.content || "") })) : null;
+  const replyTo = m.replyTo || String((env && env.MAIL_REPLY_TO) || "info@madeinuaegate.ae");
+  if (relayOn(env)) return viaRelay(env, m, replyTo, att, hdr);
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), att ? 30000 : 10000);
   try {
     const r = await fetch(RESEND_URL, {
       method: "POST", signal: ctl.signal,
       headers: { Authorization: "Bearer " + String(env.RESEND_API_KEY).trim(), "Content-Type": "application/json", ...(m.id ? { "Idempotency-Key": clip(m.id, 200) } : {}) },
-      body: JSON.stringify({ from: fmtFrom(SENDER), to: [m.to], reply_to: m.replyTo || String((env && env.MAIL_REPLY_TO) || "info@madeinuaegate.ae"), subject: clip(m.subject, 200), text: m.text, html: m.html, ...(att ? { attachments: att } : {}), ...(Object.keys(hdr).length ? { headers: hdr } : {}) }),
+      body: JSON.stringify({ from: fmtFrom(SENDER), to: [m.to], reply_to: replyTo, subject: clip(m.subject, 200), text: m.text, html: m.html, ...(att ? { attachments: att } : {}), ...(Object.keys(hdr).length ? { headers: hdr } : {}) }),
     });
     let j = {}; try { j = (await r.json()) || {}; } catch (e) { /* empty body */ }
     if (!r.ok || !j.id) { console.warn("mail: resend refused", r.status, clip(j.name || "", 60)); return { sent: false, error: "resend " + r.status }; }
@@ -74,6 +81,24 @@ async function deliver(env, m) {
   } catch (e) {
     console.warn("mail: resend unreachable", clip(e && e.name, 40));
     return { sent: false, error: "resend unreachable" };
+  } finally { clearTimeout(tm); }
+}
+
+/* the VPS relay: one message per POST, {ok:true, id} when Postfix took it (id = its queue id) */
+async function viaRelay(env, m, replyTo, att, hdr) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), att ? 30000 : 12000);
+  try {
+    const r = await fetch(RELAY_URL, {
+      method: "POST", signal: ctl.signal,
+      headers: { "X-Relay-Token": String(env.MAIL_RELAY_TOKEN).trim(), "Content-Type": "application/json" },
+      body: JSON.stringify({ from: SENDER.email, from_name: SENDER.name, to: String(m.to).trim(), reply_to: replyTo, subject: clip(m.subject, 200), text: m.text || "", html: m.html || "", ...(att ? { attachments: att.slice(0, 5) } : {}), ...(Object.keys(hdr).length ? { headers: hdr } : {}) }),
+    });
+    let j = {}; try { j = (await r.json()) || {}; } catch (e) { /* empty body */ }
+    if (!r.ok || !j.ok || !j.id) { console.warn("mail: relay refused", r.status, clip(j.error || "", 60)); return { sent: false, error: "relay " + r.status }; }
+    return { sent: true, id: clip(j.id, 100) };
+  } catch (e) {
+    console.warn("mail: relay unreachable", clip(e && e.name, 40));
+    return { sent: false, error: "relay unreachable" };
   } finally { clearTimeout(tm); }
 }
 

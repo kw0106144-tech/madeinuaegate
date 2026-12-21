@@ -140,7 +140,7 @@ unset HAVE
 
 # ---- Pages secrets kept in this repository's GitHub secrets (never printed; set before the upload so this deployment uses them) ----
 echo "### Pages secrets" >> "$SUM"
-for NAME in ANAM_API_KEY NGENIUS_API_KEY NGENIUS_OUTLET_REF NGENIUS_WEBHOOK_SECRET WEBSEARCH_KEY RESEND_API_KEY AUTH_SECRET; do
+for NAME in ANAM_API_KEY NGENIUS_API_KEY NGENIUS_OUTLET_REF NGENIUS_WEBHOOK_SECRET WEBSEARCH_KEY RESEND_API_KEY MAIL_RELAY_TOKEN AUTH_SECRET; do
   VAL="${!NAME:-}"
   if [ -n "$VAL" ]; then
     if printf '%s' "$VAL" | $WR pages secret put "$NAME" --project-name "$PAGES_PROJECT" >/dev/null 2>"$TMP/secret.err"; then echo "secret $NAME: set"; echo "- $NAME: set" >> "$SUM"; else echo "secret $NAME: FAILED"; echo "- $NAME: **could not be set**" >> "$SUM"; fi
