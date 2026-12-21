@@ -61,6 +61,7 @@ jobs:
           NGENIUS_WEBHOOK_SECRET: ${{ secrets.NGENIUS_WEBHOOK_SECRET }}
           WEBSEARCH_KEY: ${{ secrets.WEBSEARCH_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_RELAY_TOKEN: ${{ secrets.MAIL_RELAY_TOKEN }}  # owner 2026-12-21: site e-mail through our VPS
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
           SHEIKHA_CONNECT_CODE: ${{ secrets.SHEIKHA_CONNECT_CODE }}
           NGENIUS_ENV: ${{ vars.NGENIUS_ENV || 'live' }}  # owner 2026-11-26: the keys are live; a repository variable NGENIUS_ENV=sandbox switches back

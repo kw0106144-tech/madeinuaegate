@@ -148,7 +148,7 @@ export async function onRequest(context) {
   }
   const res = await context.next();
   if (api) return apiOut(res);
-  if (wait && m === "GET" && env && env.DB && env.RESEND_API_KEY && Date.now() >= NEXT_TICK) { NEXT_TICK = Date.now() + 240e3; wait(followupTick(env, url.origin).catch(() => null)); wait(dailyTick(env, url.origin).catch(() => null)); }
+  if (wait && m === "GET" && env && env.DB && (env.RESEND_API_KEY || env.MAIL_RELAY_TOKEN) && Date.now() >= NEXT_TICK) { NEXT_TICK = Date.now() + 240e3; wait(followupTick(env, url.origin).catch(() => null)); wait(dailyTick(env, url.origin).catch(() => null)); }
   if (res.status === 404 && (m === "GET" || m === "HEAD")) {
     const to = legacyTarget(await legacyMap(env, url), url);
     if (to) { try { await res.body?.cancel(); } catch (e) { /* ignore */ } return new Response(null, { status: 301, headers: { ...SEC, Location: to, "Cache-Control": "public, max-age=3600" } }); }
