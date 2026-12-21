@@ -79,3 +79,21 @@ test("salco-woods: the admin's own session sets the password; anybody else is re
     assert.equal((await salcoGate({ request: new Request(ORIGIN + "/salco-woods", { headers: { Cookie: ck } }), env, next: async () => new Response(PAGE) })).status, 401);
   } finally { mail.restore(); }
 });
+
+test("salco-woods: a phone's form post (Origin: null) signs in; another site's post is refused", async () => {
+  const env = envOf({ RESEND_API_KEY: "re_test_dummy" }), mail = mockResend();
+  const rq = (path, { method = "GET", token, body } = {}) => new Request(ORIGIN + path, { method, headers: { "CF-Connecting-IP": "203.0.113.10", ...(token ? { Authorization: "Bearer " + token } : {}), ...(body !== undefined ? { "Content-Type": "application/json" } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  try {
+    const admin = SETTINGS.find(s => s[0] === "email")[4];
+    await handleAuth(rq("/api/auth/request", { method: "POST", body: { email: admin, lang: "ar" } }), env);
+    const t = (await (await handleAuth(rq("/api/auth/verify", { method: "POST", body: { email: admin, code: mail.code() } }), env)).json()).token;
+    const pw = "test-only-pw-789";
+    assert.equal((await salcoGate({ request: rq("/salco-access/owner-set", { method: "POST", token: t, body: { p: pw, p2: pw } }), env, next: async () => new Response(PAGE) })).status, 200);
+    const post = (hdr, u = SW_USER) => salcoGate({ request: new Request(ORIGIN + "/salco-access/login", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "CF-Connecting-IP": "203.0.113.11", ...hdr }, body: new URLSearchParams({ u, p: pw }).toString() }), env, next: async () => new Response(PAGE) });
+    assert.equal((await post({ Origin: "null", "Sec-Fetch-Site": "same-origin" })).status, 303, "in-app browser");
+    assert.equal((await post({})).status, 303, "no Origin, no Sec-Fetch-Site");
+    assert.equal((await post({ Origin: "https://evil.example" })).status, 403);
+    assert.equal((await post({ Origin: "null", "Sec-Fetch-Site": "cross-site" })).status, 403);
+    assert.equal((await post({ Origin: ORIGIN }, admin.toUpperCase())).status, 303, "the admin mailbox works as the username too");
+  } finally { mail.restore(); }
+});

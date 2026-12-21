@@ -47,7 +47,7 @@ async function validSession(env, request) {
   const r = await row(env).catch(() => null); if (!r) return false;
   return same(sig || "", await hmac(r.skey, SW_USER + "|" + exp));
 }
-const SEC = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" };
+const SEC = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "same-origin", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function shell(title, inner, status = 200, extra = {}) {
   const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>' + esc(title) + ' – صنع في الإمارات</title><style>body{margin:0;font:16px/1.7 system-ui,"Segoe UI",Tahoma,sans-serif;background:#f4f7f5;color:#1d2a22;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}main{background:#fff;border:1px solid #dfe7e1;border-radius:16px;padding:26px 22px;width:min(100%,380px);box-shadow:0 10px 30px -18px rgba(0,0,0,.3)}h1{font-size:1.25rem;margin:0 0 6px;color:#00532a}p{margin:0 0 14px;color:#51605a;font-size:.95rem}label{display:block;font-weight:700;margin:12px 0 4px}input{width:100%;box-sizing:border-box;font:inherit;padding:11px 12px;border:1px solid #c9d4cc;border-radius:10px}button{margin-top:18px;width:100%;font:inherit;font-weight:800;border:0;border-radius:10px;padding:12px;background:#00843d;color:#fff;cursor:pointer}.err{background:#fde8e6;color:#8a2a20;border-radius:10px;padding:9px 12px;font-weight:700}.ok{background:#e3f7ea;color:#0b6b35;border-radius:10px;padding:9px 12px;font-weight:700}small{color:#6b7a72}</style></head><body><main>' + inner + '</main></body></html>';
@@ -61,6 +61,13 @@ function loginForm(err, status = 200) {
 const FAILS = new Map();   // ip → [count, until]
 function slowed(ip) { const f = FAILS.get(ip); return f && f[0] >= 8 && f[1] > Date.now(); }
 function fail(ip) { const f = FAILS.get(ip) || [0, 0]; FAILS.set(ip, [f[1] > Date.now() ? f[0] + 1 : 1, Date.now() + 15 * 60e3]); if (FAILS.size > 5000) FAILS.clear(); }
+/* a sign-in sent from this site's own form: mobile and in-app browsers send «Origin: null» on a form post (and some send none); then
+   the browser's own Sec-Fetch-Site says where it came from. A post from another site is still refused. */
+function fromSite(request, url) {
+  const o = request.headers.get("Origin") || "", sfs = (request.headers.get("Sec-Fetch-Site") || "").toLowerCase();
+  if (o && o !== "null") return o === url.origin;
+  return !sfs || sfs === "same-origin" || sfs === "none";
+}
 async function form(request) { try { return Object.fromEntries(new URLSearchParams(await request.text())); } catch (e) { return {}; } }
 
 /* null: not ours, go on. A Response: answer with it. */
@@ -73,18 +80,18 @@ export async function salcoGate(context) {
     if (m !== "GET" && m !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
     if (await validSession(env, request).catch(() => false)) {
       const res = await context.next();
-      const h = new Headers(res.headers); h.set("Cache-Control", "no-store, private"); h.set("X-Robots-Tag", "noindex, nofollow"); h.set("Referrer-Policy", "no-referrer");
+      const h = new Headers(res.headers); h.set("Cache-Control", "no-store, private"); h.set("X-Robots-Tag", "noindex, nofollow"); h.set("Referrer-Policy", "same-origin");
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
     }
     return loginForm("", 401);
   }
   if (path === "/salco-access/login") {
     if (m !== "POST") return Response.redirect(url.origin + "/salco-woods", 303);
-    const o = request.headers.get("Origin"); if (o && o !== url.origin) return loginForm("الطلب مش من الموقع.", 403);
+    if (!fromSite(request, url)) return loginForm("الطلب مش من الموقع.", 403);
     if (slowed(ip)) return loginForm("محاولات كتير غلط. جرّب بعد ربع ساعة.", 429);
     const b = await form(request), r = await row(env).catch(() => null);
     if (!r) return loginForm("الدخول مش متاح دلوقتي.", 503);
-    const okUser = same(String(b.u || "").trim().toLowerCase(), SW_USER);
+    const un = String(b.u || "").trim().toLowerCase(), okUser = same(un, SW_USER) || isAdminEmail(env, un);
     const okPw = same(await pbkdf2(String(b.p || ""), r.salt, r.iter), r.hash);
     if (!okUser || !okPw) { fail(ip); return loginForm("اسم المستخدم أو كلمة المرور غلط.", 401); }
     FAILS.delete(ip);
@@ -123,7 +130,7 @@ export async function salcoGate(context) {
       '<label for="p2">اكتبها تاني</label><input id="p2" name="p2" type="password" autocomplete="new-password" minlength="10" required><small>10 حروف على الأقل.</small><button type="submit">حفظ</button></form>', err ? 400 : 200);
     if (m === "GET" || m === "HEAD") return box("");
     if (m !== "POST") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, POST" } });
-    const o = request.headers.get("Origin"); if (o && o !== url.origin) return box("الطلب مش من الموقع.");
+    if (!fromSite(request, url)) return box("الطلب مش من الموقع.");
     const b = await form(request), pw = String(b.p || "");
     if (pw.length < 10) return box("كلمة المرور لازم تكون 10 حروف على الأقل.");
     if (pw !== String(b.p2 || "")) return box("الكلمتين مش زي بعض.");
@@ -148,7 +155,7 @@ export async function salcoGate(context) {
   if (path === "/salco-access/owner-set") {
     const J = (st, o) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     if (m !== "POST") return J(405, { error: "POST only" });
-    const o = request.headers.get("Origin"); if (o && o !== url.origin) return J(403, { error: "origin" });
+    if (!fromSite(request, url)) return J(403, { error: "origin" });
     if (!env || !env.DB) return J(503, { error: "الخدمة مش متاحة دلوقتي." });
     if (slowed(ip)) return J(429, { error: "محاولات كتير. جرّب بعد ربع ساعة." });
     const me = await authMember(request, env).catch(() => null);
