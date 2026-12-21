@@ -50,3 +50,32 @@ test("salco-woods: link mailed to the owner only, password set once, sign-in ope
     assert.equal(page.status, 200); assert.equal(await page.text(), PAGE); assert.match(page.headers.get("Cache-Control"), /no-store/);
   } finally { mail.restore(); }
 });
+
+// the owner sets the password from his signed-in /admin session (khaled 2026-12-21: «أضيف الزرار»), no e-mail
+import { envOf } from "./pay-helpers.mjs";
+import { handleAuth } from "../_lib/auth.js";
+import { SETTINGS } from "../_lib/content.js";
+test("salco-woods: the admin's own session sets the password; anybody else is refused", async () => {
+  const env = envOf({ RESEND_API_KEY: "re_test_dummy" }), mail = mockResend();
+  const rq = (path, { method = "GET", token, body } = {}) => new Request(ORIGIN + path, { method, headers: { "CF-Connecting-IP": "203.0.113.8", ...(token ? { Authorization: "Bearer " + token } : {}), ...(body !== undefined ? { "Content-Type": "application/json" } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const C = (path, o) => ({ request: rq(path, o), env, next: async () => new Response(PAGE, { status: 200 }) });
+  try {
+    const admin = SETTINGS.find(s => s[0] === "email")[4];
+    await handleAuth(rq("/api/auth/request", { method: "POST", body: { email: admin, lang: "ar" } }), env);
+    const t = (await (await handleAuth(rq("/api/auth/verify", { method: "POST", body: { email: admin, code: mail.code() } }), env)).json()).token;
+    const page = await salcoGate(C("/salco-access/owner")); assert.equal(page.status, 200); assert.ok((await page.text()).includes("owner-set"));
+    const pw = "test-only-pw-456";
+    assert.equal((await salcoGate(C("/salco-access/owner-set", { method: "POST", body: { p: pw, p2: pw } }))).status, 401, "no session");
+    assert.equal((await salcoGate(C("/salco-access/owner-set", { method: "POST", token: "nope", body: { p: pw, p2: pw } }))).status, 401);
+    assert.equal((await salcoGate(C("/salco-access/owner-set", { method: "POST", token: t, body: { p: "short", p2: "short" } }))).status, 400);
+    const ok = await salcoGate(C("/salco-access/owner-set", { method: "POST", token: t, body: { p: pw, p2: pw } }));
+    assert.equal(ok.status, 200);
+    const login = await salcoGate({ request: new Request(ORIGIN + "/salco-access/login", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: ORIGIN, "CF-Connecting-IP": "203.0.113.9" }, body: new URLSearchParams({ u: SW_USER, p: pw }).toString() }), env, next: async () => new Response(PAGE) });
+    assert.equal(login.status, 303);
+    const ck = login.headers.get("Set-Cookie").split(";")[0];
+    assert.equal((await salcoGate({ request: new Request(ORIGIN + "/salco-woods", { headers: { Cookie: ck } }), env, next: async () => new Response(PAGE) })).status, 200);
+    /* a changed password ends the open session */
+    assert.equal((await salcoGate(C("/salco-access/owner-set", { method: "POST", token: t, body: { p: pw + "x", p2: pw + "x" } }))).status, 200);
+    assert.equal((await salcoGate({ request: new Request(ORIGIN + "/salco-woods", { headers: { Cookie: ck } }), env, next: async () => new Response(PAGE) })).status, 401);
+  } finally { mail.restore(); }
+});

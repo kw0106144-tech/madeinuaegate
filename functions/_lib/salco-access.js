@@ -4,11 +4,15 @@
    - POST /salco-access/login  → checks the username and password, sets the session cookie (7 days), back to the page;
    - GET /salco-access/request → while no password is set, the site makes a one-time link (only its SHA-256 is stored, salco_setup,
      24 hours) and mails it to the owner's address OWNER_TO (one mail per 10 minutes); nobody else ever sees the link;
-   - GET|POST /salco-access/setup?t=… → the owner sets the password himself, once, with that link (the salco_access row is the lock).
+   - GET|POST /salco-access/setup?t=… → the owner sets the password himself, once, with that link (the salco_access row is the lock);
+   - GET /salco-access/owner + POST /salco-access/owner-set → the owner sets or changes it from his signed-in /admin session, no e-mail
+     (khaled 2026-12-21: «أضيف الزرار»): the page sends the admin's own Bearer (localStorage mig-tok); the server checks the session and
+     the admin mailbox (auth.js), never a team-portal account. A new password ends every open session (new skey).
    D1 table salco_access (schema/salco-access.sql; created here too if the schema step has not run). The password is stored as
    PBKDF2-SHA256 (salt, 100 000 rounds); the session cookie is an HMAC with a random key kept in the same row, so a new password ends
    every open session. Failed sign-ins are slowed per address in this isolate. Without D1 the page stays closed. */
 import { sendMail } from "./mail.js";
+import { authMember, isAdminEmail } from "./auth.js";
 export const SW_USER = "salcowoods";
 const OWNER_TO = "m.alhusiny@gmail.com";   // khaled's reports address (owner 2026-12-20)
 const COOKIE = "sw_access";
@@ -128,6 +132,36 @@ export async function salcoGate(context) {
     await env.DB.prepare("DELETE FROM salco_setup").run();
     if (!ins || !ins.meta || ins.meta.changes !== 1) return shell("تعيين كلمة المرور", '<h1>الرابط ده مش شغال</h1><p>الرابط اتستخدم قبل كده.</p>', 410);
     return shell("تعيين كلمة المرور", '<h1>تم الحفظ</h1><div class="ok">كلمة المرور اتحفظت.</div><p style="margin-top:14px">ادخل الصفحة باسم المستخدم <b dir="ltr">' + SW_USER + '</b> وكلمة المرور اللي اخترتها.</p><p><a href="/salco-woods">فتح صفحة الفرص</a></p>');
+  }
+  if (path === "/salco-access/owner") {
+    if (m !== "GET" && m !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET" } });
+    return shell("كلمة مرور صفحة Salco Woods", '<h1>كلمة مرور صفحة Salco Woods</h1><p>للإدارة فقط، من جلسة لوحة الإدارة على الجهاز ده. اسم المستخدم: <b dir="ltr">' + SW_USER + '</b></p><div id="msg" role="status"></div>' +
+      '<form id="f"><input type="hidden" name="u" value="' + SW_USER + '" autocomplete="username"><label for="p">كلمة المرور الجديدة</label><input id="p" type="password" autocomplete="new-password" minlength="10" required>' +
+      '<label for="p2">اكتبها تاني</label><input id="p2" type="password" autocomplete="new-password" minlength="10" required><small>10 حروف على الأقل.</small><button type="submit">حفظ</button></form>' +
+      '<p style="margin-top:14px"><a href="/admin">لوحة الإدارة</a> · <a href="/salco-woods">فتح الصفحة</a></p>' +
+      '<script>(function(){var f=document.getElementById("f"),msg=document.getElementById("msg");function say(c,t){msg.className=c;msg.textContent=t;}' +
+      'var tk="";try{tk=localStorage.getItem("mig-tok")||"";}catch(e){}if(!tk){say("err","ادخل لوحة الإدارة الأول على الجهاز ده، وبعدين ارجع للصفحة دي.");}' +
+      'f.addEventListener("submit",function(e){e.preventDefault();var p=document.getElementById("p").value,p2=document.getElementById("p2").value;if(p.length<10){say("err","كلمة المرور لازم تكون 10 حروف على الأقل.");return;}if(p!==p2){say("err","الكلمتين مش زي بعض.");return;}' +
+      'say("","جاري الحفظ…");fetch("/salco-access/owner-set",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({p:p,p2:p2}),cache:"no-store"}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){return [r.status,j];});}).then(function(a){' +
+      'if(a[0]===200){f.reset();say("ok","كلمة المرور اتحفظت. ادخل الصفحة باسم المستخدم '+SW_USER+' وكلمة المرور دي.");}else if(a[0]===401||a[0]===403){say("err","جلسة الإدارة مش شغالة على الجهاز ده. ادخل لوحة الإدارة الأول.");}else{say("err",(a[1]&&a[1].error)||"ماتحفظتش، جرّب تاني.");}},function(){say("err","مافيش اتصال، جرّب تاني.");});});})();</script>');
+  }
+  if (path === "/salco-access/owner-set") {
+    const J = (st, o) => new Response(JSON.stringify(o), { status: st, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+    if (m !== "POST") return J(405, { error: "POST only" });
+    const o = request.headers.get("Origin"); if (o && o !== url.origin) return J(403, { error: "origin" });
+    if (!env || !env.DB) return J(503, { error: "الخدمة مش متاحة دلوقتي." });
+    if (slowed(ip)) return J(429, { error: "محاولات كتير. جرّب بعد ربع ساعة." });
+    const me = await authMember(request, env).catch(() => null);
+    if (!me || me._portal || !isAdminEmail(env, me.email)) { fail(ip); return J(me ? 403 : 401, { error: "للإدارة فقط." }); }
+    let b = {}; try { b = JSON.parse(await request.text()); } catch (e) { b = {}; }
+    const pw = String((b && b.p) || "");
+    if (pw.length < 10 || pw.length > 200) return J(400, { error: "كلمة المرور لازم تكون من 10 حروف على الأقل." });
+    if (pw !== String((b && b.p2) || "")) return J(400, { error: "الكلمتين مش زي بعض." });
+    await row(env);
+    const salt = rnd(16), hash = await pbkdf2(pw, salt, ITER), skey = rnd(32);
+    await env.DB.prepare("INSERT OR REPLACE INTO salco_access (user, salt, hash, iter, skey, set_at) VALUES (?, ?, ?, ?, ?, ?)").bind(SW_USER, salt, hash, ITER, skey, Date.now()).run();
+    await env.DB.prepare("DELETE FROM salco_setup").run();
+    return J(200, { ok: true, user: SW_USER });
   }
   return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 }
