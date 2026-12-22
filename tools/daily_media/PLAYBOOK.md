@@ -1,5 +1,10 @@
 # «التحديث اليومي» — the daily content update of madeinuaegate.ae
 
+**Page addresses (khaled, 2026-12-22: «مش عايز ولا منصة ولا صفحة فيها index.html»):** never write `.html`, `.htm` or `index.html`
+in an address of THIS site: not in data, pages, scripts, messages or reports (write `/tenders`, `/event#ev12`, `/`).
+`deploy/clean_urls.py` rewrites the build and `deploy/check.py` refuses a page that links one; never switch them off.
+Only the source addresses of other companies' sites keep their own ending.
+
 Every day a scheduled Claude session adds the NEW real items of the last days to the site, then pushes to `main`
 (`deploy-site` publishes it). Eight kinds of content (procurement every day for the local, Gulf and international markets: section «Procurement»; retail offers every day: section «العروض / Offers»), plus the daily market closes (section «Market prices» below):
 
@@ -8,11 +13,11 @@ Every day a scheduled Claude session adds the NEW real items of the last days to
 | Industry news | `data/real.js` → `REAL.news` | `/news/`, home page, Sheikha / Sultan search |
 | Procurement news (contract awards) | `data/real.js` → `REAL.awards` (and news items with category «مشتريات») | `/winners/`, `/news/` |
 | Project news (new projects with their latest news) | `data/projects.js` → `MIG.PROJECTS_REAL` | `/projects/`, `/project-news/` |
-| Exhibitions & events in the UAE | `data/real.js` → `REAL.events` | `/events/`, `/event.html#evN` |
+| Exhibitions & events in the UAE | `data/real.js` → `REAL.events` | `/events/`, `/event#evN` |
 | Videos | `data/videos.js` → `MIGVIDS` (+ `img/yt/<id>.jpg`) | `/videos/` |
 | Tenders & RFQs open now (this country) | `data/real.js` → `REAL.tenders` | `/tenders/`, `/rfqs/`, home «المرصد الصناعي» (tenders by region, open opportunities by sector), Fatima / Faisal search |
 | International tenders (GCC, Arab, Africa, Asia, Europe) | `data/real.js` → `REAL.tenders_intl` | `/tenders/` (markets), home counters |
-| Retail offers of the stores («العروض») | `data/offers.js` → `MIGOFFERS` (+ `MIGOUTLETS`, `img/offers/<id>.jpg`) | `/offers.html`, `/offer.html#id`, `/outlets.html`, home «آخر العروض» |
+| Retail offers of the stores («العروض») | `data/offers.js` → `MIGOFFERS` (+ `MIGOUTLETS`, `img/offers/<id>.jpg`) | `/offers`, `/offer#id`, `/outlets`, home «آخر العروض» |
 
 ## The rules (owner's decisions — never break them)
 1. **Only real, verified items.** Open every article / page yourself (curl or WebFetch) and take the date and every number from
@@ -152,7 +157,7 @@ words that is not computed (or an approved figure on the check's allow-list: the
 on two pages.
 
 ## العروض / Offers (every day — owner decision 2026-11-29)
-The retail offers of the stores (`data/offers.js` → `/offers.html`, `/offer.html#id`, `/outlets.html`, home «آخر العروض») go stale within
+The retail offers of the stores (`data/offers.js` → `/offers`, `/offer#id`, `/outlets`, home «آخر العروض») go stale within
 days: a leaflet runs one or two weeks, and an online price changes without notice. Every daily update therefore (1) re-checks every
 offer the data still holds, (2) adds the stores' new offers, and (3) lets the script remove what has ended. **Never invent or
 estimate a price, a «was» price, a discount or a date; never keep an offer you could not open today.**
@@ -228,7 +233,7 @@ null), `store_en` (exactly as in `OFFER_STORES`; the script writes `store_ar`), 
 - prints the counts in its summary line: `offers` (new), `offers_refreshed`, `offers_pruned`.
 The pages never show an ended offer even when a day is missed: `MIGOFFOK` (site.py) applies the same two date rules in the browser.
 
-After the deploy: open `/offers.html` and `/outlets.html` (and `?lang=en`): the new offers are there, each with its dates and
+After the deploy: open `/offers` and `/outlets` (and `?lang=en`): the new offers are there, each with its dates and
 «تم التحقق <today>», and no ended offer is listed.
 
 ## Market prices (every day): `REAL.market` → home ticker and `/bourse/`
