@@ -9,7 +9,7 @@
    (sheikha_fill_contact: the team follows up). Sultan talks to members who are registered already: his steps are an e-mail he approves
    (sultan_draft_email) and his company profile, which feeds his daily report (sultan_save_profile). Nothing here promises a number of
    companies, a reply, a price or an award. */
-export const RFQ_URL = "/contact.html#rfq-form", REGISTER_URL = "/register.html#basic";
+export const RFQ_URL = "/contact#rfq-form", REGISTER_URL = "/register#basic";
 const A = "sheikha", B = "sultan";
 /* the section → whose question it is: a buyer's (who makes / sells it?), a seller's (tenders, RFQs, projects, buyers), or news */
 const BUYER = new Set(["factories", "products", "zones"]);

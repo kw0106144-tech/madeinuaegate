@@ -41,7 +41,7 @@ test("without the N-Genius keys online checkout is refused with the bank-transfe
     assert.equal(env.DB.rows("SELECT action FROM pay_audit")[0].action, "checkout_refused");
     assert.equal((await view(env, s.t)).data.card, false);
     const back = await call(pay, env, `/api/pay/return/ngenius?t=${s.t}?ref=ord-1`);
-    assert.equal(back.status, 303); assert.equal(back.headers.get("Location"), "/pay.html#inv=" + s.t);
+    assert.equal(back.status, 303); assert.equal(back.headers.get("Location"), "/pay#inv=" + s.t);
     assert.equal((await call(pay, env, "/api/pay/webhook/ngenius", { method: "POST", body: { order: { reference: "ord-0001-aaaa-bbbb" } } })).status, 410);
     assert.equal(ng.calls.length, 0);
     assert.equal((await call(pay, env, "/api/pay/checkout")).status, 405);

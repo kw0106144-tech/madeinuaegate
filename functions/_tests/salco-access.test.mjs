@@ -1,4 +1,4 @@
-// salco-woods.html behind a username and password (functions/_lib/salco-access.js, khaled 2026-12-20)
+// salco-woods behind a username and password (functions/_lib/salco-access.js, khaled 2026-12-20)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { D1, ORIGIN, mockResend } from "./auth-helpers.mjs";
@@ -15,7 +15,7 @@ const ctx = (env, path, { method = "GET", form, cookie, ip = "198.51.100.9" } = 
 test("salco-woods: not ours → null; the page never goes out without a session", async () => {
   const env = { DB: new D1() };
   assert.equal(await salcoGate(ctx(env, "/tenders")), null);
-  for (const p of ["/salco-woods", "/salco-woods.html", "/salco-woods/"]) {
+  for (const p of ["/salco-woods", "/salco-woods", "/salco-woods/"]) {
     const r = await salcoGate(ctx(env, p)); const t = await r.text();
     assert.equal(r.status, 401); assert.ok(!t.includes("SECRET")); assert.ok(t.includes('name="p"'));
     assert.match(r.headers.get("X-Robots-Tag"), /noindex/);

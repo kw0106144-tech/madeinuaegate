@@ -1,4 +1,4 @@
-/* The Salco Woods opportunities page (salco-woods.html, salco.part.py) behind a username and password (khaled 2026-12-20:
+/* The Salco Woods opportunities page (salco-woods, salco.part.py) behind a username and password (khaled 2026-12-20:
    «متخليهاش تفتح لاي حد … اعملها username وباسوورد»). Handled in functions/_middleware.js before anything else answers:
    - GET /salco-woods (or .html) with a valid session cookie → the page; without one → the sign-in form (the page itself is never sent);
    - POST /salco-access/login  → checks the username and password, sets the session cookie (7 days), back to the page;

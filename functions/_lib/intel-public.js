@@ -7,7 +7,7 @@
      - RFQs (and supply requests): the request's name only;
      - procurement news (government or private): the headline only;
      - awards: the tender's name only; who won it and for how much ask to register.
-   "Asks to register" = the card's details button goes to register.html#plans, where the visitor picks a plan. Members keep the full
+   "Asks to register" = the card's details button goes to register#plans, where the visitor picks a plan. Members keep the full
    view of GET /api/intel/opps for the countries their plan includes (config/intel-access.json).
 
    GET /api/intel/public[?section=gov|semi|projects|rfq|news|awards][&region=middle_east][&country=SA][&status=open][&q=words][&page=1]

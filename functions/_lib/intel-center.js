@@ -68,7 +68,7 @@ const NEED = {
   registered: "هذا القسم للشركات والمصانع المسجلة في المنصة / This section is for companies and factories registered on the platform",
   qualified: "تفاصيل طلبات الشراء وطلبات التواصل للأعضاء المؤهلين (الباقة الأساسية فأعلى) / Purchase-request details and introductions are for qualified members (Basic and above)",
 };
-function must(t, level) { if (!t[level]) throw err(t.plan === "visitor" ? 401 : 403, level === "registered" && t.plan === "visitor" ? "unauthorized" : "plan", NEED[level], { register: "register.html#plans", tier: t }); }
+function must(t, level) { if (!t[level]) throw err(t.plan === "visitor" ? 401 : 403, level === "registered" && t.plan === "visitor" ? "unauthorized" : "plan", NEED[level], { register: "register#plans", tier: t }); }
 
 /* who is asking: null for a visitor; the staging copy lets an admin look through another plan's eyes */
 export async function viewer(request, env, url) {
@@ -297,7 +297,7 @@ export async function publicView(env) {
     },
     by_country: COUNTRIES.map((c) => ({ ...cname(c), buyers: Number((byC.find((x) => x.c === c) || {}).n) || 0 })),
     by_sector: byS.map((x) => ({ key: x.k, ar: (BUYER_SECTORS[x.k] || ["", ""])[0], en: (BUYER_SECTORS[x.k] || ["", x.k])[1], buyers: Number(x.n) || 0 })),
-    labels: Object.keys(LABELS).map(lab), register: "register.html#plans",
+    labels: Object.keys(LABELS).map(lab), register: "register#plans",
   };
 }
 
@@ -481,7 +481,7 @@ export async function handleIntelCenter(request, env) {
         supply_sectors: SECTOR_KEYS.map((k) => ({ key: k, ar: sectorName(k, "ar"), en: sectorName(k, "en") })), stages: STAGES, plans: PLANS } });
     if (M === "POST") {
       if (p !== "/connections") throw err(404, "not_found", "غير موجود / not found");
-      if (!m) throw err(401, "unauthorized", "سجّل الدخول أولاً / sign in first", { register: "register.html#plans" });
+      if (!m) throw err(401, "unauthorized", "سجّل الدخول أولاً / sign in first", { register: "register#plans" });
       sameOrigin(request, url);
       return send(await connect(env, m, t, await readJson(request, 8192), await ipHash(request, env)), 201);
     }

@@ -22,9 +22,9 @@ function freshEnv(over = {}) {
 let fetches = 0;
 globalThis.fetch = async () => { fetches++; throw new Error("network used"); };
 const INDEX = { factories: [
-  { id: "x1", name: "مصنع عام للمواسير (مصدر عام)", products: "مواسير HDPE ومواسير PVC", sector: "البلاستيك", kind: "public_source", url: "/company.html#x1" },
-  { id: "7", name: "شركة من الموقع القديم", products: "أنابيب بولي إيثيلين", sector: "البلاستيك", kind: "member", url: "/company.html#7" },
-  { id: "x2", name: "مصنع ألمنيوم", products: "سبائك ألمنيوم", sector: "المعادن", kind: "public_source", url: "/company.html#x2" },
+  { id: "x1", name: "مصنع عام للمواسير (مصدر عام)", products: "مواسير HDPE ومواسير PVC", sector: "البلاستيك", kind: "public_source", url: "/company#x1" },
+  { id: "7", name: "شركة من الموقع القديم", products: "أنابيب بولي إيثيلين", sector: "البلاستيك", kind: "member", url: "/company#7" },
+  { id: "x2", name: "مصنع ألمنيوم", products: "سبائك ألمنيوم", sector: "المعادن", kind: "public_source", url: "/company#x2" },
 ] };
 const rows = (env, sql, ...a) => env.DB.rows(sql, ...a);
 const n = (env, sql, ...a) => rows(env, sql, ...a)[0].n;

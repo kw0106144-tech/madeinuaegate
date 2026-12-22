@@ -29,7 +29,7 @@ export async function onRequest(context) {
     if (p === "/api/pay/webhook/ngenius" && cardOn(env)) return m === "POST" ? json(200, await webhook(env, request, await readJson(request, 65536))) : json(405, { error: "POST only", code: "method" });
     if (p === "/api/pay/return/ngenius") {
       const t = /^[A-Za-z0-9_-]{32}$/.exec(String(url.searchParams.get("t") || "").split("?")[0]);
-      return new Response(null, { status: 303, headers: { Location: "/pay.html" + (t ? "#inv=" + t[0] : ""), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+      return new Response(null, { status: 303, headers: { Location: "/pay" + (t ? "#inv=" + t[0] : ""), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
     }
     if (p === "/api/pay/webhook/ngenius") return json(410, BANK_ONLY_OLD);
     return json(404, { error: "not found", code: "not_found" });

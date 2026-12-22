@@ -84,16 +84,16 @@ export function mediaRows(pub, day) {
   const since = new Date(Date.parse(day + "T00:00:00Z") - MDAILY.videoDays * 864e5).toISOString().slice(0, 10);
   const ev = (pub.events || []).filter(e => e && e.id && DAY.test(String(e.end_date || e.start_date || "")) && String(e.end_date || e.start_date) >= day)
     .map(e => ({ id: "ev:" + e.id, title: String(e.name_ar || ""), place: EM[e.region_code] || String(e.city || ""), date: String(e.start_date || ""), sector: String(e.sector_ar || ""),
-      about: String(e.about_ar || "").slice(0, 300), open_url: "/event.html#" + encodeURIComponent(e.id) }));
+      about: String(e.about_ar || "").slice(0, 300), open_url: "/event#" + encodeURIComponent(e.id) }));
   const vd = (pub.videos || []).filter(v => v && v.id && DAY.test(String(v.date || "")) && v.date >= since && v.date <= day)
-    .map(v => ({ id: "yt:" + v.id, title: String(v.title_ar || ""), date: String(v.date), sector: String(v.category_ar || ""), place: EM[v.emirate] || "", open_url: "/videos.html" }));
+    .map(v => ({ id: "yt:" + v.id, title: String(v.title_ar || ""), date: String(v.date), sector: String(v.category_ar || ""), place: EM[v.emirate] || "", open_url: "/videos" }));
   return ev.concat(vd).filter(x => x.title);
 }
 export function offerRows(pub, day) {
   return (pub.offers || []).filter(o => o && o.id && offerInForce(o, day) && Number(o.price_aed) > 0).map(o => {
     const was = Number(o.old_price_aed) > Number(o.price_aed) ? ` (بدلاً من ${o.old_price_aed})` : "";
     return { id: "of:" + o.id, title: `${String(o.product_ar || "")} — ${o.price_aed} درهم${was}`, store: String(o.store_ar || ""), brand: String(o.brand || ""),
-      sector: String(o.category_ar || ""), place: (o.cities_ar || []).join("، "), deadline: DAY.test(String(o.valid_to || "")) ? o.valid_to : "", open_url: "/offer.html#" + encodeURIComponent(o.id) };
+      sector: String(o.category_ar || ""), place: (o.cities_ar || []).join("، "), deadline: DAY.test(String(o.valid_to || "")) ? o.valid_to : "", open_url: "/offer#" + encodeURIComponent(o.id) };
   }).filter(x => x.title);
 }
 
@@ -119,7 +119,7 @@ export async function memberPicks(env, origin, m, nowMs, seen) {
   take("news", news.filter(n => !n.members_only), MDAILY.perSection.news);
   /* contract awards */
   const aws = await awards(env, origin), det = full ? ((await oppsData()) || { d: {} }).d.aw || {} : {};
-  take("awards", aws.map(a => ({ id: a.key, title: a.title, place: a.place, date: a.date, ...(full && det[a.key] ? { winner: det[a.key].winner_ar || "", entity: det[a.key].awarding_entity_ar || "" } : { members_only: !full }), open_url: "/winners.html" })),
+  take("awards", aws.map(a => ({ id: a.key, title: a.title, place: a.place, date: a.date, ...(full && det[a.key] ? { winner: det[a.key].winner_ar || "", entity: det[a.key].awarding_entity_ar || "" } : { members_only: !full }), open_url: "/winners" })),
     MDAILY.perSection.awards);
   /* the media and the retail offers: public, whole for every plan */
   const pub = await publicData(env, origin), day = uaeDay(nowMs);
@@ -167,10 +167,10 @@ export function memberDailyLines(m, picked, act, hide) {
     if (act.pending.length) {
       A.push(`• طلبات تنتظر ردّكم: ${act.pending.length}`); E.push(`• Requests waiting for your answer: ${act.pending.length}`);
       for (const p of act.pending) { A.push(`  - ${p.ref}: ${p.title}`); E.push(`  - ${p.ref}: ${p.title}`); }
-      A.push(`  ردّوا من لوحة المصنع: ${SITE}/dashboard.html#myrfq`); E.push(`  Answer from your dashboard: ${SITE}/dashboard.html#myrfq`);
+      A.push(`  ردّوا من لوحة المصنع: ${SITE}/dashboard#myrfq`); E.push(`  Answer from your dashboard: ${SITE}/dashboard#myrfq`);
     }
   }
-  if (!full && n) { A.push("\nتفاصيل الفرص (الجهة الطارحة والمستندات والقيمة) لمشتركي الباقة الأساسية فأعلى: " + SITE + "/register.html#basic"); E.push("\nThe details of the opportunities (issuing entity, documents, value) are for the Basic plan or above: " + SITE + "/register.html#basic"); }
+  if (!full && n) { A.push("\nتفاصيل الفرص (الجهة الطارحة والمستندات والقيمة) لمشتركي الباقة الأساسية فأعلى: " + SITE + "/register#basic"); E.push("\nThe details of the opportunities (issuing entity, documents, value) are for the Basic plan or above: " + SITE + "/register#basic"); }
   return { n, ar: A, en: E, groups };
 }
 
@@ -183,7 +183,7 @@ export function composeMemberDaily(m, picked, act, stop, day) {
   const subject = n ? `تقريركم اليومي: ${n} جديد يطابق نشاطكم · ${day}` : `تقريركم اليومي: نشاطكم على المنصة · ${day}`;
   return { n, subject, ...bilingual({ lang: "ar", ar: A.join("\n"), en: E.join("\n"), stop,
     footAr: "منصة صنع في الإمارات — التقرير اليومي لأعضاء المنصة المسجّلين.", footEn: "Made in UAE Gate — the daily report of the platform's registered members.",
-    button: { url: SITE + "/dashboard.html", ar: "افتح لوحة المصنع", en: "Open your dashboard" } }) };
+    button: { url: SITE + "/dashboard", ar: "افتح لوحة المصنع", en: "Open your dashboard" } }) };
 }
 
 /* the members the morning report serves (sultan-daily.js dailyRun: a partner plan in force, his «إيقاف» of Sultan's report not pressed) */

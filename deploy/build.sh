@@ -97,6 +97,9 @@ node --preserve-symlinks --preserve-symlinks-main "$SRC/tools/build_index.mjs" "
 if [ -s "$TMP/overlay.json" ]; then python3 -I "$ROOT/tools/overlay_bake.py" html "$TMP/overlay.json" "$OUT"; fi
 rm -f "$OUT/data/sheikha-index.json"
 
+# no page address shows a file extension (khaled 2026-12-22): every internal link of the pages, the scripts and the Functions' data
+python3 "$ROOT/deploy/clean_urls.py" "$OUT" "$ROOT/functions/_gen"
+
 # a changed script or stylesheet reaches visitors at once
 python3 "$ROOT/deploy/bust.py" "$OUT"
 

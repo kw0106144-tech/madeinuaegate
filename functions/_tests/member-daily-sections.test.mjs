@@ -13,9 +13,9 @@ import { onRequest as gate } from "../_middleware.js";
 
 const INDEX = {
   tenders: [
-    { id: "G1", kind: "gov", title: "توريد مقاطع ألمنيوم لمبنى حكومي", buyer: "بلدية دبي", market: "ae", place: "دبي", sector: "المعادن", deadline: "2099-12-20", status: "open", url: "/tenders.html" },
-    { id: "S1", kind: "semi-gov", title: "توريد كابلات ألمنيوم لمحطة تحويل", buyer: "هيئة كهرباء ومياه دبي (ديوا)", market: "ae", place: "دبي", sector: "الكهرباء", deadline: "2099-12-18", status: "open", url: "/tenders.html" },
-    { id: "S2", kind: "semi-gov", title: "صيانة مكيفات", buyer: "شركة مرافق", market: "ae", place: "دبي", sector: "تكييف", deadline: "2099-12-18", status: "open", url: "/tenders.html" },
+    { id: "G1", kind: "gov", title: "توريد مقاطع ألمنيوم لمبنى حكومي", buyer: "بلدية دبي", market: "ae", place: "دبي", sector: "المعادن", deadline: "2099-12-20", status: "open", url: "/tenders" },
+    { id: "S1", kind: "semi-gov", title: "توريد كابلات ألمنيوم لمحطة تحويل", buyer: "هيئة كهرباء ومياه دبي (ديوا)", market: "ae", place: "دبي", sector: "الكهرباء", deadline: "2099-12-18", status: "open", url: "/tenders" },
+    { id: "S2", kind: "semi-gov", title: "صيانة مكيفات", buyer: "شركة مرافق", market: "ae", place: "دبي", sector: "تكييف", deadline: "2099-12-18", status: "open", url: "/tenders" },
   ],
   rfqs: [], projects: [], news: [], factories: [], products: [], zones: [],
 };
@@ -75,9 +75,9 @@ test("the daily e-mail lists all six sections: semi-government tenders on their 
     assert.match(ar, /مناقصات جديدة تطابق نشاطك:\n• توريد مقاطع ألمنيوم لمبنى حكومي — بلدية دبي/);
     assert.match(ar, /مناقصات شبه حكومية \(الشركات الحكومية والمرافق\):\n• توريد كابلات ألمنيوم لمحطة تحويل — هيئة كهرباء ومياه دبي \(ديوا\)/);
     assert.doesNotMatch(b, /صيانة مكيفات/, "only what matches his activity");
-    assert.match(ar, /معارض وفعاليات وفيديوهات:/); assert.match(b, /معرض الألمنيوم والواجهات 2026/); assert.match(b, /event\.html#alu-expo-2026/);
+    assert.match(ar, /معارض وفعاليات وفيديوهات:/); assert.match(b, /معرض الألمنيوم والواجهات 2026/); assert.match(b, /event#alu-expo-2026/);
     assert.match(b, /جولة في مصنع ألمنيوم في جبل علي/); assert.doesNotMatch(b, /ملتقى الألمنيوم القديم|فيديو ألمنيوم قديم/, "no ended event, no old video");
-    assert.match(ar, /عروض التجزئة السارية اليوم:\n• سلم ألمنيوم 6 درجات — 199 درهم \(بدلاً من 249\) — إيس/); assert.match(b, /offer\.html#ace-alu-ladder/);
+    assert.match(ar, /عروض التجزئة السارية اليوم:\n• سلم ألمنيوم 6 درجات — 199 درهم \(بدلاً من 249\) — إيس/); assert.match(b, /offer#ace-alu-ladder/);
     assert.doesNotMatch(b, /سلم ألمنيوم قديم|مقلاة ألمنيوم/, "no offer that ended or was not re-checked");
     assert.match(b, /Semi-government tenders \(state-owned companies and utilities\):/); assert.match(b, /Exhibitions, events and videos:/); assert.match(b, /Retail offers in force today:/);
     /* the company-data plan: the tender teasers (no issuer), the public media and offers whole */

@@ -111,7 +111,7 @@ describe("link-guard", () => {
       ["https://goo.gl/a", "shortener"], ["https://madeinqatar.qa@evil.example/", "userinfo"], ["https://files.example.com/invoice.exe", "download"], ["https://x.example/a.zip", "download"],
       ["https://x.example/?q=" + "%41".repeat(30), "long_encoded"]];
     for (const [u, why] of cases) assert.ok(linkRisk(u).includes(why), u + " → " + linkRisk(u).join(","));
-    for (const u of ["https://madeinegyptgate.com/factories/", "https://www.madeinuaegate.ae/register.html", "https://www.ezzsteel.com/products", "www.elsewedyelectric.com"]) assert.deepEqual(linkRisk(u), [], u);
+    for (const u of ["https://madeinegyptgate.com/factories/", "https://www.madeinuaegate.ae/register", "https://www.ezzsteel.com/products", "www.elsewedyelectric.com"]) assert.deepEqual(linkRisk(u), [], u);
     for (const d of OWN_DOMAINS) assert.equal(isLookalike(d), false, d);
   });
   test("findLinks: schemes, www and bare hosts; e-mail addresses, sizes and versions are not links", () => {

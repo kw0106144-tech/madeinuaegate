@@ -64,7 +64,7 @@ test("/api/intel/opps: visitor 401, profile and basic 403, an ended plan 403 pla
   try {
     seed(env);
     let r = await G(env, "");
-    assert.equal(r.status, 401); assert.equal(r.j.code, "unauthorized"); assert.equal(r.j.register, "register.html#plans");
+    assert.equal(r.status, 401); assert.equal(r.j.code, "unauthorized"); assert.equal(r.j.register, "register#plans");
     r = await G(env, "", { token: "v2.bad.token.1.x" }); assert.equal(r.status, 401);
     for (const p of ["profile", "basic"]) {
       const t = await signIn(env, n, p + "@f.ae", p);
