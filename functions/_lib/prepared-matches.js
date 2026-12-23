@@ -122,7 +122,7 @@ export const PREPARED = Object.freeze([
         "entity": "تحقيق عام",
         "published": "",
         "deadline": "2026-10-10",
-        "source": "https://madeinsaudigate.com/tender-item/%d8%af%d8%b9%d9%88%d8%a9-%d9%84%d8%aa%d9%82%d8%af%d9%8a%d9%85-%d8%a7%d9%84%d8%b9%d8%b7%d8%a7%d8%a1%d8%a7%d8%aa-%d9%84%d8%aa%d9%88%d8%b1%d9%8a%d8%af-%d9%88%d8%aa%d8%b1%d9%83%d9%8a%d8%a8-%d8%a8%d9%88/",
+        "source": "",
         "fit": "direct"
       },
       {
@@ -134,7 +134,7 @@ export const PREPARED = Object.freeze([
         "entity": "محمية الامام عبد العزيز بن محمد",
         "published": "",
         "deadline": "2026-10-22",
-        "source": "https://madeinsaudigate.com/tender-item/%d8%af%d8%b9%d9%88%d8%a9-%d9%84%d8%aa%d9%82%d8%af%d9%8a%d9%85-%d8%a7%d9%84%d8%b9%d8%b7%d8%a7%d8%a1%d8%a7%d8%aa-%d9%84%d8%a8%d9%86%d8%a7%d8%a1-%d8%a7%d9%84%d8%b3%d9%8a%d8%a7%d8%ac-%d8%a7%d9%84%d8%a3/",
+        "source": "",
         "fit": "direct"
       },
       {
@@ -146,7 +146,7 @@ export const PREPARED = Object.freeze([
         "entity": "جامعة الأمير سطام بن عبد العزيز",
         "published": "",
         "deadline": "2026-11-21",
-        "source": "https://madeinsaudigate.com/tender-item/%d8%af%d8%b9%d9%88%d8%a9-%d9%84%d8%aa%d9%82%d8%af%d9%8a%d9%85-%d8%a7%d9%84%d8%b9%d8%b7%d8%a7%d8%a1%d8%a7%d8%aa-%d9%84%d8%aa%d9%88%d8%b1%d9%8a%d8%af-%d9%88%d8%aa%d8%b1%d9%83%d9%8a%d8%a8-%d8%a3%d8%ac-4/",
+        "source": "",
         "fit": "partial"
       },
       {
@@ -158,7 +158,7 @@ export const PREPARED = Object.freeze([
         "entity": "",
         "published": "2026-09-09",
         "deadline": "",
-        "source": "https://madeinsaudigate.com/industrial-rfqs/%d9%8a%d8%ac%d8%a8-%d8%a7%d8%b3%d8%aa%d9%87%d8%af%d8%a7%d9%81-%d8%a7%d9%84%d8%b4%d8%b1%d9%83%d8%a7%d8%aa-%d8%a7%d9%84%d9%85%d8%aa%d8%ae%d8%b5%d8%b5%d8%a9-%d9%81%d9%8a-%d8%a3%d9%86%d8%b8%d9%85%d8%a9-2/",
+        "source": "",
         "fit": "direct"
       },
       {
@@ -422,7 +422,7 @@ export const PREPARED = Object.freeze([
         "entity": "الهيئة السعودية للمياه",
         "published": "",
         "deadline": "2026-11-11",
-        "source": "https://madeinsaudigate.com/tender-item/%d8%af%d8%b9%d9%88%d8%a9-%d9%84%d8%aa%d9%82%d8%af%d9%8a%d9%85-%d8%a7%d9%84%d8%b9%d8%b7%d8%a7%d8%a1%d8%a7%d8%aa-%d9%84%d8%b5%d9%8a%d8%a7%d9%86%d8%a9-%d9%83%d8%a7%d9%85%d9%8a%d8%b1%d8%a7%d8%aa-%d8%a7/",
+        "source": "",
         "fit": "partial"
       },
       {
