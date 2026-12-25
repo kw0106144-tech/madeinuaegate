@@ -29,7 +29,7 @@ const die = m => { console.error("opps_split: " + m); process.exit(1); };
 export const LOCK = {
   tend: [4, 7, 8, 11],                                   // data/oldtend.js MIGTEND: entity, booklet fee, bond, official link
   rfq: [3, 4, 5, 8],                                     // data/oldrfq.js MIGRFQ: details, delivery place, quantity, link
-  rt: ["entity_ar", "entity_en", "procurement_type", "estimated_value_aed", "estimated_value_sar", "estimated_value", "currency", "source_name", "source_url", "detail_url", "via"],
+  rt: ["entity_ar", "entity_en", "procurement_type", "doc_fee_aed", "estimated_value_aed", "estimated_value_sar", "estimated_value", "currency", "source_name", "source_url", "detail_url", "via"],
   ri: ["entity_ar", "entity_en", "procurement_type", "estimated_value", "estimated_value_aed", "currency", "source_name", "source_url", "detail_url", "via"],
   aw: ["winner_ar", "winner_en", "awarding_entity_ar", "awarding_entity_en", "value_aed_million", "value_sar_million", "value_million", "currency", "source_url"],
   pr: [6, 7, 8, 9, 12, 13, 15, 17],                      // data/projects.js PROJECTS_REAL: value, owner, contractor, consultant, progress, packages, source, the parties' official contacts (14: texts of the updates)

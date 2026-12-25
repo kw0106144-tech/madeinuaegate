@@ -105,7 +105,7 @@ test("taxonomy covers every sector string of the site's data", () => {
   for (const [k, v] of Object.entries(ctx.REAL || {})) if (Array.isArray(v) && k !== "market") v.forEach((x) => x && add(x.sector_ar || x.sector, k));
   ((ctx.MIG || {}).PROJECTS_REAL || []).forEach((p) => add(p.sector_ar || p.sector || p.type, "projects"));
   // general labels with no single industry (kept explicit so a new uncovered string fails here)
-  const GENERAL = new Set(["العلامات التجارية الخاصة والتصنيع التعاقدي"]);
+  const GENERAL = new Set(["العلامات التجارية الخاصة والتصنيع التعاقدي", "التأمين"]);  // insurance: a service, no industry of the 29
   const miss = [...seen].filter(([s]) => !GENERAL.has(s) && !sectorsOf(s).length).map(([s, f]) => f + ": " + s);
   assert.ok(seen.size > 400, "sector strings found: " + seen.size);
   assert.deepEqual(miss, []);

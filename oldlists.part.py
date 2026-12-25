@@ -209,7 +209,7 @@ function detail(o) {
     if (link && window.MIGOWN && MIGOWN(link)) link = "";
     body = head + '<dl>' + dlRow(KIND === "t" ? "رقم المنافسة" : "رقم الطلب", o.ref ? '<bdi dir="ltr" class="num">' + esc(o.ref) + '</bdi>' : "") + dlRow("نوع الطرح", x.procurement_type ? '<span translate="no">' + esc(x.procurement_type) + '</span>' : "") +
       dlRow("الجهة", o.ent ? bi(o.ent, o.ente) : "") + dlRow("السوق", mkName(o.mk)) + dlRow(o.mk === "local" ? "الإمارة" : "البلد", bi(o.pl, o.ple)) + dlRow("النشاط", o.sec ? bi(o.sec, o.sece) : "") +
-      dlRow("تاريخ النشر", o.pub) + dlRow("آخر موعد", o.close || "—") + dlRow("القيمة التقديرية", v ? '<bdi dir="ltr">' + fmt(v) + (cur ? " " + esc(cur) : "") + '</bdi>' : "") +
+      dlRow("تاريخ النشر", o.pub) + dlRow("آخر موعد", o.close || "—") + dlRow("رسوم وثائق المناقصة", x.doc_fee_aed ? '<span>' + fmt(x.doc_fee_aed) + ' درهم</span>' : "") + dlRow("القيمة التقديرية", v ? '<bdi dir="ltr">' + fmt(v) + (cur ? " " + esc(cur) : "") + '</bdi>' : "") +
       (KIND === "t" || x.hide_source === true ? "" : dlRow("المصدر", x.source_name ? '<span translate="no">' + esc(x.source_name) + '</span>' : "")) + '</dl>' + (o.to && o.to !== o.ti && o.to !== o.te ? '<p class="muted" translate="no" dir="auto" style="margin:0;font-size:.86rem">' + esc(o.to) + '</p>' : '') + act +
       (link ? '<a class="btn btn-line btn-sm" href="' + esc(link) + '" target="_blank" rel="noopener" style="align-self:flex-start">إعلان الطلب الرسمي ↗</a>' : '') +
       (o.oid && FULL ? '<a class="btn btn-line btn-sm" href="opportunity.html#' + esc(o.oid) + '" style="align-self:flex-start">صفحة الفرصة على المنصة</a>' : '') +
