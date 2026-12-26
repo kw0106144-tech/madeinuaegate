@@ -55,3 +55,8 @@ The prompts also carry the features added in December and the online card paymen
 | Sultan (`4d015334-5227-48d5-9792-cb3e1f4e1b5a`) | 2026-12-13T14:38:46.771Z → 2026-12-26T14:27:59.085Z | 20,597 → 21,818 |
 
 Checked: the lengths Anam reports equal the files. Rollback: send the previous commit's docs/<persona>/system-prompt.md as systemPrompt. Not changed: voices, avatars, LLMs, greetings.
+
+### Knowledge documents (owner «نزل الملفات وحدثهم», 2026-12-26 15:29 UTC)
+
+Uploaded `sheikha-knowledge-base-v9.md` (document `ce353c87-bfac-4c1f-8da1-0a9ff713bc9b`) to the new folder "Sheikha knowledge 2026-12" (`1c424cb8-cdf8-43f8-a6c4-fdc9b1e8719f`) and `sultan-knowledge-base-v6.md` (document `c3841d77-ce26-4ec6-a486-d08afcd81d2b`) to the new folder "Sultan knowledge 2026-12" (`41e01ed0-d04b-4ea5-a634-ad103d131ebd`). Both READY, downloaded copies identical to the files. The tools `Knowledge_shaikha` (`23aa3cbe-…`) and `Knowledge` (`694d1767-…`, also used by Zayed) now search the new folders. Nothing deleted: the old folders `93be91a0-1dbf-4662-9b89-4fc8d2c6a202` and `8bc6dc17-432f-4b85-8978-9266d885143d` keep the old documents and no tool uses them.
+Rollback: anam_tool_update with documentFolderIds set back to the old folder.
