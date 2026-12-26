@@ -43,3 +43,15 @@ One sentence each: a deadline that is TODAY is still open until the end of the d
 | Sultan (`4d015334-5227-48d5-9792-cb3e1f4e1b5a`) | systemPrompt | 2026-12-03T10:31:44.596Z → 2026-12-04T02:16:31.607Z | 21,385 → 21,526 | `d3fe6df1528d0060da4fcd377aa4efa48c285e46fccb036007249e5273729579` → `1774896544ac800c64ab7dff49fdfc022f4ced6baf13be1dd1f6d001c892948b` |
 
 Rollback: send docs/<persona>/system-prompt.md of aa1d76b as systemPrompt, with expectedUpdatedAt = the "after" value above. Not changed: avatars, voices, LLMs, tools, greetings, knowledge. Sultan's knowledge document was not re-uploaded: its live line («اللي موعدها راح ما تنقال إنها مفتوحة») does not contradict the rule, and the prompt, which wins, carries it.
+
+## 2026-12-26 — What is new on the platform, and the quote form's name / mobile / e-mail
+
+The quote form cannot be sent without a name, a mobile and an e-mail, but `*_fill_rfq` had no parameters for them: a visitor needed four tries on Dec 25. The tool now takes name, phone, email and company, and `*_fill_contact` takes email. The prompts say to collect them and to resend every value.
+The prompts also carry the features added in December and the online card payment (the invoice page offers card or bank transfer).
+
+| Persona (id) | updatedAt before → after | systemPrompt length before → after |
+|---|---|---|
+| Sheikha (`cb39378a-2f7c-4e5f-a329-1755edcef75e`) | 2026-12-13T14:38:39.301Z → 2026-12-26T14:27:01.416Z | 37,941 → 39,716 |
+| Sultan (`4d015334-5227-48d5-9792-cb3e1f4e1b5a`) | 2026-12-13T14:38:46.771Z → 2026-12-26T14:27:59.085Z | 20,597 → 21,818 |
+
+Checked: the lengths Anam reports equal the files. Rollback: send the previous commit's docs/<persona>/system-prompt.md as systemPrompt. Not changed: voices, avatars, LLMs, greetings.
