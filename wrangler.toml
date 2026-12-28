@@ -12,3 +12,7 @@ compatibility_date = "2026-11-01"
 binding = "DB"
 database_name = "muae-db"
 database_id = "4375f404-f14f-4c19-b0a1-696eaefc739e"
+
+# as deploy-site writes it at every deploy (owner 2026-11-26: real cards)
+[vars]
+NGENIUS_ENV = "live"
