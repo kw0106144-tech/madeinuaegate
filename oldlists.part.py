@@ -38,7 +38,7 @@ def _ol_body(kind):
               else '<b>لا توجد حالياً طلبات مفتوحة</b><span class="muted" style="font-size:.9rem">انتهى الموعد النهائي لكل الطلبات المنشورة هنا، وهي معروضة للاطلاع فقط.</span>')
     return '''%HERO%
 <main class="wrap pbody2" id="top">
-<div class="ol-top" id="olK"></div>
+<div class="ol-top" id="olK">''' + ('<div class="k"><b>{{N_TEND}}</b><small>مناقصة منشورة</small></div><div class="k"><b>{{N_TEND_OPEN}}</b><small>مناقصة مفتوحة</small></div>' if kind == 't' else '<div class="k"><b>{{N_RFQ}}</b><small>طلب عرض سعر منشور</small></div><div class="k"><b>{{N_RFQ_OPEN}}</b><small>طلب مفتوح الآن</small></div>') + '''</div>
 <div class="ol-rg" id="olRg" aria-label="التقسيم الجغرافي"></div>
 <div class="ol-f"><input id="olQ" type="search" placeholder="''' + ph + '''" aria-label="بحث">''' + extra + '''<select id="olO" aria-label="الترتيب"><option value="new">الأحدث</option><option value="dl">أقرب موعد</option></select></div>
 <div class="card2" id="olClosed" hidden style="border-color:#F5C6CC;background:#FFF7F8">''' + closed + '''</div>

@@ -430,6 +430,7 @@ COUNTS['N_TEND'], _t_open, COUNTS['N_RFQ'], COUNTS['N_RFQ_OPEN'], COUNTS['N_OPP_
 # the home page's «📈 المرصد الصناعي» (home2.part.html): the tenders and RFQ lists together, and their open rows, on the build day. The
 # browser computes the same numbers again from the loaded data by today's date (window.MIGOLMERGE below); these are the no-JS values.
 COUNTS['N_OPPS'], COUNTS['N_OPPS_OPEN'] = COUNTS['N_TEND'] + COUNTS['N_RFQ'], _t_open + COUNTS['N_RFQ_OPEN']
+COUNTS['N_TEND_OPEN'] = _t_open   # the tenders page's no-JS counters (oldlists.part.py #olK, study 2026-12-29)
 print('lists: %d tenders, %d RFQs (the tenders and RFQ pages); open today: %d + %d' % (COUNTS['N_TEND'], COUNTS['N_RFQ'], _t_open, COUNTS['N_RFQ_OPEN']))
 # The same merge for the browser: window.MIGOLMERGE("t" | "r") = the rows of the tenders / RFQ page (the code of oldlists.part.py OL_JS up
 # to its rendering), so the home page counts exactly what the list pages list, by the visitor's own today.
