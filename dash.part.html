@@ -10,6 +10,10 @@
 .dnav button { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; text-align: start; padding: 9px 10px; border-radius: 10px; cursor: pointer; color: var(--muted); font-weight: 600; font-size: .9rem; }
 .dnav button:hover { background: var(--sunken); color: var(--fg); }
 .dnav button.on { background: var(--green-soft); color: var(--green); }
+/* «شراكات صناعية» (data/partners-state.js shows it only while the owner's switch is on) */
+.dnav a.ptlink { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--muted); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.dnav a.ptlink:hover { background: var(--sunken); color: var(--fg); }
+.dnav a.ptlink[hidden] { display: none; }
 .dnav .badge { margin-inline-start: auto; background: var(--gold); color: #fff; font-size: .7rem; border-radius: 99px; padding: 0 8px; }
 .dnav .sep { font-size: .72rem; color: var(--muted); padding: 10px 10px 2px; font-weight: 700; }
 .panel { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
@@ -80,7 +84,7 @@
   .dash { grid-template-columns: 1fr; }
   .dnav { position: static; flex-direction: row; overflow-x: auto; }
   .who, .dnav .sep { display: none; }
-  .dnav button { white-space: nowrap; }
+  .dnav button, .dnav a.ptlink { white-space: nowrap; }
   .two { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) { .grid3, .fg, .ctypes { grid-template-columns: 1fr; } .mks { grid-template-columns: repeat(2, 1fr); } .hb { grid-template-columns: 96px 1fr 32px; } }
@@ -102,6 +106,7 @@
     <span class="sep">الخدمات</span>
     <button data-t="directory">المقاولون والاستشاريون والشحن</button>
     <button data-t="consult">طلب استشارة</button>
+    <a class="ptlink" href="partners.html" data-pt-on hidden>🤝 شراكات صناعية</a>
     <span class="sep">مصنعي</span>
     <button data-t="profile">ملف المصنع</button>
     <button data-t="myrfq">طلبات واردة لي</button>

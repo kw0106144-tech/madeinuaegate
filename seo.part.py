@@ -75,6 +75,7 @@ SEO = {
  'bourse': ('البورصة الصناعية: أسعار إغلاق أسهم الشركات الصناعية في سوق أبوظبي للأوراق المالية (ADX) وسوق دبي المالي (DFM)، وأسعار السلع الأساسية مثل حديد التسليح والألومنيوم.', 'سوق أبوظبي للأوراق المالية, سوق دبي المالي, أسهم صناعية, بروج, إمستيل, حديد التسليح', 'WebPage', [], 'daily', '0.6'),
  'deal': ('رحلة الصفقة: من طلب السعر إلى العرض والاتفاق، ودليل جهات التمويل والشحن والتأمين للمصانع.', 'تمويل صناعي, شحن, تأمين, صفقة توريد', 'WebPage', [], 'monthly', '0.5'),
  'track': ('تتبع حالة طلب عرض السعر برقم الطلب.', 'تتبع الطلب, طلب عرض سعر', 'WebPage', [], 'monthly', '0.3'),
+ 'partners': ('شراكات صناعية بين الشركات الأعضاء في منصة صنع في الإمارات: تحالفات لدخول المناقصات، وطاقة إنتاجية، ووكلاء تصدير، وشركاء توسعة.', 'شراكات صناعية, تحالف مناقصات, طاقة إنتاجية, وكيل تصدير, صنع في الإمارات', 'WebPage', [], 'weekly', '0.3'),
  'tender-request': ('اطلب مناقصة معيّنة مش لاقيها على المنصة، وفريق المنصة يدوّر عليها ويبعتلك تفاصيلها وكراستها.', 'طلب مناقصة, مناقصات', 'ContactPage', [], 'monthly', '0.5'),
  'contact': ('اتصل بمنصة صنع في الإمارات: الهاتف وواتساب والبريد والعنوان في عود ميثاء بدبي، وأرسل استفسارك أو طلب عرض سعر.', 'اتصل بنا, تواصل, دبي', 'ContactPage', [], 'yearly', '0.5'),
  'news': ('أخبار الصناعة الإماراتية والاستثمار والتصدير بمصادرها الأصلية، محدّثة باستمرار.', 'أخبار الصناعة, أخبار المصانع, الاستثمار الصناعي, اصنع في الإمارات', 'CollectionPage', [('المركز الإعلامي', 'media-center.html')], 'daily', '0.7'),
@@ -101,7 +102,7 @@ def _abs(u):
 # pages that are never indexed (private, staff, pointers), the item templates that show one record only after a #fragment, which a
 # search engine does not see (their records are reached from the lists), and the members-only pages a visitor is sent on from
 # (site.py PAGE_GATES → the plans): noindex, follow — kept out of the sitemap
-NOINDEX = ('admin', 'dashboard', 'advisor', 'pay', 'pay-admin', '404', 'factory', 'intel', 'intel-center', 'master-taxonomy', 'e2e', 'salco-woods')
+NOINDEX = ('admin', 'dashboard', 'advisor', 'pay', 'pay-admin', '404', 'factory', 'intel', 'intel-center', 'master-taxonomy', 'e2e', 'salco-woods', 'partners')
 TEMPLATES = ('project', 'lead', 'entity', 'offer', 'event', 'company')
 def _hidden(key):
     ov = (globals().get('PAGE_SEO') or {}).get(key)

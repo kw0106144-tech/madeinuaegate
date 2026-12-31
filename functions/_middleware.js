@@ -173,6 +173,7 @@ export async function onRequest(context) {
     const et = h.get("ETag"); if (et) h.set("ETag", 'W/"en-' + et.replace(/^W\//, "").replace(/"/g, "") + '"');
   }
   if (/\.pages\.dev$/i.test(url.hostname) || /^\/(pay|pay-admin|advisor|dashboard|admin)(\.html)?$/.test(path)) h.set("X-Robots-Tag", "noindex, nofollow");
+  if (/^\/partners(\.html)?$/.test(path)) h.set("X-Robots-Tag", "noindex");   // «شراكات صناعية»: a members' board, never in a search index
   if (/^\/(pay|pay-admin|advisor|dashboard|admin)(\.html)?$/.test(path)) h.set("Cache-Control", "no-store");   // the private pages are never cached
   if (/^\/(pay(-admin)?|admin)(\.html)?$/.test(path)) h.set("Referrer-Policy", "no-referrer");
   return new Response(body, { status: res.status, statusText: res.statusText, headers: h });
