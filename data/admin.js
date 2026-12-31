@@ -114,13 +114,23 @@
   };
   var PATH = { overview: "/overview", requests: "/requests", orders: "/orders", members: "/members", directory: "/directory", invoices: "/invoices", audit: "/audit", content: "/content", companies: "", intel: "/intel", sources: "/intel/registry" };
 
+  /* sections kept in their own file (data/admin-partners.js «شراكات صناعية» …), loaded before this one: each W.MIGADM_EXT entry is
+     function (kit) → {tab: [key, icon, ar, en], path: "/x" | function () → "/x?…", view: function (j) → html, actions: {audit code: [ar, en]}};
+     the tab goes before «سجل العمليات», and the file listens on kit.box for its own clicks (only while kit.state.tab is its key) */
+  (W.MIGADM_EXT || []).forEach(function (f) {
+    var x = null; try { x = f({ T: T, esc: esc, pick: pick, day: day, chip: chip, table: table, td: td, api: api, box: BOX, state: S, reload: function () { load(); } }); } catch (er) { x = null; }
+    if (!x || !x.tab || !x.view || Object.prototype.hasOwnProperty.call(PATH, x.tab[0])) return;
+    TABS.splice(TABS.length - 1, 0, x.tab); PATH[x.tab[0]] = x.path; V[x.tab[0]] = x.view;
+    for (var k in x.actions || {}) if (Object.prototype.hasOwnProperty.call(x.actions, k)) ACTION[k] = x.actions[k];
+  });
+
   function nav() { return '<nav class="ad-n" aria-label="' + esc(T("أقسام لوحة الإدارة", "Admin sections")) + '">' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on" aria-current="page"' : "") + '><span aria-hidden="true">' + t[1] + "</span> " + esc(T(t[2], t[3])) + "</button>"; }).join("") + "</nav>"; }
   function shell(inner) {
     BOX.innerHTML = '<div class="ad-top"><div><h1>🛡️ ' + T("لوحة الإدارة", "Admin panel") + "</h1><small>" + T("منصة صنع في الإمارات", "Made in UAE Gate") + " · " + '<span dir="ltr">' + esc(S.email || "") + "</span></small></div>"
       + '<button class="btn btn-line btn-sm" type="button" data-out>🚪 ' + T("تسجيل الخروج", "Sign out") + "</button></div>" + nav() + '<section class="ad-s" aria-live="polite">' + inner + "</section>";
   }
   function load() {
-    var p = PATH[S.tab] || "/overview";
+    var p = (typeof PATH[S.tab] === "function" ? PATH[S.tab]() : PATH[S.tab]) || "/overview";
     if (S.tab === "requests") p += "?days=" + encodeURIComponent(S.days || 30) + (S.q ? "&q=" + encodeURIComponent(S.q) : "");
     if (S.tab === "members" && S.mq) p += "?q=" + encodeURIComponent(S.mq);
     if (S.tab === "intel") p += "?review=" + encodeURIComponent(S.rv || "pending");

@@ -7,7 +7,8 @@
    Read (GET /api/me/admin/…):
      whoami · overview (counts computed from D1 only) · requests?days= (status, items, who received it, quotes, the follow-up steps) ·
      orders?stage=&q= · orders.csv (functions/_lib/orders.js pipeline) · members?q= · members.csv · directory (which companies close to the
-     open requests have an official address, functions/_lib/dir-contacts.js) · invoices (with the pay-admin review link) · audit
+     open requests have an official address, functions/_lib/dir-contacts.js) · invoices (with the pay-admin review link) · audit ·
+     partners?status= (functions/_lib/partners.js: the partnership posts with their companies, and the switch)
    Write (POST, same origin):
      members {email, company, name?, phone?, sector?, region?, products?, profile_url?, plan?, until?, reason?, note?} → add a member (he
        signs in with the e-mail code to that address only once he has a plan: «مفيش حساب من غير دفع»)
@@ -20,6 +21,7 @@
      intel/registry/<id>/ownership · intel/approvals/<id> · intel/flags → the private-sector source registry's decisions
        (functions/_lib/intel-private.js; read: intel/registry, intel/registry/summary, intel/approvals, intel/exclusions). A record of
        the management's decision only: nothing is collected, registered, paid or sent from there.
+     partners/<id> {status: live | rejected | closed, note} · partners/switch {on} → «شراكات صناعية» (functions/_lib/partners.js)
    Nothing here deletes a member, an invoice or a request. Never logs an address or a body.
    The team portal's staff (owner 2026-12-15, functions/_lib/portal-sso.js): a session the portal opened for a mailbox that is not an
    admin mailbox sees only the tabs of the sections the portal gave it (whoami answers {portal: true, tabs, colls}); its writes are
@@ -39,6 +41,7 @@ import { registryList, registrySummary, approvalList, exclusionList, setOwnershi
 import { schema as contentSchema, listEdits, saveDraft, setStatus, compileOverlay } from "./content.js";
 import { reviewList, reviewSet } from "./intel-review.js";
 import { accessOf } from "./portal-sso.js";
+import { adminList as partnersList, adminReview as partnersReview, adminSwitch as partnersSwitch } from "./partners.js";
 
 export const ADM = Object.freeze({ readsPerHour: 900, writesPerHour: 150, rows: 2000 });
 export const REGIONS = EMIRATES;
@@ -123,6 +126,8 @@ export async function handleAdmin(request, env) {
       if (p === "/intel/exclusions") return json(200, await exclusionList(env));
       if (p === "/content/schema") return json(200, contentSchema());
       if (p === "/content") return json(200, { ...(await listEdits(env, line(url.searchParams.get("coll"), 20))), live: await compileOverlay(env) });
+      /* «شراكات صناعية» (functions/_lib/partners.js): the posts waiting for review and the owner's switch */
+      if (p === "/partners") return json(200, await partnersList(env, url));
       throw err(404, "not_found", "غير موجود / not found");
     }
     const b = await readJson(request, 16384);
@@ -141,6 +146,10 @@ export async function handleAdmin(request, env) {
     if (p === "/intel/flags") { const r = await setFlag(env, actor, b); await audit(env, actor, "intel_flag", `${r.after.ref} ${r.after.kind}`, r.before, r.after, ih); return json(200, { ok: true, ...r.after }); }
     c = /^\/intel\/([A-Za-z0-9._-]{1,80})\/(publish|refuse)$/.exec(p);
     if (c) { const r = await reviewSet(env, actor, c[1], c[2]); await audit(env, actor, c[2] === "publish" ? "intel_publish" : "intel_refuse", c[1], r.before, r.after, ih); return json(200, { ok: true, ...r.after }); }
+    /* «شراكات صناعية»: the owner's switch (OFF by default) and the review of a post (publish / reject with a reason / close) */
+    if (p === "/partners/switch") { const r = await partnersSwitch(env, actor, b); await audit(env, actor, "partner_switch", "partners", r.before, r.after, ih); return json(200, { ok: true, ...r.after }); }
+    c = /^\/partners\/(pp-[0-9a-f]{10})$/.exec(p);
+    if (c) { const r = await partnersReview(env, actor, c[1], b); if (!r.unchanged) await audit(env, actor, "partner_review", c[1], r.before, r.after, ih); return json(200, { ok: true, ...r.after }); }
     let m = /^\/members\/([A-Za-z0-9_-]{2,40})$/.exec(p);
     if (m) return json(200, await editMember(env, actor, m[1], b, ih));
     m = /^\/members\/([A-Za-z0-9_-]{2,40})\/plan$/.exec(p);

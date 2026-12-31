@@ -33,5 +33,6 @@ PAGES['admin'] = ('لوحة الإدارة – صنع في الإمارات', ''
 @media (max-width: 720px) { .ad-pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ad-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 ''', '''
 <main class="wrap adm" id="top" translate="no" data-n-tend="{{N_TEND}}" data-n-rfq="{{N_RFQ}}" data-n-open="{{N_OPEN}}"><div id="admBox" aria-live="polite"><p class="ad-m">…</p></div></main>
+<script src="data/admin-partners.js" defer></script>
 <script src="data/admin.js" defer></script>
 ''', '')

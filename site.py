@@ -11,6 +11,7 @@ FAC_ICON = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 vie
 pass  # UAE: logo-site.png is the Made in UAE Gate logo (kept as is)
 exec(open(B + 'pages.part.py', encoding='utf-8').read())
 exec(open(B + 'treq.part.py', encoding='utf-8').read())  # tender-request.html: «طلب مناقصة محددة» (the operator's Tender Desk)
+exec(open(B + 'partners.part.py', encoding='utf-8').read())  # partners.html: «شراكات صناعية», the members' partnership board (functions/_lib/partners.js; owner's switch, OFF by default)
 exec(open(B + 'projects.part.py', encoding='utf-8').read())
 exec(open(B + 'leads2.part.py', encoding='utf-8').read())
 exec(open(B + 'register.part.py', encoding='utf-8').read())
@@ -469,7 +470,7 @@ css, body, js = split_part(B + 'market.part.html')
 pages['market'] = ('سوق صنع في الإمارات', 'market', css + '\n.spr { display: block; width: 100%; aspect-ratio: 1; background-size: 1000% 1000%; background-repeat: no-repeat; }\n.th { width: 100%; min-width: 0; } .th > .spr { width: 100%; height: 100%; min-width: 64px; min-height: 64px; }', body, '<script src="data/oldprod.js"></script><script src="data/oldfac.js"></script>' + js)
 # dashboard
 css, body, js = split_part(B + 'dash.part.html')
-pages['dashboard'] = ('لوحة المصنع – صنع في الإمارات', 'rfq', css, body, '<script src="data/oldrfq.js"></script><script src="data/projects.js"></script><script src="data/relay.js"></script>' + js)
+pages['dashboard'] = ('لوحة المصنع – صنع في الإمارات', 'rfq', css, body, '<script src="data/oldrfq.js"></script><script src="data/projects.js"></script><script src="data/relay.js"></script>' + js + '<script src="data/partners-state.js" defer></script>')  # the «شراكات صناعية» link (shown only while the owner's switch is on)
 # factory profile
 pm = prof[prof.index('<main class="wrap" id="top">'):prof.index('<footer class="site-ftr">')]
 pj = '<script>' + re.findall(r'<script>(.*?)</script>', prof, re.S)[-1] + '</script>'
