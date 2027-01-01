@@ -1151,10 +1151,10 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
   var MPROD = {};
   if (window.MIGFAC) MIGFAC.forEach(function (f) { if (MEM.some(function (x) { return x[0] === f.name_ar; })) return; MEM.push([f.name_ar, f.sector_ar, f.city, f.description_ar || (f.main_products_ar || []).join("، ") + ".", 0, 0, f.region_code, f.name_en || ""]); MPROD[f.name_ar] = f.main_products_ar || []; });
   var allP = []; MEM.forEach(function (m) { (MPROD[m[0]] || []).forEach(function (x) { if (allP.indexOf(x) < 0) allP.push(x); }); });
-  $("#mp").innerHTML += allP.map(function (x) { return "<option>" + x + "</option>"; }).join("");
+  $("#mp").innerHTML += allP.map(function (x) { return MIGOPT(x); }).join("");
   $("#mc").innerHTML = MIGREG.opts("");
   var msecs = []; MEM.forEach(function (m) { if (msecs.indexOf(m[1]) < 0) msecs.push(m[1]); }); msecs.sort(function (a, b) { return a.localeCompare(b, "ar"); });
-  $("#ms").innerHTML += msecs.map(function (s) { return "<option>" + s + "</option>"; }).join("");
+  $("#ms").innerHTML += msecs.map(function (s) { return MIGOPT(s); }).join("");
   /* one picture per sector (the sector pictures already in img/): the first rule that matches the sector, else the company name */
   var SECPIC = [[/أدوية|دوائ|طبي|صيدل|الحيوية/, "e1"], [/سفن|طيران|دفاعية/, "e0"], [/بتروك|نفط|وقود|تكرير/, "v4"], [/أسمدة|زراع|أعلاف/, "m2"], [/غذ|ألبان|لحوم|دواجن|مواشي|حلويات|مخابز|تمور|زيوت|أغذية|أسماك|بحرية/, "m2"], [/مياه|مشروبات|عصائر/, "m2"], [/كيماو|دهان|منظف|تجميل|غازات/, "e1"], [/زجاج/, "cat-glass"], [/ألمنيوم|غير الحديدية/, "cat-metal"], [/حديد|صلب/, "cat-metal"], [/ورق|طباعة|كرتون/, "m3"], [/بلاستيك|تغليف|بوليمر/, "cat-plastic"], [/أنابيب|عزل/, "cat-plastic2"], [/أسمنت/, "cat-build"], [/خرسان|طابوق|بلوك|بناء|إنشائ/, "cat-build"], [/رخام|حجر|جرانيت|سيراميك|بورسلين|جبس|محاجر|تعدين/, "cat-build"], [/إلكترون|أجهزة منزلية/, "e2"], [/كابلات|كهرب|إضاءة|محولات/, "m4"], [/تكييف|تبريد/, "cat-ac"], [/أثاث|أخشاب|خشب/, "m3"], [/نسيج|منسوجات|ملابس|جلود|غزل/, "m3"], [/سيارات|مركبات|قطع الغيار|سفن/, "e0"], [/تدوير/, "m3"], [/معادن|هندسي|معدني|لحام|طيران|دفاعية|آلات|معدات/, "e0"]];
   function SPIC(t) { t = t || ""; for (var i = 0; i < SECPIC.length; i++) if (SECPIC[i][0].test(t)) return SECPIC[i][1]; return ""; }
@@ -1287,7 +1287,7 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
   /* the place filter reads the text of the place (its words are in their own elements for the language engine); «دولية» lists every award abroad */
   function wPlain(h) { return String(h).replace(/<[^>]+>/g, ""); }
   var regs = []; WIN.forEach(function (w) { var r = wPlain(w[2]).split(" – ")[0]; if (r.indexOf("دولية") === 0 && regs.indexOf("دولية") < 0) regs.push("دولية"); if (regs.indexOf(r) < 0) regs.push(r); });
-  $("#wr").innerHTML += regs.map(function (r) { return "<option>" + r + "</option>"; }).join("");
+  $("#wr").innerHTML += regs.map(function (r) { return MIGOPT(r); }).join("");
   var wp = 0;
   function renderWin() {
     var q = $("#wq").value.trim(), r = $("#wr").value;
@@ -1404,7 +1404,7 @@ a.ev { display: flex; } a.aw:hover { border-color: var(--gold); }
     $("#hcat").innerHTML = '<button type="button" class="on" data-c="">الكل</button>' + Object.keys(C).map(function (k) { return '<button type="button" data-c="' + k + '">' + C[k] + '</button>'; }).join("");
     var regs = [], facs = []; IT.forEach(function (p) { if (regs.indexOf(p[8]) < 0) regs.push(p[8]); if (facs.indexOf(p[3]) < 0) facs.push(p[3]); });
     $("#hreg").innerHTML = MIGREG.opts("");
-    $("#hfac").innerHTML += facs.map(function (r) { return "<option>" + r + "</option>"; }).join("");
+    $("#hfac").innerHTML += facs.map(function (r) { return MIGOPT(r); }).join("");
     function list() { var q = $("#hq").value.trim().toLowerCase(), r = $("#hreg").value, f = $("#hfac").value, v = $("#hver").checked; return IT.filter(function (p) { return (!hs.cat || p[2] === hs.cat) && (!r || (MIGREG.of(p[8]) || (oldp(p) ? "" : MIGREG.seller(p[3]))) === r) && (!f || p[3] === f) && (!v || p[7]) && (!q || (p[1] + " " + p[3] + " " + C[p[2]]).toLowerCase().indexOf(q) > -1); }); }
     function draw() {
       var l = RR(list(), function (p) { return p[2]; }); $("#hcount").textContent = l.length;

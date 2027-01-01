@@ -315,6 +315,9 @@ SHEIKHA_JS = ('<script>window.MIGVER_CH="?v=%s";</script>' % _CH_V if _CH_V else
 #                in the last MIGOFFDAYS days (source_checked). An ended offer, or a price nobody re-checked, is never listed as
 #                current, even when a day's update is missed (owner 2026-11-29); tools/daily_media/merge.py removes them from the data
 #                by the same rule (OFFER_FRESH_DAYS = MIGOFFDAYS: functions/_tests/offers.test.mjs).
+#  MIGOPT(x)   = an <option> whose VALUE is the Arabic data text: data/i18n.js translates only the label, so a filter keeps matching the
+#                data in English (without a value the English label was compared with Arabic data and every filter came out empty);
+#  MIGHAY([…]) = the lower-case text a search box looks in: the Arabic parts, plus their English on the English version;
 #  MIGOWN(u)   = true for a link to the OLD site's pages on this domain (madeinuaegate.ae/factories/…, /products/…, /tenders/…, old
 #                news posts): those pages do not exist here (deploy/old_urls.py sends them on with a 301), so pages never show them
 #                as a source or as «the page on the platform's site».
@@ -324,7 +327,9 @@ EARLY_JS = ('<script>window.MIGTODAY=function(){return new Date(Date.now()+144e5
             'window.MIGOWN=function(u){return /^https?:\\/\\/(www\\.)?madeinuaegate\\.ae\\//i.test(String(u||""))};'
             'window.MIGOFFDAYS=7;window.MIGOFFOK=function(o){if(!o)return false;var t=MIGTODAY(),D=/^\\d{4}-\\d\\d-\\d\\d$/,f=String(o.valid_from||""),e=String(o.valid_to||""),c=String(o.source_checked||"");if(D.test(f)&&f>t)return false;if(e)return D.test(e)&&e>=t;return D.test(c)&&(Date.parse(t+"T00:00:00Z")-Date.parse(c+"T00:00:00Z"))/864e5<=MIGOFFDAYS};'
             'window.MIGOPPKEY=function(s){s=String(s==null?"":s);try{s=decodeURIComponent(s)}catch(e){}return s.toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-+|-+$/g,"")};'
-            'window.MIGOPPID=function(i){var R=window.REAL&&REAL.tenders||[];if(!MIGOPPID.m||MIGOPPID.n!==R.length){var seen={};MIGOPPID.n=R.length;MIGOPPID.m=R.map(function(t,k){var b=t.ref?MIGOPPKEY("et"+t.ref):"";if(!b||b==="et")b="md"+(k+1);var id=b,n=2;while(seen[id])id=b+"-"+n++;seen[id]=1;return id})}return MIGOPPID.m[i]||"md"+(i+1)};</script>')
+            'window.MIGOPPID=function(i){var R=window.REAL&&REAL.tenders||[];if(!MIGOPPID.m||MIGOPPID.n!==R.length){var seen={};MIGOPPID.n=R.length;MIGOPPID.m=R.map(function(t,k){var b=t.ref?MIGOPPKEY("et"+t.ref):"";if(!b||b==="et")b="md"+(k+1);var id=b,n=2;while(seen[id])id=b+"-"+n++;seen[id]=1;return id})}return MIGOPPID.m[i]||"md"+(i+1)};'
+            'window.MIGOPT=function(x){return "<option value=\\""+String(x).replace(/"/g,"&quot;")+"\\">"+x+"</option>"};'
+            'window.MIGHAY=function(p){var k=p.join(" "),c=MIGHAY.c||(MIGHAY.c={});if(c[k]!=null)return c[k];var en=window.MIGLANG==="en"&&window.MIGTR?p.map(function(x){return x?MIGTR(String(x)):""}).join(" "):"";return c[k]=(k+" "+en).toLowerCase()};</script>')
 def page(title, active, css, body, js, main=False, key=''):
     head = '<title>%s</title>\n%s%s\n<style>%s%s%s</style>\n' % (title, seo_head(key, title) if main else '', FONTS, BASE_CSS, SHARED_CSS, css)
     # the owner's published site edits (functions/_lib/content.js): the applier first, then the live edits, then every data file

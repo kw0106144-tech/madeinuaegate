@@ -46,7 +46,7 @@ HELP = '''
 function cTotals() { var t = {}; REG.awards.forEach(function (w) { var x = t[w[3]] || (t[w[3]] = { n: 0, v: 0 }); x.n++; x.v += w[4]; }); return t; }
 function aTotals() { var t = {}; REG.awards.forEach(function (w) { var x = t[w[2]] || (t[w[2]] = { n: 0, v: 0 }); x.n++; x.v += w[4]; }); return t; }
 function dAr(s) { var p = String(s || "").split("-"); if (p.length < 2) return String(s || ""); return new Intl.DateTimeFormat("ar-AE-u-ca-gregory-nu-latn", p.length > 2 ? { day: "numeric", month: "short", year: "numeric" } : { month: "short", year: "numeric" }).format(new Date(+p[0], +p[1] - 1, +(p[2] || 1))); }
-function opts(sel, arr) { var u = []; arr.forEach(function (x) { if (u.indexOf(x) < 0) u.push(x); }); $(sel).innerHTML += u.map(function (x) { return "<option>" + x + "</option>"; }).join(""); }
+function opts(sel, arr) { var u = []; arr.forEach(function (x) { if (u.indexOf(x) < 0) u.push(x); }); $(sel).innerHTML += u.map(function (x) { return MIGOPT(x); }).join(""); }
 function esc(s) { return String(s).replace(/[<>&"]/g, ""); }
 /* an award abroad (data/registry.js column 10, data/regions.js MIGREG.intlLabel): «🌍 دولية · <country>» under its title, where the
    emirate of a local award would be (owner 2026-12-13 «بدل محلية اكتب دولية»); a local row is unchanged */
@@ -78,7 +78,7 @@ opts("#ag", REG.awards.map(function (w) { return REG.a(w[2])[1]; })); opts("#sc"
 try { var q0 = sessionStorage.getItem("mig-q"); if (q0) { $("#q").value = q0; sessionStorage.removeItem("mig-q"); } } catch (x) {}
 function render() {
   var q = $("#q").value.trim(), ag = $("#ag").value, sc = $("#sc").value, rg = $("#rg").value;
-  var l = REG.awards.filter(function (w) { var c = REG.c(w[3]), a = REG.a(w[2]); return (!ag || a[1] === ag) && (!sc || w[6] === sc) && (!rg || (rg === "INTL" ? !!w[10] : MIGREG.of(c[3]) === rg)) && (!q || (w[1] + c[1] + a[1] + w[0]).indexOf(q) > -1); });
+  var l = REG.awards.filter(function (w) { var c = REG.c(w[3]), a = REG.a(w[2]); return (!ag || a[1] === ag) && (!sc || w[6] === sc) && (!rg || (rg === "INTL" ? !!w[10] : MIGREG.of(c[3]) === rg)) && (!q || MIGHAY([w[1], c[1], a[1], w[0]]).indexOf(q.toLowerCase()) > -1); });
   $("#cnt").textContent = l.length + " ترسية" + (FULL ? " · إجمالي " + aed(l.reduce(function (s, w) { return s + w[4]; }, 0)) : "");
   if (!FULL) { $("#tb").innerHTML = l.map(function (w, i) { var c = REG.c(w[3]) || []; return '<tr data-lk="' + i + '" style="cursor:pointer"><td><b>' + w[1] + '</b></td><td>' + (c[3] || "—") + '</td><td>' + dAr(w[5]) + '</td><td><span class="mig-lk">🔒 التفاصيل للأعضاء</span></td></tr>'; }).join("") || '<tr><td colspan="4" style="text-align:center;padding:24px" class="muted">لا توجد نتائج.</td></tr>'; return; }
   $("#tb").innerHTML = l.map(function (w) { var c = REG.c(w[3]), a = REG.a(w[2]); return '<tr><td><b>' + w[1] + '</b>' + intlTag(w) + '<br><small class="muted" dir="ltr">' + w[0] + '</small>' + (/^https?:/.test(w[8] || "") ? ' <small><a href="' + w[8] + '" target="_blank" rel="noopener">المصدر ↗</a></small>' : '') + '</td><td><a href="entity.html#' + c[0] + '">' + c[1] + '</a></td><td><a href="entity.html#' + a[0] + '">' + a[1] + '</a></td><td>' + w[6] + '</td><td class="num"><b>' + (w[4] ? w[4].toLocaleString("en-US") : w[9] || "غير معلنة") + '</b></td><td class="num">' + w[7] + '</td><td>' + dAr(w[5]) + '</td></tr>'; }).join("") || '<tr><td colspan="7" style="text-align:center;padding:24px" class="muted">لا توجد نتائج.</td></tr>';
@@ -107,7 +107,7 @@ var A = aTotals();
 opts("#sc", REG.agencies.map(function (a) { return a[2]; })); $("#rg").innerHTML = MIGREG.opts(MIGREG.take());
 function render() {
   var q = $("#q").value.trim(), sc = $("#sc").value, rg = $("#rg").value;
-  var l = REG.agencies.filter(function (a) { return (!sc || a[2] === sc) && (!rg || MIGREG.of(a[3]) === rg) && (!q || (a[1] + a[2]).indexOf(q) > -1); });
+  var l = REG.agencies.filter(function (a) { return (!sc || a[2] === sc) && (!rg || MIGREG.of(a[3]) === rg) && (!q || MIGHAY([a[1], a[2]]).indexOf(q.toLowerCase()) > -1); });
   $("#grid").innerHTML = l.map(function (a, i) { var t = A[a[0]] || { n: 0, v: 0 }; return '<a class="cc cin" style="animation-delay:' + i * 50 + 'ms" href="entity.html#' + a[0] + '"><div class="top"><span class="av">' + (a[4] === "شركة" ? "🏢" : "🏛️") + '</span><div><b>' + a[1] + '</b><br><small class="muted">' + a[4] + ' · 📍 ' + a[3] + '</small></div></div><span class="chip chip-gray" style="align-self:flex-start">' + a[2] + '</span>' + (a[5] && !a[6] ? '<span class="chip chip-gold" style="align-self:flex-start">تسجيل الموردين متاح</span>' : '') + '<small class="muted">' + (t.n ? '<b class="num">' + t.n + '</b> ترسية · ' + aed(t.v) : 'لا ترسيات مسجلة بعد') + '</small><span style="color:var(--green);font-weight:700;font-size:.86rem">منافسات وترسيات الجهة ←</span></a>'; }).join("") || '<div class="card2">لا توجد نتائج.</div>';
 }
 $("#q").addEventListener("input", render); ["#sc", "#rg"].forEach(function (id) { $(id).addEventListener("change", render); });
@@ -129,7 +129,7 @@ var h = (location.hash || "").slice(1); if (h === "contractors") K = "مقاول
 $$("#tp button").forEach(function (b) { b.classList.toggle("on", b.dataset.k === K); });
 function render() {
   var q = $("#q").value.trim(), rg = $("#rg").value, cl = $("#cl").value;
-  var l = REG.companies.filter(function (c) { return (!K || String(c[2]).indexOf(K) > -1) && (!rg || MIGREG.of(c[3]) === rg) && (!cl || c[4] === cl) && (!q || (c[1] + c[5]).indexOf(q) > -1); });
+  var l = REG.companies.filter(function (c) { return (!K || String(c[2]).indexOf(K) > -1) && (!rg || MIGREG.of(c[3]) === rg) && (!cl || c[4] === cl) && (!q || MIGHAY([c[1], c[5]]).indexOf(q.toLowerCase()) > -1); });
   l.sort(function (a, b) { return ((T[b[0]] || {}).v || 0) - ((T[a[0]] || {}).v || 0); });
   $("#grid").innerHTML = l.map(function (c, i) { var t = T[c[0]] || { n: 0, v: 0 }; return '<a class="cc cin" style="animation-delay:' + i * 50 + 'ms" href="entity.html#' + c[0] + '"><div class="top"><span class="av">' + (c[2] === "مقاولات" ? "🏗️" : String(c[2]).indexOf("توريد") > -1 ? "📦" : "🛠️") + '</span><div><b>' + c[1] + '</b><br><small class="muted">📍 ' + c[3] + (c[4] !== "—" ? ' · تصنيف ' + c[4] : '') + '</small></div></div><small class="muted">' + c[5] + '</small><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap">' + (t.n ? '<span class="chip chip-green">🏆 ' + t.n + ' ترسية</span><span class="chip chip-gold">' + aed(t.v) + '</span>' : '<span class="chip chip-gray">لا ترسيات مسجلة بعد</span>') + '</div></a>'; }).join("") || '<div class="card2">لا توجد نتائج.</div>';
 }

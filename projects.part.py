@@ -97,7 +97,7 @@ PAGES['projects'] = ('مشاريع الإمارات – صنع في الإمار
 ''', LEAD_MODAL_JS + stage_bar_js() + '''
 var P = MIG.PROJECTS;
 $("#r").innerHTML = MIGREG.opts(MIGREG.take());
-$("#s").innerHTML += MIG.SECTORS.map(function (x) { return "<option>" + x + "</option>"; }).join("");
+$("#s").innerHTML += MIG.SECTORS.map(function (x) { return MIGOPT(x); }).join("");
 $("#st").innerHTML += MIG.STAGES.map(function (x, i) { return '<option value="' + i + '">' + x + "</option>"; }).join("");
 var tot = P.reduce(function (a, p) { return a + (p[6] || 0); }, 0), open = 0; P.forEach(function (p) { p[13].forEach(function (k) { if (k[3] === "مفتوح") open++; }); });
 /* members only (owner 2026-11-28): a visitor's data holds each project's teaser (name, emirate, city, sector, stage); the value, owner,
@@ -111,7 +111,7 @@ var h = (location.hash || "").slice(1); if (h.indexOf("sector-") === 0) { var si
 try { var q0 = sessionStorage.getItem("mig-pq"); if (q0) { $("#q").value = q0; sessionStorage.removeItem("mig-pq"); } } catch (x) {}
 function render() {
   var q = $("#q").value.trim(), r = $("#r").value, s = $("#s").value, st = $("#st").value, o = $("#o").value;
-  var l = P.filter(function (p) { return (!r || MIGREG.of(p[2]) === r) && (!s || p[4] === s) && (st === "" || p[5] === +st) && (!q || (p[1] + p[3] + p[13].map(function (k) { return k[0]; }).join(" ")).indexOf(q) > -1); });
+  var l = P.filter(function (p) { return (!r || MIGREG.of(p[2]) === r) && (!s || p[4] === s) && (st === "" || p[5] === +st) && (!q || MIGHAY([p[1], p[3]].concat(p[13].map(function (k) { return k[0]; }))).indexOf(q.toLowerCase()) > -1); });
   l.sort(function (a, b) { return o === "p" ? b[12] - a[12] : o === "n" ? (b[10] > a[10] ? 1 : -1) : b[6] - a[6]; });
   $("#cnt").textContent = l.length + " مشروع";
   $("#grid").innerHTML = l.length ? l.map(function (p, i) { var openK = p[13].filter(function (k) { return k[3] === "مفتوح"; }).length; return '<a class="pj cin" style="animation-delay:' + Math.min(i, 10) * 60 + 'ms" href="project.html#' + p[0] + '"><div class="top"' + (p[16] ? ' style="background-image:linear-gradient(180deg,rgba(0,40,20,.35),rgba(0,40,20,.88)),url(' + p[16] + ');background-size:cover;background-position:center"' : '') + '><span class="chip chip-gold" style="align-self:flex-start">' + p[4] + '</span><b>' + p[1] + '</b><small>📍 ' + p[3] + ' · ' + p[2] + '</small></div><div class="b"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' + (FULL ? '<span class="big-val">' + MIG.money(p[6]) + '</span>' : '<span class="mig-lk">🔒 التفاصيل للأعضاء</span>') + '<span class="chip chip-green">' + MIG.STAGES[p[5]] + '</span></div>' + stageBar(p[5]) + (FULL ? '<dl class="kv"><dt>المالك</dt><dd>' + p[7] + '</dd><dt>المقاول</dt><dd>' + p[8] + '</dd><dt>الاستشاري</dt><dd>' + p[9] + '</dd></dl>' : '') + '<div class="ft">' + (openK ? '<span class="chip chip-amber">📦 ' + openK + ' حزمة مواد مفتوحة</span>' : '<span></span>') + '<span style="color:var(--green);font-weight:700;font-size:.86rem">تفاصيل المشروع ←</span></div></div></a>'; }).join("") : '<div class="card2" style="grid-column:1/-1;text-align:center">لا توجد مشاريع بهذه الفلاتر.</div>';

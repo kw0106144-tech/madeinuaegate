@@ -35,11 +35,11 @@ var L = (window.MIGOLDFAC || []).map(function (o, i) { return [o, i]; }).filter(
 function pos(c) { return (c % 10) * 100 / 9 + "% " + Math.floor(c / 10) * 100 / 9 + "%"; }
 function esc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 var secs = []; L.forEach(function (a) { if (secs.indexOf(a[0][1]) < 0) secs.push(a[0][1]); });
-$("#ss").innerHTML += secs.sort().map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
+$("#ss").innerHTML += secs.sort().map(function (x) { return MIGOPT(esc(x)); }).join("");
 $("#se").innerHTML += Object.keys(EMN).map(function (k) { return '<option value="' + k + '">' + EMN[k] + '</option>'; }).join("");
 function render() {
   var q = $("#sq").value.trim().toLowerCase(), s = $("#ss").value, e = $("#se").value;
-  var l = L.filter(function (a) { var o = a[0]; return (!s || o[1] === s) && (!e || o[10] === e) && (!q || (o[0] + " " + o[1] + " " + (o[9] || []).join(" ") + " " + o[8]).toLowerCase().indexOf(q) > -1); });
+  var l = L.filter(function (a) { var o = a[0]; return (!s || o[1] === s) && (!e || o[10] === e) && (!q || MIGHAY([o[0], o[1], o[8]].concat(o[9] || [])).indexOf(q) > -1); });
   $("#scnt").textContent = l.length + " مورداً";
   $("#sgrid").innerHTML = l.map(function (a) { var o = a[0]; return '<a class="sc" href="' + (window.MIGPROF ? MIGPROF("m", a[1]) : "company.html#" + a[1]) + '"><span class="top"><span class="l' + (o[5] >= 0 ? ' sp" style="background-image:url(img/old/lg' + o[5] + '.jpg);background-position:' + pos(o[6]) + '">' : '">' + esc(o[0].charAt(0))) + '</span><span style="min-width:0"><h3>' + esc(o[0]) + '</h3><small>🏷️ ' + esc(o[1]) + ' · 📍 ' + esc(EMN[o[10]] || o[2]) + '</small></span></span><p>' + esc(o[8] || "") + '</p><span class="go">ملف المورد ←</span></a>'; }).join("") || '<div class="card2">لا توجد نتائج مطابقة.</div>';
 }
